@@ -1,23 +1,28 @@
 <?php
 
-namespace App\Filament\Resources\Settings\Tables;
+namespace App\Filament\Resources\Sliders\Tables;
 
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
-class SettingsTable
+class SlidersTable
 {
     public static function configure(Table $table): Table
     {
         return $table
             ->columns([
-                TextColumn::make('group')
+                TextColumn::make('name')
                     ->searchable(),
                 TextColumn::make('key')
                     ->searchable(),
+                TextColumn::make('slides_count')->counts('slides')->label('Slides'),
+                IconColumn::make('is_active')->label('Active')
+                    ->boolean(),
                 TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable()
@@ -32,6 +37,7 @@ class SettingsTable
             ])
             ->recordActions([
                 EditAction::make(),
+                DeleteAction::make(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

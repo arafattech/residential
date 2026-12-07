@@ -6,7 +6,7 @@ Public site (Next.js) + Laravel API, admin and CRM (Filament). Full plan: [proje
 |---|---|---|
 | Public site | `frontend/` (Next.js 16, Tailwind 4) | http://localhost:3000 |
 | Admin / CRM | `backend/` (Laravel 12, Filament 5) | http://localhost:8000/admin |
-| API | `backend/` | http://localhost:8000/api/v1/ping |
+| API | `backend/` | http://localhost:8000/api/v1/ping, /api/v1/layout |
 
 ## Run locally
 

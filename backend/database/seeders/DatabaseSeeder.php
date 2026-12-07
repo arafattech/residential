@@ -19,5 +19,7 @@ class DatabaseSeeder extends Seeder
             ['name' => env('ADMIN_NAME', 'Super Admin'), 'password' => env('ADMIN_PASSWORD', 'change-me')],
         );
         $user->assignRole('Super Admin');
+
+        $this->call(SiteDefaultsSeeder::class);
     }
 }

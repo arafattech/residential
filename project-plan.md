@@ -395,7 +395,7 @@ The reference site is a client-rendered Nuxt SPA; crawlers see an empty body unt
 - ~~MySQL~~ Resolved in Phase 1: owner set MySQL credentials in `backend/.env`; database `residential` is in use.
 
 **Notes**
-- An empty folder `backend-crm/` exists in the project root. I did not create it and did not touch it; the plan uses `backend/` for both API and CRM.
+- Empty `backend-crm/` folder is gone (owner removed it). `backend/` serves both API and CRM.
 - Admin login email and password are in `backend/.env` (`ADMIN_EMAIL`, `ADMIN_PASSWORD`).
 
 **Goal:** both apps exist, run, and talk to each other.
@@ -460,6 +460,26 @@ The reference site is a client-rendered Nuxt SPA; crawlers see an empty body unt
 ---
 
 ### Phase 2: Admin foundation (settings, theme, menu, sliders)
+
+**Status: COMPLETED (2026-12-07), waiting for owner check.**
+
+**What was built**
+- **Site Settings** screen (admin sidebar, tabs): Contact (hotline, sales phone, WhatsApp, emails, address), Social (5 links), Footer (copyright, extra text), Analytics & SEO (GTM, GA4, Meta Pixel, Clarity IDs, default title/description, Search Console code, map key; all empty by default), Theme (12 colours from section 1.1, font name, light/dark logo, favicon). Values live in the `settings` table.
+- **Menu**: full Shanta menu seeded (21 items, 3 sub-menus). Edit, add, delete, parent select, "Shown" toggle per item, drag-to-reorder (also keyboard reorder).
+- **Sliders**: generic slider with slides (title, subtitle, text, image, alt text, button text/link, show toggle, drag order, clone).
+- **Users**: create/edit users and assign roles. Only Super Admin / Admin can open Users and Site Settings; Content Editor sees Menu and Sliders plus content lists but not Settings or Users. Only a Super Admin can see or give the Super Admin role.
+- **API:** `GET /api/v1/layout` (site, contact, social, footer, analytics, theme colours + ready CSS variables, font, logo URLs, nested active menu) and `GET /api/v1/sliders/{key}` (active slides in order). Layout is cached in Redis and cleared automatically on any change.
+- Shanta logo (leaf + wordmark) copied as SVG, light and dark versions, in `backend/storage/app/public/branding/`.
+- Seeder `SiteDefaultsSeeder` fills theme, logos, SEO keys and the menu (safe to re-run; run `php artisan db:seed --class=SiteDefaultsSeeder` on a new machine).
+- Tests: `php artisan test --filter=Phase2Test` (6 tests: API contents, setting change reflected, hide + reorder menu, Content Editor blocked from Settings/Users, settings save, slider API). All pass. Tests use in-memory SQLite, never the real MySQL.
+
+**Checked in the browser:** changed hotline and accent colour in Site Settings, `/api/v1/layout` returned the new values (then reverted); hid a menu item, it disappeared from the API (then restored); created a slider with 3 slides through the admin form, `/api/v1/sliders/{key}` returned 3 slides (then deleted it); Users page lists roles.
+
+**Notes**
+- Drag-and-drop reorder was verified through the same server call the drag uses (automated test); the browser tool could not simulate a mouse drag, so please try the drag once.
+- Dark logo is the light logo with the wordmark recoloured white; replace it in Theme if Shanta's own dark logo differs.
+- Home page sliders (hero, featured, etc.) will use their own structure in Phase 5; the generic slider is for extra banners.
+
 
 **Goal:** the owner can control the global parts of the site from the admin.
 

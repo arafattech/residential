@@ -1,14 +1,14 @@
 <?php
 
-namespace App\Filament\Resources\Settings\Pages;
+namespace App\Filament\Resources\Users\Pages;
 
-use App\Filament\Resources\Settings\SettingResource;
+use App\Filament\Resources\Users\UserResource;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 
-class EditSetting extends EditRecord
+class EditUser extends EditRecord
 {
-    protected static string $resource = SettingResource::class;
+    protected static string $resource = UserResource::class;
 
     protected function getHeaderActions(): array
     {
