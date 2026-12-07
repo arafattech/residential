@@ -8,6 +8,7 @@ import { Analytics } from "@/components/Analytics";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { socialList } from "@/components/SocialIcons";
 import { SmoothScroll } from "@/components/SmoothScroll";
+import { CursorCircle } from "@/components/CursorCircle";
 import { getLayout } from "@/lib/api";
 import { SITE_URL } from "@/lib/seo";
 import "./globals.css";
@@ -92,6 +93,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           Skip to content
         </a>
         <SmoothScroll />
+        <CursorCircle />
 
         {theme.logo_light && (
           <div className="site-loader" aria-hidden>

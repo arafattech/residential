@@ -30,7 +30,7 @@ export function HomeIntro({ data }: { data: Data }) {
           {words.length > 0 && <HomeMarquee words={words} />}
           {hasVideo && (
             <Reveal className="hm-video">
-              <LazyVideo src={data.video_url} vimeo={data.vimeo_id} />
+              <LazyVideo src={data.video_url} vimeo={data.vimeo_id} sound />
             </Reveal>
           )}
         </section>

@@ -1,33 +1,25 @@
-"use client";
-
-import { useRef } from "react";
 import { Pic } from "@/components/Pic";
+import { Carousel } from "@/components/news/Carousel";
 import type { Img } from "@/lib/projects";
 
-const ArrowL = () => (
-  <svg width="18" height="12" viewBox="0 0 26 14" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden><path d="M26 7H1M7 1 1 7l6 6" /></svg>
-);
-const ArrowR = () => (
-  <svg width="18" height="12" viewBox="0 0 26 14" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden><path d="M0 7h25M19 1l6 6-6 6" /></svg>
-);
-
-/** Row of photos under a news post, scrolls sideways with the arrow buttons (or swipe). */
+/** Row of photos under a news post: 3.5 pictures at a time, all the same shape, arrows underneath. */
 export function NewsGallery({ images }: { images: Img[] }) {
-  const track = useRef<HTMLUListElement>(null);
-  const go = (dir: 1 | -1) => track.current?.scrollBy({ left: dir * track.current.clientWidth * 0.7, behavior: "smooth" });
   return (
-    <div className="nd-gallery" role="region" aria-roledescription="carousel" aria-label="More photos">
-      <ul ref={track}>
-        {images.map((img, i) => (
-          <li key={i} style={{ aspectRatio: img.width && img.height ? `${img.width} / ${img.height}` : "3 / 2" }}>
-            <Pic img={img} cover sizes="30vw" />
-          </li>
-        ))}
-      </ul>
-      <div className="nd-arrows">
-        <button type="button" onClick={() => go(-1)} aria-label="Previous photos"><ArrowL /></button>
-        <button type="button" onClick={() => go(1)} aria-label="Next photos"><ArrowR /></button>
-      </div>
-    </div>
+    <Carousel
+      className="nd-gallery"
+      label="More photos"
+      arrows="below"
+      steps={[
+        { min: 0, per: 1.4, gap: 16 },
+        { min: 768, per: 2.2, gap: 20 },
+        { min: 1024, per: 2.8, gap: 30 },
+        { min: 1440, per: 3.5, gap: 40 },
+      ]}
+      items={images.map((img, i) => (
+        <div className="nd-photo" key={i}>
+          <Pic img={img} cover sizes="(min-width:1024px) 20vw, 60vw" />
+        </div>
+      ))}
+    />
   );
 }

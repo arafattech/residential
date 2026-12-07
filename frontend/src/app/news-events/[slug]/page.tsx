@@ -4,9 +4,10 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { NewsGallery } from "@/components/news/NewsGallery";
+import { NextNews } from "@/components/news/NextNews";
 import { ShareBar } from "@/components/news/ShareBar";
 import { Pic } from "@/components/Pic";
-import { dateParts, getNewsPost, getNewsSlugs } from "@/lib/news";
+import { dateParts, getNewsPost, getNewsSlugs, getNextNews } from "@/lib/news";
 import { breadcrumbLd, pageMeta, SITE_URL } from "@/lib/seo";
 
 export async function generateStaticParams() {
@@ -44,6 +45,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
     publisher: { "@id": `${SITE_URL}/#organization` },
     },
   ];
+  const next = await getNextNews(post.slug);
   const bn = /[ঀ-৿]/.test(post.title);
 
   return (
@@ -58,13 +60,14 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
         {d.full && <time dateTime={post.date ?? undefined} className="nd-date">{d.full}</time>}
         {post.image && (
           <div className="nd-cover">
-            <Pic img={post.image} alt={post.title} priority sizes="(min-width:1024px) 70vw, 100vw" />
+            <div className="nd-cover-box"><Pic img={post.image} alt={post.title} cover priority sizes="(min-width:1024px) 70vw, 100vw" /></div>
           </div>
         )}
         <div className="nd-body rt" dangerouslySetInnerHTML={{ __html: post.body }} />
         {post.gallery.length > 0 && <NewsGallery images={post.gallery} />}
       </div>
       <ShareBar url={url} title={post.title} />
+      <NextNews posts={next} />
     </article>
   );
 }

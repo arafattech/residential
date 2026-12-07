@@ -2,9 +2,12 @@ import Link from "next/link";
 import { HeroHeader } from "@/components/HeroHeader";
 import { Pic } from "@/components/Pic";
 import { Reveal } from "@/components/Reveal";
+import { Carousel } from "@/components/news/Carousel";
 import { Slider } from "@/components/Slider";
 import type { Pair, ProjectCardData, ProjectDetail, Section } from "@/lib/projects";
+import { FadeSlider } from "./FadeSlider";
 import { InquiryForm } from "./InquiryForm";
+import { LoopSlider } from "./LoopSlider";
 
 type Of<T extends Section["type"]> = Extract<Section, { type: T }>["data"];
 
@@ -208,17 +211,20 @@ function Amenities({ project, data }: { project: ProjectDetail; data: Of<"amenit
     return (
       <section className="pd-amenities pd-amenities--platinum">
         <div className="pd-ap-top">
-          <Reveal>
-            <h2 className="pd-ap-h">{data.title || "Features & Amenities"}</h2>
-          </Reveal>
+          <h2 className="pd-ap-h">
+            <span className="pd-ap-h-fill">{data.title || "Features & Amenities"}</span>
+            <span className="pd-ap-h-line" aria-hidden>{data.title || "Features & Amenities"}</span>
+          </h2>
           {slides.length > 1 ? (
-            <Slider counter label="Amenities photos">
-              {slides.map((img, i) => (
+            <LoopSlider
+              className="pd-ap-ls"
+              label="Amenities photos"
+              items={slides.map((img, i) => (
                 <div className="pd-ap-slide" key={i}>
                   <Pic img={img} cover sizes="(min-width:1024px) 52vw, 90vw" />
                 </div>
               ))}
-            </Slider>
+            />
           ) : slides[0] ? (
             <div className="pd-ap-slide pd-ap-slide--one">
               <Pic img={slides[0]} cover sizes="(min-width:1024px) 52vw, 90vw" />
@@ -260,12 +266,32 @@ function Gallery({ data, layout }: { data: Of<"gallery">; layout: string }) {
   const full = layout === "platinum";
   const images = data.images ?? [];
   if (!images.length) return null;
+  if (full) {
+    return (
+      <section className="pd-section pd-gallery pd-gallery--full">
+        <div className="pd-gf">
+          <h2 className="pd-gf-h">
+            <span className="pd-gf-fill">{data.title || "Gallery"}</span>
+            <span className="pd-gf-line" aria-hidden>{data.title || "Gallery"}</span>
+          </h2>
+          <FadeSlider
+            label="Gallery"
+            items={images.map((img, i) => (
+              <div className="pd-gallery-slide" key={i}>
+                <Pic img={img} cover sizes="100vw" />
+              </div>
+            ))}
+          />
+        </div>
+      </section>
+    );
+  }
   return (
-    <section className={`pd-section pd-gallery ${full ? "pd-gallery--full" : ""}`}>
+    <section className="pd-section pd-gallery">
       <Reveal>
         <h2 className="pd-h2">{data.title || "Gallery"}</h2>
       </Reveal>
-      <Slider counter={!full} arrows={full ? "overlay" : "below"} label="Gallery">
+      <Slider counter arrows="below" label="Gallery">
         {images.map((img, i) => (
           <div className="pd-gallery-slide" key={i}>
             <Pic img={img} cover sizes="(min-width:1024px) 55vw, 90vw" />
@@ -370,9 +396,20 @@ function Related({ items }: { items: ProjectCardData[] }) {
       <Reveal>
         <h2 className="pd-h2">Explore More Projects</h2>
       </Reveal>
-      <Slider label="More projects" className="pd-related-slider">
-        {items.map((p) => (
-          <Link href={`/projects/${p.slug}`} className="pd-related-card" key={p.slug}>
+      <Carousel
+        className="pd-related-slider"
+        label="More projects"
+        arrows="below"
+        nav="plain"
+        speed={1000}
+        delay={10000}
+        steps={[
+          { min: 0, per: 1.15, gap: 20 },
+          { min: 768, per: 2, gap: 24 },
+          { min: 1024, per: 3, gap: 30 },
+        ]}
+        items={items.map((p) => (
+          <Link href={`/projects/${p.slug}`} className="pd-related-card" key={p.slug} draggable={false} data-cursor="View Project">
             {p.image && <Pic img={p.image} alt={p.name} cover sizes="(min-width:1024px) 30vw, 80vw" />}
             <span className="pd-related-text">
               <b>{p.name}</b>
@@ -380,7 +417,7 @@ function Related({ items }: { items: ProjectCardData[] }) {
             </span>
           </Link>
         ))}
-      </Slider>
+      />
     </section>
   );
 }
