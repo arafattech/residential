@@ -7,7 +7,7 @@
 .cj-filter ul { position: absolute; z-index: 5; left: 0; right: 0; top: 100%; margin: 0; padding: 6px 0; list-style: none; background: var(--filter-bar); color: #fff; max-height: 360px; overflow: auto; box-shadow: 0 14px 30px rgba(0,0,0,.2); }
 .cj-filter ul a { display: block; padding: 10px 18px; font-size: 14px; }
 .cj-filter ul a:hover, .cj-filter ul a[aria-selected="true"] { background: rgba(255,255,255,.14); }
-.cj-empty { margin: 0; background: var(--footer-bg); text-align: center; padding: clamp(36px, 4vw, 60px) 20px; font-size: clamp(16px, 1.3vw, 22px); font-weight: 500; }
+.cj-empty { margin: 0; background: var(--footer-bg); text-align: center; padding: clamp(36px, 4vw, 60px) 20px; font-size: clamp(16px, 1.3vw, 22px); font-weight: 700; }
 .cj-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
 .cj-list a { display: flex; justify-content: space-between; align-items: center; gap: 30px; background: var(--footer-bg); padding: clamp(20px, 2.2vw, 34px) clamp(20px, 2.6vw, 44px); transition: background-color .25s; }
 .cj-list a:hover { background: var(--sage); }

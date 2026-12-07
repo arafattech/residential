@@ -15,5 +15,13 @@ return Application::configure(basePath: dirname(__DIR__))
         //
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // A signed-in admin user who opens an admin page they have no access to (for example an old bookmark or the
+        // page they were on before logging in as someone else) goes back to the dashboard with a message, not a bare 403.
+        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $e, \Illuminate\Http\Request $request) {
+            if ($e->getStatusCode() === 403 && $request->isMethod('GET') && $request->is('admin/*') && ! $request->hasHeader('X-Livewire') && ! $request->expectsJson() && auth()->check()) {
+                \Filament\Notifications\Notification::make()->title('You do not have access to that page.')->warning()->send();
+
+                return redirect('/admin');
+            }
+        });
     })->create();

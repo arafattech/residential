@@ -58,7 +58,7 @@ Social links (menu panel): Facebook, Instagram, YouTube, LinkedIn, TikTok. Whats
 | Text on dark / hero | `#FFFFFF` |
 | **Accent (olive)** | `#8E8A1F` (counters, links, status text, section arrows); alt `#978C21` |
 | Footer bg | `#F3EBDD` (light mode); `#5F613A` seen in dark mode |
-| Filter bar bg (projects) | `#75716D` (taupe), overlay on hero |
+| Filter bar bg (projects) | `#827466` (taupe, measured 2026-12-09), overlay on hero |
 | Amenities section bg | `#D5DED4` (sage green) |
 | Menu panel bg | `#111111`, overlay `rgba(0,0,0,0.7)` |
 | Light grey UI | `#D7D2CE` |
@@ -720,6 +720,17 @@ The reference site is a client-rendered Nuxt SPA; crawlers see an empty body unt
 ---
 
 ### Phase 9: CRM
+
+**Status: COMPLETED (2026-12-09), waiting for owner check.**
+- **Leads** (admin): list newest first with filters (type, status, project, source, assignee, not assigned, date range), search, column picker, bulk **Assign to...** and **Change status...** (managers), **Export CSV** of what the list shows (managers; Excel-safe). A lead opens in one page: contact, pipeline (status, owner, project, budget), land details for landowners, where it came from, a **Timeline** (notes, calls, emails, visits; status and owner changes are added automatically) and **Follow-up tasks** (due date, Mark done, overdue in red).
+- **Round-robin**: every new lead (website forms, project inquiry, added in admin) goes to the Sales Agent who got a lead longest ago. Career leads are not assigned (HR). The agent gets a bell notification and an email (log mail for now).
+- **Convert to customer** button on a lead: makes a Customer, marks the lead Won, adds a timeline line. **Customers** list in the menu.
+- **Roles**: Super Admin / Admin / Sales Manager see all leads; Sales Agent sees only own leads (a direct link to someone else's lead gives 404) and cannot assign, export or delete. Only Super Admin / Admin can delete. Content Editor has no access to leads.
+- **Dashboard**: New today / this week, Open leads, Won this month, Follow-ups due; charts by pipeline status, type and top projects; table of follow-ups due (agents see their own). Numbers follow the same role rule as the list.
+- **Reminders**: `php artisan crm:remind` (scheduled every 5 minutes; needs the scheduler: `* * * * * php artisan schedule:run`) tells the task owner once when a follow-up is due.
+- **Audit log** (Admins only): who changed what on leads and customers, when.
+- Tests: 46 pass (13 new in Phase9Test).
+- Not done on purpose: SMS (only bell + email), units/bookings (later), per-user "mine only" switch for managers.
 
 **Tasks:** Lead list (filters, search, bulk assign, CSV export), lead detail timeline (notes, calls, tasks, status changes), pipeline statuses, round-robin assignment, notifications to assignee, convert to customer, dashboard (by source, project, status, due follow-ups), roles (Sales Manager sees all, Sales Agent sees own), audit log.
 

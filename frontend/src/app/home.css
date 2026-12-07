@@ -74,9 +74,13 @@
 }
 
 /* ------------------------------------------------------------------ projects map */
-.pmap { position: relative; padding: 0 var(--gutter) clamp(60px, 7vw, 120px); }
-.pmap-word { margin: 0 0 -0.32em; text-align: right; position: relative; z-index: 2; font-size: clamp(54px, 9vw, 170px); font-weight: 500; line-height: 1; text-transform: uppercase; color: transparent; -webkit-text-stroke: 1.5px var(--foreground); pointer-events: none; }
-.pmap-wrap { position: relative; max-width: 1500px; margin: 0 auto; height: clamp(380px, 46vw, 700px); background: var(--grey); }
+.pmap { position: relative; margin-top: clamp(50px, 6vw, 100px); padding: 0 var(--gutter) clamp(60px, 7vw, 120px); background: var(--grey); }
+.pmap::before { background-size: 100% auto; }
+.pmap > * { position: relative; }
+[data-theme="dark"] .pmap { background: #2b2b2b; }
+/* the outline word sits half above the grey band */
+.pmap-word { margin: 0 0 clamp(-30px, -1.8vw, -14px); top: -0.52em; text-align: right; position: relative; z-index: 2; font-size: clamp(40px, 4.8vw, 92px); font-weight: 500; line-height: 1; text-transform: uppercase; color: transparent; -webkit-text-stroke: 1.5px var(--foreground); pointer-events: none; }
+.pmap-wrap { position: relative; width: min(100%, 1100px); margin: 0 auto; height: clamp(380px, 42vw, 640px); background: var(--grey); }
 .pmap-canvas { position: absolute; inset: 0; z-index: 1; }
 .pmap-wrap:fullscreen { max-width: none; height: 100vh; }
 .pmap-bar { position: absolute; z-index: 500; left: 18px; bottom: 18px; display: flex; flex-wrap: wrap; background: rgba(60,60,59,.85); backdrop-filter: blur(6px); color: #fff; }

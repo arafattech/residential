@@ -55,4 +55,9 @@ class User extends Authenticatable implements FilamentUser
     {
         return true;
     }
+
+    public function assignedLeads()
+    {
+        return $this->hasMany(Lead::class, 'assigned_to');
+    }
 }

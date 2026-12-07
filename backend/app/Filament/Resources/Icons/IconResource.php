@@ -37,6 +37,12 @@ class IconResource extends Resource
         ];
     }
 
+    /** Website content: not for the sales team. */
+    public static function canAccess(): bool
+    {
+        return (bool) auth()->user()?->hasAnyRole(['Super Admin', 'Admin', 'Content Editor']);
+    }
+
     public static function getPages(): array
     {
         return [

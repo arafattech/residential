@@ -194,7 +194,7 @@ function Amenities({ project, data }: { project: ProjectDetail; data: Of<"amenit
   const items = (data.items ?? []).filter((i) => i.text?.trim());
   const slides = data.slider?.length ? data.slider : data.image ? [data.image] : [];
   const list = (
-    <ul className="pd-amenity-list">
+    <ul className={`pd-amenity-list ${project.layout === "platinum" ? "pd-amenity-list--platinum" : ""}`}>
       {items.map((it, i) => (
         <li key={i}>
           {it.svg ? <span className="pd-icon" dangerouslySetInnerHTML={{ __html: it.svg }} aria-hidden /> : <span className="pd-icon pd-icon--dot" aria-hidden />}
@@ -203,6 +203,33 @@ function Amenities({ project, data }: { project: ProjectDetail; data: Of<"amenit
       ))}
     </ul>
   );
+  if (project.layout === "platinum") {
+    // Platinum: big outline-style heading over a wide photo slider, sage band behind the lower part, list below.
+    return (
+      <section className="pd-amenities pd-amenities--platinum">
+        <div className="pd-ap-top">
+          <Reveal>
+            <h2 className="pd-ap-h">{data.title || "Features & Amenities"}</h2>
+          </Reveal>
+          {slides.length > 1 ? (
+            <Slider counter label="Amenities photos">
+              {slides.map((img, i) => (
+                <div className="pd-ap-slide" key={i}>
+                  <Pic img={img} cover sizes="(min-width:1024px) 52vw, 90vw" />
+                </div>
+              ))}
+            </Slider>
+          ) : slides[0] ? (
+            <div className="pd-ap-slide pd-ap-slide--one">
+              <Pic img={slides[0]} cover sizes="(min-width:1024px) 52vw, 90vw" />
+            </div>
+          ) : null}
+        </div>
+        {data.subtitle && <p className="pd-sub">{data.subtitle}</p>}
+        <Reveal>{list}</Reveal>
+      </section>
+    );
+  }
   return (
     <section className={`pd-amenities pd-amenities--${project.layout}`}>
       <div className="pd-amenities-media">
@@ -229,15 +256,16 @@ function Amenities({ project, data }: { project: ProjectDetail; data: Of<"amenit
   );
 }
 
-function Gallery({ data }: { data: Of<"gallery"> }) {
+function Gallery({ data, layout }: { data: Of<"gallery">; layout: string }) {
+  const full = layout === "platinum";
   const images = data.images ?? [];
   if (!images.length) return null;
   return (
-    <section className="pd-section pd-gallery">
+    <section className={`pd-section pd-gallery ${full ? "pd-gallery--full" : ""}`}>
       <Reveal>
         <h2 className="pd-h2">{data.title || "Gallery"}</h2>
       </Reveal>
-      <Slider counter label="Gallery">
+      <Slider counter={!full} arrows={full ? "overlay" : "below"} label="Gallery">
         {images.map((img, i) => (
           <div className="pd-gallery-slide" key={i}>
             <Pic img={img} cover sizes="(min-width:1024px) 55vw, 90vw" />
@@ -374,7 +402,7 @@ export function ProjectPage({ project, pageUrl }: { project: ProjectDetail; page
           case "amenities":
             return <Amenities key={s.id} project={{ ...project, layout }} data={s.data} />;
           case "gallery":
-            return <Gallery key={s.id} data={s.data} />;
+            return <Gallery key={s.id} data={s.data} layout={layout} />;
           case "video":
             return <Video key={s.id} data={s.data} />;
           case "vr":

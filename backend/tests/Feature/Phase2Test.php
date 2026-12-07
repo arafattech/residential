@@ -81,8 +81,8 @@ class Phase2Test extends TestCase
         $this->actingAs($this->userWithRole('Content Editor'));
         $this->assertFalse(SiteSettings::canAccess());
         $this->assertFalse(UserResource::canAccess());
-        $this->get('/admin/site-settings')->assertForbidden();
-        $this->get('/admin/users')->assertForbidden();
+        $this->get('/admin/site-settings')->assertRedirect('/admin');
+        $this->get('/admin/users')->assertRedirect('/admin');
         $this->get('/admin/menu-items')->assertOk();
     }
 

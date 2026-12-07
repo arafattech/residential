@@ -36,6 +36,10 @@ npm run dev
 
 Admin login: email and password are in `backend/.env` (`ADMIN_EMAIL`, `ADMIN_PASSWORD`). The seeder creates the user and the 5 roles.
 
+## CRM
+
+Sales Agent users get leads in turn (round-robin). Follow-up reminders need the Laravel scheduler: add `* * * * * cd /path/to/backend && php artisan schedule:run` to cron. Create agents in Admin > Users with the role Sales Agent.
+
 ## Requirements
 
 PHP 8.2+, Composer 2, Node 20+, MySQL 8 (db `residential`, set in `backend/.env`), Redis 7 (cache and queue, via predis).

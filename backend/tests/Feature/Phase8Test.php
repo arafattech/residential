@@ -139,6 +139,6 @@ class Phase8Test extends TestCase
         $u = User::factory()->create();
         $u->assignRole('Sales Agent');
         $this->actingAs($u);
-        $this->get('/admin/forms')->assertForbidden();
+        $this->get('/admin/forms')->assertRedirect('/admin');
     }
 }
