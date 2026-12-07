@@ -40,6 +40,13 @@ Admin login: email and password are in `backend/.env` (`ADMIN_EMAIL`, `ADMIN_PAS
 
 Sales Agent users get leads in turn (round-robin). Follow-up reminders need the Laravel scheduler: add `* * * * * cd /path/to/backend && php artisan schedule:run` to cron. Create agents in Admin > Users with the role Sales Agent.
 
+## SEO
+
+- `/sitemap.xml` (index), `/sitemaps/*.xml`, `/robots.txt`: built by the Next.js site from the Laravel API (`/api/v1/seo/*`). Edit the robots text and the default title, description and share image in Admin > Site settings > Analytics & SEO.
+- Redirects: Admin > Redirects. Slug changes add a 301 by themselves. The Next.js `src/proxy.ts` applies them and answers unknown addresses with a real 404.
+- Set `NEXT_PUBLIC_SITE_URL` to the real https address before building (canonical links, sitemap, Open Graph use it).
+- Lighthouse: `cd frontend && npm run lighthouse` (needs the API running; add `NEXT_IMAGE_ALLOW_LOCAL=1` only for local tests).
+
 ## Requirements
 
 PHP 8.2+, Composer 2, Node 20+, MySQL 8 (db `residential`, set in `backend/.env`), Redis 7 (cache and queue, via predis).

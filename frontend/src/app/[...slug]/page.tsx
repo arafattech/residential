@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { getLayout } from "@/lib/api";
+import { breadcrumbLd, pageMeta, SITE_URL } from "@/lib/seo";
 import { CmsPage } from "@/components/cms/CmsPage";
 import { getPage, getPagePaths } from "@/lib/cms";
 
@@ -16,32 +20,46 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/[...slug]">): Promise<Metadata> {
   const { slug } = await params;
   const page = await getPage(slug.join("/"));
-  if (!page) return { title: "Coming soon", robots: { index: false, follow: false } };
-  const { seo } = page;
-  return {
-    title: seo.title,
-    description: seo.description ?? undefined,
-    alternates: { canonical: `/${page.path}` },
-    openGraph: {
-      title: seo.title,
-      description: seo.description ?? undefined,
-      url: `/${page.path}`,
-      images: seo.image ? [{ url: seo.image.url, width: seo.image.width ?? undefined, height: seo.image.height ?? undefined }] : undefined,
-    },
-  };
+  if (!page) return { title: "Page not found", robots: { index: false, follow: false } };
+  return pageMeta({ title: page.seo.title, description: page.seo.description, path: `/${page.path}`, image: page.seo.image });
 }
 
+/** Real 404 status for wrong addresses comes from src/proxy.ts; notFound() here is the safety net. */
 async function Content({ params }: { params: Promise<{ slug: string[] }> }) {
   const { slug } = await params;
   const page = await getPage(slug.join("/"));
-  if (page) return <CmsPage blocks={page.blocks} />;
-  const title = slug[slug.length - 1].replace(/-/g, " ");
+  if (!page) notFound();
+
+  const crumbs: { name: string; path: string }[] = [];
+  const parts = page.path.split("/");
+  if (parts.length > 1 && page.parent) crumbs.push({ name: page.parent, path: `/${parts.slice(0, -1).join("/")}` });
+  crumbs.push({ name: page.title, path: `/${page.path}` });
+  const ld: Record<string, unknown>[] = [breadcrumbLd(crumbs)];
+  if (page.path === "contact/contact-us") ld.push(await contactLd());
+
   return (
-    <section className="flex min-h-[70vh] flex-col items-center justify-center gap-4 px-[var(--gutter)] pt-[var(--header-h)] text-center">
-      <h1 className="m-0 text-4xl font-medium uppercase tracking-wide md:text-6xl">{title}</h1>
-      <p className="m-0 opacity-60">This page is built in a later phase.</p>
-    </section>
+    <>
+      <JsonLd data={ld} />
+      <CmsPage blocks={page.blocks} />
+    </>
   );
+}
+
+/** Contact page: the company as a local business, with the phone, email and address from Site settings. */
+async function contactLd(): Promise<Record<string, unknown>> {
+  const { site, contact, social, theme } = await getLayout();
+  return {
+    "@type": ["RealEstateAgent", "LocalBusiness"],
+    "@id": `${SITE_URL}/#localbusiness`,
+    name: site.site_name,
+    url: `${SITE_URL}/contact/contact-us`,
+    image: theme.logo_light ?? undefined,
+    telephone: contact.hotline || contact.sales_phone || undefined,
+    email: contact.email || undefined,
+    address: contact.address ? { "@type": "PostalAddress", streetAddress: contact.address, addressLocality: "Dhaka", addressCountry: "BD" } : undefined,
+    sameAs: Object.values(social).filter(Boolean),
+    parentOrganization: { "@id": `${SITE_URL}/#organization` },
+  };
 }
 
 export default function Page({ params }: PageProps<"/[...slug]">) {

@@ -1,0 +1,27 @@
+{
+  "ci": {
+    "collect": {
+      "startServerCommand": "NEXT_IMAGE_ALLOW_LOCAL=1 npx next start -p 3001",
+      "startServerReadyPattern": "Ready",
+      "url": [
+        "http://localhost:3001/",
+        "http://localhost:3001/projects",
+        "http://localhost:3001/projects/helix",
+        "http://localhost:3001/news-events",
+        "http://localhost:3001/contact/contact-us"
+      ],
+      "numberOfRuns": 1,
+      "settings": { "preset": "desktop" }
+    },
+    "assert": {
+      "assertions": {
+        "categories:seo": ["error", { "minScore": 0.95 }],
+        "categories:performance": ["warn", { "minScore": 0.9 }],
+        "categories:accessibility": ["warn", { "minScore": 0.9 }],
+        "categories:best-practices": ["warn", { "minScore": 0.9 }],
+        "cumulative-layout-shift": ["warn", { "maxNumericValue": 0.1 }]
+      }
+    },
+    "upload": { "target": "temporary-public-storage" }
+  }
+}

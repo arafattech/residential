@@ -48,6 +48,8 @@ export type ProjectDetail = {
   status: Named | null;
   location: Named | null;
   address: string;
+  lat: number | null;
+  lng: number | null;
   microsite_url: string | null;
   sold_out: boolean;
   description: string | null;

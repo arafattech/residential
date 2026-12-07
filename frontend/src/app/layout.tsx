@@ -4,9 +4,12 @@ import { Noto_Sans_Bengali } from "next/font/google";
 import { FloatingButtons } from "@/components/FloatingButtons";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
+import { Analytics } from "@/components/Analytics";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { socialList } from "@/components/SocialIcons";
 import { SmoothScroll } from "@/components/SmoothScroll";
 import { getLayout } from "@/lib/api";
+import { SITE_URL } from "@/lib/seo";
 import "./globals.css";
 
 /** Avenir has no Bengali letters; some news posts are in Bangla, so those letters fall back to this font. */
@@ -23,18 +26,23 @@ const avenir = localFont({
   fallback: ["sans-serif"],
 });
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
-
 export async function generateMetadata(): Promise<Metadata> {
   const { site, theme } = await getLayout();
+  const suffix = (site.title_suffix ?? "").trim();
+  const title = site.site_title || site.site_name;
   return {
     metadataBase: new URL(SITE_URL),
-    title: site.site_title || site.site_name,
+    // pages set their own title; the ending from Site settings is added to it ("Gulshan Tower | Shanta Holdings")
+    title: { default: title, template: suffix ? `%s ${suffix}` : "%s" },
     description: site.meta_description || undefined,
     applicationName: site.site_name,
     icons: theme.favicon ? { icon: theme.favicon } : undefined,
-    verification: site.search_console_tag ? { google: site.search_console_tag } : undefined,
-    openGraph: { siteName: site.site_name, type: "website" },
+    verification: {
+      google: site.search_console_tag || undefined,
+      other: site.bing_verification ? { "msvalidate.01": site.bing_verification } : undefined,
+    },
+    openGraph: { siteName: site.site_name, type: "website", title, description: site.meta_description || undefined, images: site.og_default_image ? [{ url: site.og_default_image }] : undefined },
+    twitter: { card: "summary_large_image", site: site.twitter_handle || undefined },
   };
 }
 
@@ -50,6 +58,28 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     .filter(([name, value]) => /^--site-[a-z-]+$/.test(name) && /^#[0-9a-fA-F]{3,8}$/.test(value))
     .map(([name, value]) => `${name}:${value}`)
     .join(";");
+
+  const sameAs = Object.values(layout.social).filter(Boolean);
+  const orgLd = [
+    {
+      "@type": "Organization",
+      "@id": `${SITE_URL}/#organization`,
+      name: site.site_name,
+      url: SITE_URL,
+      logo: theme.logo_light ?? undefined,
+      sameAs: sameAs.length ? sameAs : undefined,
+      contactPoint: layout.contact.hotline ? [{ "@type": "ContactPoint", telephone: layout.contact.hotline, contactType: "customer service", areaServed: "BD", availableLanguage: ["en", "bn"] }] : undefined,
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      name: site.site_name,
+      url: SITE_URL,
+      publisher: { "@id": `${SITE_URL}/#organization` },
+      // the project search on /projects?q=
+      potentialAction: { "@type": "SearchAction", target: { "@type": "EntryPoint", urlTemplate: `${SITE_URL}/projects?q={search_term_string}` }, "query-input": "required name=search_term_string" },
+    },
+  ];
 
   return (
     <html lang="en" className={`${avenir.variable} ${bengali.variable} h-full antialiased`} suppressHydrationWarning>
@@ -78,6 +108,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         </main>
         <SiteFooter layout={layout} />
         <FloatingButtons whatsapp={layout.contact.whatsapp} />
+        <JsonLd data={orgLd} />
+        <Analytics ids={layout.analytics} />
       </body>
     </html>
   );

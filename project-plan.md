@@ -525,7 +525,7 @@ The reference site is a client-rendered Nuxt SPA; crawlers see an empty body unt
 - The home page is a placeholder until Phase 5.
 - Not copied on purpose: the small "Made By" credit logo in the Shanta footer (third-party credit). The admin "Extra footer text" field can hold any credit line.
 - Production note: `next build` needs the Laravel API running (menu and theme are fetched at build time and then refreshed).
-- Analytics scripts (GTM/GA4/Pixel/Clarity) are added in Phase 10; the IDs are already in Site Settings.
+- Analytics scripts (GTM/GA4/Pixel/Clarity) were added in Phase 10; the IDs are in Site Settings.
 
 
 **Goal:** the frame of every page looks and behaves like Shanta.
@@ -683,7 +683,7 @@ The reference site is a client-rendered Nuxt SPA; crawlers see an empty body unt
 
 **Notes**
 - All 20 imported jobs are closed or past their deadline (same as the reference, which shows "No Jobs Available"). Add a job in admin to see the list.
-- A missing news / job page shows "not found" with a noindex tag but the HTTP status is 200 (same as Projects). Real 404 status is on the Phase 10 list.
+- A missing news / job page shows "not found" with a noindex tag (real 404 status added in Phase 10).
 - Life at Shanta slider does not loop (reference loops); arrows stop at the first and last person.
 - Share links go to the public site address set in `NEXT_PUBLIC_SITE_URL`.
 - Deleting many posts with one database command does not refresh the site at once (admin delete does); the site catches up within a minute.
@@ -744,6 +744,21 @@ The reference site is a client-rendered Nuxt SPA; crawlers see an empty body unt
 ---
 
 ### Phase 10: SEO, performance, polish
+
+**Status: COMPLETED (2026-12-10), waiting for owner check.**
+- **Sitemap**: `/sitemap.xml` is an index of `/sitemaps/pages.xml`, `projects.xml`, `news.xml`, `jobs.xml` (only when a job is open) and `locations.xml`, each with `lastmod`; projects, news and pages also carry an image entry (image sitemap). Only published, already-visible content is listed. Data comes from `GET /api/v1/seo/sitemap`.
+- **robots.txt**: default blocks `/admin`, `/api/` and `/preview`; editable in Admin > Site settings > Analytics & SEO. The `Sitemap:` line is always added.
+- **Redirect manager**: Admin > Redirects (old address, new address or full link, 301 / 302, active, note). Runs in `frontend/src/proxy.ts` from an in-memory list that refreshes within a second of saving. Changing the slug of a project, news post or job adds a 301 from the old address automatically (no chains; going back removes the loop).
+- **Real 404 status**: addresses that do not exist (wrong project, news, job, location or page) now return HTTP 404 with the 404 page. The proxy checks them against `GET /api/v1/seo/paths`; new content is visible at once. Closed jobs, unpublished and future-dated items also give 404.
+- **SEO settings** (Site settings): title ending (for example `| Shanta Holdings`, not doubled when the title already has the name), default meta description, default share image, X handle, Google and Bing verification, robots.txt. Every page uses one helper (`pageMeta`) for title, description, canonical, Open Graph and Twitter card; pages without a share image use the default one.
+- **JSON-LD**: Organization + WebSite with SearchAction (site-wide); BreadcrumbList on all inner pages; ApartmentComplex / Place with geo on projects; NewsArticle; JobPosting; CollectionPage + ItemList on location pages; RealEstateAgent / LocalBusiness on Contact (from Site settings).
+- **Location landing pages**: `/projects/location/{slug}` ("Projects in Gulshan"), indexable, in the sitemap.
+- **Analytics**: GTM, GA4, Meta Pixel and Clarity load only when an ID is set in Site settings (format checked; `afterInteractive`, Clarity `lazyOnload`). Events `form_submit` (form key) and `whatsapp_click` go to dataLayer / gtag; Meta gets `Lead` on form submit.
+- **Error pages**: styled 404, 500 (`error.tsx`) and a last-resort `global-error.tsx`.
+- **Performance and accessibility**: Home explore videos are requested only when near the screen (mobile Home 52 to 85); the Projects list keeps its height while loading (layout shift 0.29 to 0); a few greys darkened for contrast; the home marquee uses a valid ARIA role; descriptions built from rich text keep a space between paragraphs; alt text that is only a file name is ignored (decorative images have empty alt).
+- **Lighthouse (desktop, local production build)**: Home 94 / SEO 100 / A11y 97; Project 99 / 100 / 97; News 100 / 100 / 95; Projects list 99 / 100 / 96. Mobile: Home 85, Project 83. `frontend/lighthouserc.json` + `npm run lighthouse` run it again with Lighthouse CI.
+- Tests: 62 pass (15 new in Phase10Test).
+- Left for later: per-image alt text editing in admin (alt now comes from the page, project or news title); the white MENU / LIGHT labels over a hero image are flagged by Lighthouse for contrast (they sit on the photo); accent colour text on cream is 3.5:1 (brand colour, change it in Site settings if the owner wants); heading levels inside imported news bodies. In production the image host must be public (the local `NEXT_IMAGE_ALLOW_LOCAL=1` switch is for testing only).
 
 **Tasks:** everything in section 8.1: per-page meta and OG, JSON-LD, sitemap, robots, redirect manager, canonical URLs, image alt text, Lighthouse CI, Core Web Vitals tuning, accessibility pass, analytics events, 404/500 pages.
 

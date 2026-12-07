@@ -1,5 +1,6 @@
 "use client";
 
+import { track } from "@/lib/track";
 import { useState, type FormEvent } from "react";
 
 type State = { kind: "idle" } | { kind: "sending" } | { kind: "done" } | { kind: "error"; message: string; fields?: Record<string, string[]> };
@@ -20,6 +21,7 @@ export function InquiryForm({ project, pageUrl }: { project: string; pageUrl: st
       });
       if (res.ok) {
         form.reset();
+        track("form_submit", { form: "project_inquiry", project });
         setState({ kind: "done" });
         return;
       }

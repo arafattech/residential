@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { ProjectPage } from "@/components/projects/ProjectPage";
 import { getProject, getProjectSlugs } from "@/lib/projects";
-
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
+import { breadcrumbLd, pageMeta, SITE_URL } from "@/lib/seo";
 
 export async function generateStaticParams() {
   const slugs = await getProjectSlugs().catch(() => null);
@@ -16,50 +16,33 @@ export async function generateMetadata({ params }: PageProps<"/projects/[slug]">
   const project = await getProject(slug);
   if (!project) return { title: "Project not found", robots: { index: false, follow: false } };
   const { seo } = project;
-  return {
-    title: seo.title || project.name,
-    description: seo.description ?? undefined,
-    alternates: { canonical: `/projects/${project.slug}` },
-    openGraph: {
-      title: seo.title || project.name,
-      description: seo.description ?? undefined,
-      url: `/projects/${project.slug}`,
-      type: "website",
-      images: seo.image ? [{ url: seo.image.url, width: seo.image.width ?? undefined, height: seo.image.height ?? undefined, alt: seo.image.alt }] : undefined,
-    },
-    twitter: { card: "summary_large_image" },
-  };
+  return pageMeta({ title: seo.title || project.name, description: seo.description, path: `/projects/${project.slug}`, image: seo.image ?? project.thumbnail });
 }
 
-async function Project({ params }: { params: Promise<{ slug: string }> }) {
+/** Real 404 status for wrong addresses comes from src/proxy.ts; notFound() here is the safety net. */
+async function Content({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const project = await getProject(slug);
   if (!project) notFound();
   const url = `${SITE_URL}/projects/${project.slug}`;
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "BreadcrumbList",
-        itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
-          { "@type": "ListItem", position: 2, name: "Projects", item: `${SITE_URL}/projects` },
-          { "@type": "ListItem", position: 3, name: project.name, item: url },
-        ],
-      },
-      {
-        "@type": "Residence",
-        name: project.name,
-        url,
-        description: project.seo.description ?? undefined,
-        image: project.thumbnail?.url,
-        address: { "@type": "PostalAddress", streetAddress: project.address, addressLocality: project.location?.name, addressCountry: "BD" },
-      },
-    ],
-  };
+  const ld = [
+    breadcrumbLd([
+      { name: "Projects", path: "/projects" },
+      { name: project.name, path: `/projects/${project.slug}` },
+    ]),
+    {
+      "@type": project.type === "commercial" ? "Place" : "ApartmentComplex",
+      name: project.name,
+      url,
+      description: project.seo.description ?? undefined,
+      image: (project.seo.image ?? project.thumbnail)?.url,
+      address: { "@type": "PostalAddress", streetAddress: project.address, addressLocality: project.location?.name ?? "Dhaka", addressCountry: "BD" },
+      geo: project.lat != null && project.lng != null ? { "@type": "GeoCoordinates", latitude: project.lat, longitude: project.lng } : undefined,
+    },
+  ];
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <JsonLd data={ld} />
       <ProjectPage project={project} pageUrl={url} />
     </>
   );
@@ -68,7 +51,7 @@ async function Project({ params }: { params: Promise<{ slug: string }> }) {
 export default function Page({ params }: PageProps<"/projects/[slug]">) {
   return (
     <Suspense fallback={<div className="pd-loading" aria-busy />}>
-      <Project params={params} />
+      <Content params={params} />
     </Suspense>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { track } from "@/lib/track";
 import { ArrowUpIcon, PhoneChatIcon } from "./Icons";
 
 /** WhatsApp chat button (bottom right on every page) and a scroll-to-top button that appears after scrolling. */
@@ -18,7 +19,7 @@ export function FloatingButtons({ whatsapp }: { whatsapp: string }) {
   return (
     <>
       {digits && (
-        <a className="fab fab-whatsapp" data-raised={showTop} href={`https://wa.me/${digits}`} target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp">
+        <a className="fab fab-whatsapp" data-raised={showTop} href={`https://wa.me/${digits}`} target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp" onClick={() => track("whatsapp_click", { page: window.location.pathname })}>
           <PhoneChatIcon />
         </a>
       )}

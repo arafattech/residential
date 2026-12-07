@@ -29,10 +29,19 @@ class Media
         return [
             'url' => Storage::disk('public')->url($path),
             // Imported alt texts are often file names ("Swimmingpool-01-Feroza"); only keep real sentences.
-            'alt' => str_contains($stored, ' ') && strlen($stored) > 12 ? $stored : $alt,
+            'alt' => self::isSentence($stored) ? $stored : $alt,
             'width' => $w,
             'height' => $h,
         ];
+    }
+
+    /** A real description, not a file name like "Pinnacle Completed Temp (7)" or "Cam_1.jpg". */
+    private static function isSentence(string $alt): bool
+    {
+        return str_contains($alt, ' ') && strlen($alt) > 12
+            && ! preg_match('/\(\d+\)\s*$/', $alt)
+            && ! preg_match('/\.(jpe?g|png|webp|gif|svg|avif)$/i', $alt)
+            && ! preg_match('/\b(temp|copy|untitled|img|dsc|image)\s*[-_(]?\d+/i', $alt);
     }
 
     public static function isImage(mixed $v): bool

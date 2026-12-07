@@ -4,14 +4,11 @@ import { Suspense } from "react";
 import { NewsFeed } from "@/components/news/NewsFeed";
 import { getNews } from "@/lib/news";
 import { getCmsPage } from "@/lib/projects";
+import { pageMeta } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const page = await getCmsPage("news-events");
-  return {
-    title: page?.seo.title || "News & Events",
-    description: page?.seo.description || "News, press coverage and events from Shanta Holdings.",
-    alternates: { canonical: "/news-events" },
-  };
+  return pageMeta({ title: page?.seo.title || "News & Events", description: page?.seo.description || "News, press coverage and events from Shanta Holdings.", path: "/news-events", image: page?.seo.image });
 }
 
 const TABS = [

@@ -9,19 +9,13 @@ import { HomeIntro } from "@/components/home/HomeIntro";
 import { HomeStats } from "@/components/home/HomeStats";
 import { ProjectsMap } from "@/components/home/ProjectsMap";
 import { getLayout } from "@/lib/api";
+import { pageMeta } from "@/lib/seo";
 import { getHome, getProjectFilters, getProjectPins, type HomeBlock } from "@/lib/projects";
-
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
 
 export async function generateMetadata(): Promise<Metadata> {
   const home = await getHome().catch(() => null);
   const seo = home?.seo;
-  return {
-    title: seo?.title || undefined,
-    description: seo?.description || undefined,
-    alternates: { canonical: "/" },
-    openGraph: seo?.image ? { images: [{ url: seo.image.url, width: seo.image.width ?? undefined, height: seo.image.height ?? undefined }] } : undefined,
-  };
+  return pageMeta({ title: seo?.title, description: seo?.description, path: "/", image: seo?.image });
 }
 
 async function MapBlock({ data }: { data: Extract<HomeBlock, { type: "projects_map" }>["data"] }) {
@@ -58,26 +52,10 @@ function Block({ block }: { block: HomeBlock }) {
 
 export default async function Home() {
   const [home, layout] = await Promise.all([getHome().catch(() => null), getLayout()]);
-  const { site, social, contact, theme } = layout;
-  const sameAs = Object.values(social).filter(Boolean);
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "Organization",
-        name: site.site_name,
-        url: SITE_URL,
-        logo: theme.logo_light ?? undefined,
-        sameAs,
-        contactPoint: contact.hotline ? [{ "@type": "ContactPoint", telephone: contact.hotline, contactType: "customer service", areaServed: "BD" }] : undefined,
-      },
-      { "@type": "WebSite", name: site.site_name, url: SITE_URL },
-    ],
-  };
+  const { site } = layout;
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       {home && home.blocks.length > 0 ? (
         home.blocks.map((b) => <Block key={b.id} block={b} />)
       ) : (

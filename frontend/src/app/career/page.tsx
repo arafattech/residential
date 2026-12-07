@@ -5,14 +5,11 @@ import { Banner } from "@/components/cms/blocks";
 import { DepartmentFilter } from "@/components/career/DepartmentFilter";
 import { getPage } from "@/lib/cms";
 import { getJobs } from "@/lib/jobs";
+import { pageMeta } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const page = await getPage("career");
-  return {
-    title: page?.seo.title || "Careers",
-    description: page?.seo.description || "Current job openings at Shanta Holdings.",
-    alternates: { canonical: "/career" },
-  };
+  return pageMeta({ title: page?.seo.title || "Careers", description: page?.seo.description || "Current job openings at Shanta Holdings.", path: "/career", image: page?.seo.image });
 }
 
 async function Top() {

@@ -1,5 +1,6 @@
 "use client";
 
+import { track } from "@/lib/track";
 import { useState, type FormEvent } from "react";
 
 type State = { kind: "idle" } | { kind: "sending" } | { kind: "done" } | { kind: "error"; message: string; fields?: Record<string, string[]> };
@@ -23,6 +24,7 @@ export function ApplyForm({ job }: { job: string }) {
       const res = await fetch("/api/job-application", { method: "POST", body: data });
       if (res.ok) {
         form.reset();
+        track("form_submit", { form: "job_application", job });
         return setState({ kind: "done" });
       }
       const json = (await res.json().catch(() => ({}))) as { message?: string; errors?: Record<string, string[]> };

@@ -70,7 +70,7 @@ class LayoutController extends Controller
         }
 
         return [
-            'site' => $pick(['site_name', 'tagline', 'site_title', 'meta_description', 'search_console_tag']),
+            'site' => $pick(['site_name', 'tagline', 'site_title', 'title_suffix', 'meta_description', 'twitter_handle', 'search_console_tag', 'bing_verification']) + ['og_default_image' => $this->fileUrl($s['og_default_image'] ?? null)],
             'contact' => $pick(['hotline', 'sales_phone', 'whatsapp', 'email', 'land_email', 'address']),
             'social' => $pick(['facebook', 'instagram', 'youtube', 'linkedin', 'tiktok']),
             'footer' => $pick(['copyright', 'footer_text']),

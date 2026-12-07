@@ -15,8 +15,8 @@ const nextConfig: NextConfig = {
         pathname: "/storage/**",
       },
     ],
-    // Local development only: the API runs on localhost, which Next treats as a private address.
-    dangerouslyAllowLocalIP: process.env.NODE_ENV !== "production",
+    // Local development only (or NEXT_IMAGE_ALLOW_LOCAL=1 for a local production test): the API runs on localhost, which Next treats as a private address.
+    dangerouslyAllowLocalIP: process.env.NODE_ENV !== "production" || process.env.NEXT_IMAGE_ALLOW_LOCAL === "1",
   },
   async redirects() {
     return [{ source: "/about-us", destination: "/about-us/our-story", permanent: false },

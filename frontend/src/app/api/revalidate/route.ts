@@ -22,5 +22,9 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => ({}))) as { tags?: unknown };
   const tags = Array.isArray(body.tags) ? body.tags.filter((t): t is string => typeof t === "string" && ALLOWED_TAGS.test(t)) : [];
   for (const tag of tags) revalidateTag(tag, { expire: 0 });
+  // the redirect list also lives in memory inside proxy.ts
+  if (tags.includes("redirects")) (globalThis as { __redirects?: unknown }).__redirects = undefined;
+  // the list of existing addresses (real 404s) changes when content is published or removed
+  if (tags.some((t) => ["pages", "projects", "news", "jobs"].includes(t))) (globalThis as { __paths?: unknown }).__paths = undefined;
   return Response.json({ revalidated: tags });
 }

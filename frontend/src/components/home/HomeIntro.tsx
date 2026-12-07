@@ -25,7 +25,7 @@ export function HomeIntro({ data }: { data: Data }) {
       {(words.length > 0 || hasVideo) && (
         <section className="hm">
           {words.length > 0 && (
-            <div className="hm-marquee" aria-label={words.join(", ")}>
+            <div className="hm-marquee" role="group" aria-label={words.join(", ")}>
               <div className="hm-track" aria-hidden>
                 {[0, 1].map((k) => (
                   <ul key={k}>

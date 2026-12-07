@@ -13,6 +13,10 @@ Route::prefix('v1')->group(function () {
     Route::get('/layout', [LayoutController::class, 'layout']);
     Route::get('/sliders/{key}', [LayoutController::class, 'slider']);
     Route::get('/home', [\App\Http\Controllers\Api\HomeController::class, 'show']);
+    Route::get('/seo/sitemap', [\App\Http\Controllers\Api\SeoController::class, 'sitemap']);
+    Route::get('/seo/paths', [\App\Http\Controllers\Api\SeoController::class, 'paths']);
+    Route::get('/seo/robots', [\App\Http\Controllers\Api\SeoController::class, 'robots']);
+    Route::get('/redirects', [\App\Http\Controllers\Api\SeoController::class, 'redirects']);
     Route::get('/pages-paths', [\App\Http\Controllers\Api\PageController::class, 'paths']);
     Route::get('/pages/{path}', [\App\Http\Controllers\Api\PageController::class, 'show'])->where('path', '.*');
     Route::get('/projects', [ProjectController::class, 'index']);

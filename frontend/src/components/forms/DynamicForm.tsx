@@ -1,5 +1,6 @@
 "use client";
 
+import { track } from "@/lib/track";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { FormDef, FormField } from "@/lib/forms";
 
@@ -58,6 +59,7 @@ export function DynamicForm({ form }: { form: FormDef }) {
       const json = (await res.json().catch(() => ({}))) as { message?: string; errors?: Record<string, string[]> };
       if (res.ok) {
         el.reset();
+        track("form_submit", { form: form.key });
         return setState({ kind: "done", message: json.message || form.success_message });
       }
       if (SITE_KEY) (window as unknown as { turnstile?: Turnstile }).turnstile?.reset(widgetId.current);

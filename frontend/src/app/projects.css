@@ -43,6 +43,8 @@
   min-height: 67px; margin: -34px var(--gutter) 0; padding: 8px 28px; background: var(--filter-bar); color: #fff;
 }
 .pf-skeleton { height: 67px; }
+/* keeps the footer below the fold until the list streams in (no layout shift) */
+.pf-fallback { min-height: 100vh; }
 .pf-fields { display: flex; flex-wrap: wrap; flex: 1; justify-content: space-around; }
 .pf-dropdown { position: relative; display: flex; align-items: center; justify-content: center; flex: 1; padding: 0 20px; }
 .pf-dropdown + .pf-dropdown { border-left: 1px solid rgba(255,255,255,.35); }
@@ -123,13 +125,13 @@ html[data-filtering] .pgrid-wrap { opacity: 0.45; }
 .pd-glance { display: grid; grid-template-columns: 5fr 6fr; gap: clamp(30px, 6vw, 110px); align-items: start; }
 .pd--platinum .pd-glance-img { position: relative; aspect-ratio: 4 / 5.6; margin-top: calc(var(--pd-pad) * -1.5); z-index: 4; box-shadow: 0 24px 60px rgba(0,0,0,.18); }
 .pd-meta p { margin: 0 0 8px; font-size: 16px; letter-spacing: 0.06em; text-transform: uppercase; }
-.pd-meta p span { opacity: 0.7; }
+.pd-meta p span { opacity: 0.85; }
 .pd-meta b { font-weight: 500; }
 .pd-meta { margin-bottom: 26px; }
 .pd-status { color: var(--accent); font-weight: 900 !important; }
 .pd-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 0 clamp(20px, 3vw, 50px); margin: 0; }
 .pd-facts > div { padding: 18px 0; border-top: 1px solid var(--grey); }
-.pd-facts dt { font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.65; margin-bottom: 6px; }
+.pd-facts dt { font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.8; margin-bottom: 6px; }
 .pd-facts dd { margin: 0; font-size: clamp(18px, 1.5vw, 26px); font-weight: 500; }
 .pd-glance--commercial { display: block; text-align: center; }
 .pd-glance--commercial .pd-meta, .pd-glance--commercial .pd-lead { margin-inline: auto; }

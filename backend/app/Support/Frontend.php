@@ -19,6 +19,7 @@ class Frontend
     /** @param  list<string>  $tags */
     public static function revalidate(array $tags): void
     {
+        Cache::forget('site.paths');
         $url = config('services.frontend.url');
         $secret = config('services.frontend.revalidate_secret');
         if (! $url || ! $secret) {

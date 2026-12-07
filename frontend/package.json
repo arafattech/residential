@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "lighthouse": "next build && lhci autorun"
   },
   "dependencies": {
     "leaflet": "^1.9.4",

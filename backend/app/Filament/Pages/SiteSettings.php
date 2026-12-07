@@ -46,7 +46,7 @@ class SiteSettings extends Page
         'social' => ['facebook', 'instagram', 'youtube', 'linkedin', 'tiktok'],
         'footer' => ['copyright', 'footer_text'],
         'analytics' => ['gtm_id', 'ga4_id', 'meta_pixel_id', 'clarity_id'],
-        'seo' => ['site_title', 'meta_description', 'search_console_tag', 'map_api_key'],
+        'seo' => ['site_title', 'title_suffix', 'meta_description', 'og_default_image', 'twitter_handle', 'search_console_tag', 'bing_verification', 'robots_txt', 'map_api_key'],
         'theme' => [
             'color_bg_light', 'color_bg_dark', 'color_text', 'color_text_dark', 'color_accent', 'color_accent_alt',
             'color_footer_bg', 'color_footer_bg_dark', 'color_filter_bar', 'color_amenities_bg', 'color_menu_bg',
@@ -114,9 +114,18 @@ class SiteSettings extends Page
                     ]),
                     Section::make('Search')->columns(1)->schema([
                         TextInput::make('site_title')->label('Default page title'),
+                        TextInput::make('title_suffix')->label('Title ending on every page')->placeholder('| Shanta Holdings')
+                            ->helperText('Added after each page title, for example "Gulshan Tower | Shanta Holdings". Leave empty for none.'),
                         Textarea::make('meta_description')->label('Default meta description')->rows(3),
+                        $logo('og_default_image', 'Default share image (used when a page has none)')->helperText('1200 x 630 px works best.'),
+                        TextInput::make('twitter_handle')->label('X (Twitter) handle')->placeholder('@shantaholdings'),
                         TextInput::make('search_console_tag')->label('Google Search Console verification code')
                             ->helperText('Only the content value of the meta tag.'),
+                        TextInput::make('bing_verification')->label('Bing Webmaster verification code')
+                            ->helperText('Only the content value of the meta tag.'),
+                        Textarea::make('robots_txt')->label('robots.txt')->rows(6)
+                            ->placeholder("User-agent: *\nAllow: /\nDisallow: /admin")
+                            ->helperText('Leave empty for the safe default (blocks admin, API and preview, points to the sitemap). The Sitemap line is always added.'),
                         TextInput::make('map_api_key')->label('Map API key'),
                     ]),
                 ]),

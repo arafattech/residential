@@ -6,6 +6,13 @@ use Illuminate\Database\Eloquent\Model;
 
 class Project extends Model
 {
+    use \App\Models\Concerns\RemembersSlug;
+
+    public static function publicPrefix(): string
+    {
+        return '/projects';
+    }
+
     protected $table = 'projects';
 
     protected $guarded = [];

@@ -47,6 +47,9 @@ class Html
     /** Plain text from rich text (for meta descriptions). */
     public static function text(?string $html): string
     {
-        return trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags((string) $html))));
+        // a space at the end of each block, so "<p>Source: X</p><p>Date: Y</p>" does not become "XDate"
+        $spaced = preg_replace('#</(p|div|li|h[1-6]|tr|blockquote)>|<br\s*/?>#i', ' $0', (string) $html);
+
+        return trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($spaced))));
     }
 }

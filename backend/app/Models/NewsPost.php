@@ -6,6 +6,13 @@ use Illuminate\Database\Eloquent\Model;
 
 class NewsPost extends Model
 {
+    use \App\Models\Concerns\RemembersSlug;
+
+    public static function publicPrefix(): string
+    {
+        return '/news-events';
+    }
+
     protected $table = 'news_posts';
 
     protected $guarded = [];

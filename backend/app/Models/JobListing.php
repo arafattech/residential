@@ -6,6 +6,13 @@ use Illuminate\Database\Eloquent\Model;
 
 class JobListing extends Model
 {
+    use \App\Models\Concerns\RemembersSlug;
+
+    public static function publicPrefix(): string
+    {
+        return '/career';
+    }
+
     protected $table = 'jobs_listings';
 
     protected $guarded = [];
