@@ -19,7 +19,7 @@
 
 /* ------------------------------------------------------------------ banner */
 .cb { padding: clamp(70px, 8vw, 130px) 0 clamp(40px, 6vw, 100px); }
-.cb-title { position: relative; z-index: 2; margin: 0 auto -0.5em; max-width: 14ch; text-align: center; font-size: clamp(36px, 5.2vw, 98px); font-weight: 400; line-height: 1.05; text-transform: uppercase; color: transparent; background: linear-gradient(to bottom, var(--foreground) calc(100% - 0.52em), #fff calc(100% - 0.52em)); -webkit-background-clip: text; background-clip: text; pointer-events: none; }
+.cb-title { position: relative; z-index: 2; margin: 0 auto -0.5em; max-width: 13.5em; text-align: center; font-size: clamp(36px, 5.2vw, 98px); font-weight: 400; line-height: 1.05; text-transform: uppercase; color: transparent; background: linear-gradient(to bottom, var(--foreground) calc(100% - 0.52em), #fff calc(100% - 0.52em)); -webkit-background-clip: text; background-clip: text; pointer-events: none; }
 .cb-img { position: relative; aspect-ratio: 16 / 9; min-height: 320px; background: var(--grey); clip-path: inset(0 7%); }
 
 /* ------------------------------------------------------------------ story / foundation */
