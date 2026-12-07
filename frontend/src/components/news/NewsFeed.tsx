@@ -53,7 +53,7 @@ export function NewsFeed({ kind, first, lastPage }: { kind: "news" | "event" | "
               Could not load more. Try again
             </button>
           ) : (
-            <span className="nl-spin" aria-label="Loading more" />
+            <span className="loader-img loader-img--lg" role="status" aria-label="Loading more" />
           )}
         </div>
       )}

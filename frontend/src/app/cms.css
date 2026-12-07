@@ -18,9 +18,35 @@
 .cms { padding-top: var(--header-h); overflow-x: clip; }
 
 /* ------------------------------------------------------------------ banner */
-.cb { padding: clamp(70px, 8vw, 130px) 0 clamp(40px, 6vw, 100px); }
-.cb-title { position: relative; z-index: 2; margin: 0 auto -0.5em; max-width: 13.5em; padding-inline: 14px; box-sizing: border-box; text-align: center; font-size: clamp(36px, 5.2vw, 98px); font-weight: 400; line-height: 1.05; text-transform: uppercase; color: transparent; background: linear-gradient(to bottom, var(--foreground) calc(100% - 0.52em), #fff calc(100% - 0.52em)); -webkit-background-clip: text; background-clip: text; pointer-events: none; }
-.cb-img { position: relative; width: 100%; aspect-ratio: 16 / 9; min-height: 240px; background: var(--grey); clip-path: inset(0 7%); }
+.cb { --u: calc(100vw / 1854); padding: max(80px, 150 * var(--u)) 0 max(30px, 50 * var(--u)); }
+.cb-wrap { position: relative; isolation: isolate; }
+/* title: 101 px capitals, half above the picture; the solid copy is behind the picture, the outline copy in front */
+.cb-title {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding-inline: var(--gutter);
+  box-sizing: border-box;
+  text-align: center;
+  font-size: clamp(34px, 5.45vw, 101px);
+  font-weight: 500;
+  line-height: 0.9;
+  text-transform: uppercase;
+  pointer-events: none;
+  transform: translateY(calc(-50% - var(--cb-up, 0px)));
+}
+.cb-title--fill { z-index: 2; color: var(--foreground); }
+.cb-title--line { z-index: 4; color: transparent; -webkit-text-stroke: 1px #fff; }
+.cb-img { position: relative; z-index: 3; width: 100%; aspect-ratio: 16 / 9; min-height: 240px; background: var(--grey); clip-path: inset(0 var(--cb-cut, 7%)); animation: cb-open 0.72s cubic-bezier(0.5, 1, 0.89, 1) 0.4s backwards; }
+.cb-img::after { content: ""; position: absolute; inset: 0; background: rgba(60, 60, 59, 0.3); pointer-events: none; }
+/* arrival: the picture opens from the middle to both sides (the animation holds it closed during its 0.4 s delay) */
+@keyframes cb-open { from { clip-path: inset(0 70%); } to { clip-path: inset(0 7%); } }
+@media (prefers-reduced-motion: reduce) { .cb-img { animation: none; } }
+/* the header comes in with the picture */
+body:has(.cb) .site-header { animation: cb-header 0.6s ease 0.7s backwards; }
+@keyframes cb-header { from { opacity: 0; } to { opacity: 1; } }
 
 /* ------------------------------------------------------------------ story / foundation */
 .cs { background: var(--footer-bg); padding: clamp(60px, 8vw, 130px) var(--gutter); }

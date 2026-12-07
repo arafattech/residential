@@ -40,6 +40,7 @@ export type Layout = {
     logo_light: string | null;
     logo_dark: string | null;
     favicon: string | null;
+    loader: string | null;
   };
   menu: MenuNode[];
 };
@@ -76,6 +77,6 @@ export const FALLBACK_LAYOUT: Layout = {
   footer: { copyright: "", footer_text: "" },
   analytics: { gtm_id: "", ga4_id: "", meta_pixel_id: "", clarity_id: "" },
   map_api_key: "",
-  theme: { colors: {}, css_variables: {}, font_family: "Avenir", logo_light: null, logo_dark: null, favicon: null },
+  theme: { colors: {}, css_variables: {}, font_family: "Avenir", logo_light: null, logo_dark: null, favicon: null, loader: null },
   menu: [],
 };

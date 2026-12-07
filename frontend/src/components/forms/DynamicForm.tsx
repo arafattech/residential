@@ -135,7 +135,7 @@ export function DynamicForm({ form }: { form: FormDef }) {
         <span className="fm-arrow" aria-hidden>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
         </span>
-        {state.kind === "sending" ? "Sending..." : form.submit_label}
+        {state.kind === "sending" ? <span className="loader-img" role="status" aria-label="Sending" /> : form.submit_label}
       </button>
     </form>
   );

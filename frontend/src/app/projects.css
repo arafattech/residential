@@ -65,7 +65,8 @@
 .pf-clear:hover { background: #fff; color: var(--filter-bar); }
 
 .pgrid-wrap { padding: 90px var(--gutter) 120px; transition: opacity 0.2s; }
-html[data-filtering] .pgrid-wrap { opacity: 0.45; }
+html[data-filtering] .pgrid-wrap { opacity: 0.45; position: relative; }
+html[data-filtering] .pgrid-wrap::after { content: ""; position: absolute; left: 50%; top: min(40%, 300px); width: 60px; height: 60px; margin-left: -30px; background: var(--loader-image) center / contain no-repeat; }
 .pgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 70px clamp(24px, 7.6vw, 142px); width: min(100%, 1194px); margin: 0 auto; padding: 0; list-style: none; }
 .pgrid > li:nth-child(even) { margin-top: 65px; }
 .pcard { display: block; }
@@ -86,7 +87,7 @@ html[data-filtering] .pgrid-wrap { opacity: 0.45; }
 
 /* ------------------------------------------------------------------ project detail */
 .pd { --pd-pad: clamp(64px, 9vw, 150px); }
-.pd-loading { min-height: 100vh; }
+.pd-loading { min-height: 100vh; background: var(--loader-image) no-repeat center 40vh / 100px; }
 .pd-h2 { margin: 0 0 28px; font-size: clamp(30px, 3.4vw, 56px); font-weight: 500; line-height: 1.1; text-transform: uppercase; letter-spacing: 0.01em; }
 .pd-h2--caps { letter-spacing: 0.04em; }
 .pd-sub { margin: -10px 0 28px; font-size: 18px; opacity: 0.8; }

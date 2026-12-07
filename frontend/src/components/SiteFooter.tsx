@@ -1,6 +1,12 @@
 import type { Layout } from "@/lib/api";
 import { SocialIcons, socialList } from "./SocialIcons";
 
+const Out = () => (
+  <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden>
+    <path d="M1 11L11 1M11 1V10.6M11 1H1.4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
 export function SiteFooter({ layout }: { layout: Layout }) {
   const { contact, footer, social } = layout;
   const tel = (v: string) => `tel:${v.replace(/[^\d+]/g, "")}`;
@@ -11,24 +17,25 @@ export function SiteFooter({ layout }: { layout: Layout }) {
         <div>
           <div className="footer-contacts">
             {contact.hotline && (
-              <p className="m-0">
-                Hotline: <a href={tel(contact.hotline)}>{contact.hotline}</a>
-              </p>
+              <a className="ft-link" href={tel(contact.hotline)}>
+                Hotline: {contact.hotline} <Out />
+              </a>
             )}
             {contact.sales_phone && (
-              <p className="m-0">
-                Sales: <a href={tel(contact.sales_phone)}>{contact.sales_phone}</a>
-              </p>
+              <a className="ft-link" href={tel(contact.sales_phone)}>
+                Sales: {contact.sales_phone} <Out />
+              </a>
             )}
             {contact.email && (
-              <p className="m-0">
-                Email: <a href={`mailto:${contact.email}`}>{contact.email}</a>
-              </p>
+              <a className="ft-link" href={`mailto:${contact.email}`}>
+                Email: {contact.email} <Out />
+              </a>
             )}
           </div>
           <div className="footer-bottom">
             {footer.copyright && <p>{footer.copyright}</p>}
-            {footer.footer_text && <p className="mt-2 whitespace-pre-line">{footer.footer_text}</p>}
+            {footer.copyright && footer.footer_text && <span className="ft-sep" aria-hidden>|</span>}
+            {footer.footer_text && <p className="whitespace-pre-line">{footer.footer_text}</p>}
           </div>
         </div>
 

@@ -53,7 +53,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
       <JsonLd data={ld} />
       <div className="nd-col">
         <Link href="/news-events" className="nd-back">
-          <svg width="7" height="11" viewBox="0 0 7 11" fill="none" stroke="currentColor" aria-hidden><path d="M6 1 1.5 5.5 6 10" /></svg> Back
+          <svg width="8" height="15" viewBox="0 0 8 15" fill="none" stroke="currentColor" aria-hidden><path d="M7 1 1 7.5 7 14" /></svg> Back
         </Link>
         <p className="nd-label">News &amp; Event</p>
         <h1 lang={bn ? "bn" : undefined}>{post.title}</h1>

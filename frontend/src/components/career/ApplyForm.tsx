@@ -76,7 +76,7 @@ export function ApplyForm({ job }: { job: string }) {
       <input name="website" className="inq-hp" tabIndex={-1} autoComplete="off" aria-hidden />
       {state.kind === "error" && !state.fields && <p className="inq-error" role="alert">{state.message}</p>}
       <button className="inq-submit" type="submit" disabled={state.kind === "sending"}>
-        {state.kind === "sending" ? "Sending..." : "Apply now"}
+        {state.kind === "sending" ? <span className="loader-img" role="status" aria-label="Sending" /> : "Apply now"}
       </button>
     </form>
   );

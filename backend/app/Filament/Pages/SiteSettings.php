@@ -50,7 +50,7 @@ class SiteSettings extends Page
         'theme' => [
             'color_bg_light', 'color_bg_dark', 'color_text', 'color_text_dark', 'color_accent', 'color_accent_alt',
             'color_footer_bg', 'color_footer_bg_dark', 'color_filter_bar', 'color_amenities_bg', 'color_menu_bg',
-            'color_light_grey', 'font_family', 'logo_light', 'logo_dark', 'favicon',
+            'color_light_grey', 'font_family', 'logo_light', 'logo_dark', 'favicon', 'loader',
         ],
     ];
 
@@ -75,7 +75,7 @@ class SiteSettings extends Page
         $color = fn (string $name, string $label) => ColorPicker::make($name)->label($label);
         $logo = fn (string $name, string $label) => FileUpload::make($name)->label($label)
             ->disk('public')->directory('branding')->visibility('public')
-            ->acceptedFileTypes(['image/svg+xml', 'image/png', 'image/webp', 'image/jpeg']);
+            ->acceptedFileTypes(['image/svg+xml', 'image/png', 'image/webp', 'image/jpeg', 'image/gif']);
 
         return $schema->components([
             Tabs::make('settings')->persistTabInQueryString()->columnSpanFull()->tabs([
@@ -150,6 +150,7 @@ class SiteSettings extends Page
                         $logo('logo_light', 'Logo (light mode)'),
                         $logo('logo_dark', 'Logo (dark mode)'),
                         $logo('favicon', 'Favicon'),
+                        $logo('loader', 'Loader image')->helperText('Shown in the middle of the screen (100 x 100 px) while the site or the next page loads. A GIF, PNG, WebP or SVG with a transparent background works best. Leave empty for the default.'),
                     ]),
                 ]),
             ]),

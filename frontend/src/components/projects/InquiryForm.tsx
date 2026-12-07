@@ -74,7 +74,7 @@ export function InquiryForm({ project, pageUrl }: { project: string; pageUrl: st
         </p>
       )}
       <button type="submit" className="inq-submit" disabled={state.kind === "sending"}>
-        {state.kind === "sending" ? "Sending…" : "Submit"}
+        {state.kind === "sending" ? <span className="loader-img" role="status" aria-label="Sending" /> : "Submit"}
       </button>
     </form>
   );

@@ -4,6 +4,7 @@ import { HeroHeader } from "@/components/HeroHeader";
 import { Reveal } from "@/components/Reveal";
 import { getCmsPage, getProjectFilters, getProjects, type Img } from "@/lib/projects";
 import { ProjectCard } from "./ProjectCard";
+import { LoadMoreLabel } from "./LoadMoreLabel";
 import { ProjectFilters } from "./ProjectFilters";
 
 export const DEFAULT_STATUS = "ongoing";
@@ -76,7 +77,7 @@ export async function ProjectsResults({ searchParams, presetStatus, basePath }: 
         {hasMore && (
           <div className="pgrid-more">
             <Link href={`${basePath}?${moreParams}`} scroll={false} className="btn-outline">
-              Load more ({meta.total - data.length})
+              <LoadMoreLabel count={meta.total - data.length} />
             </Link>
           </div>
         )}

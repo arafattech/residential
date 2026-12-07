@@ -1,6 +1,6 @@
 import { Pic } from "@/components/Pic";
 import { Reveal } from "@/components/Reveal";
-import { BannerFrame } from "./BannerFrame";
+import { BannerHero } from "./BannerFrame";
 import type { CmsBlock } from "@/lib/cms";
 
 type Of<T extends CmsBlock["type"]> = Extract<CmsBlock, { type: T }>["data"];
@@ -14,8 +14,7 @@ export function Rich({ html, className = "" }: { html?: string; className?: stri
 export function Banner({ data }: { data: Of<"banner"> }) {
   return (
     <section className="cb">
-      <h1 className="cb-title">{data.title}</h1>
-      {data.image && <BannerFrame img={data.image} />}
+      <BannerHero title={data.title} img={data.image ?? null} />
     </section>
   );
 }

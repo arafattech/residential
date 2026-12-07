@@ -9,6 +9,8 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { socialList } from "@/components/SocialIcons";
 import { SmoothScroll } from "@/components/SmoothScroll";
 import { CursorCircle } from "@/components/CursorCircle";
+import { RouteLoader } from "@/components/RouteLoader";
+import { Suspense } from "react";
 import { getLayout } from "@/lib/api";
 import { SITE_URL } from "@/lib/seo";
 import "./globals.css";
@@ -53,6 +55,7 @@ const THEME_INIT = `try{var t=localStorage.getItem("site-theme");if(t==="dark"||
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const layout = await getLayout();
   const { theme, site } = layout;
+  const loaderSrc = theme.loader ?? "/img/loader.gif";
 
   // Theme colours chosen in the admin become CSS variables (--site-bg, --site-accent ...).
   const vars = Object.entries(theme.css_variables)
@@ -85,7 +88,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${avenir.variable} ${bengali.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
-        {vars && <style dangerouslySetInnerHTML={{ __html: `:root{${vars}}` }} />}
+        <style dangerouslySetInnerHTML={{ __html: `:root{--loader-image:url(${JSON.stringify(loaderSrc)});${vars}}` }} />
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT }} />
       </head>
       <body className="flex min-h-full flex-col">
@@ -94,15 +97,15 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         </a>
         <SmoothScroll />
         <CursorCircle />
+        <Suspense fallback={null}>
+          <RouteLoader src={loaderSrc} />
+        </Suspense>
 
-        {theme.logo_light && (
-          <div className="site-loader" aria-hidden>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="logo-light" src={theme.logo_light} alt="" width={190} height={46} />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {theme.logo_dark && <img className="logo-dark" src={theme.logo_dark} alt="" width={190} height={46} />}
-          </div>
-        )}
+        {/* first loader (page opened or refreshed): same image as while changing pages */}
+        <div className="site-loader" aria-hidden>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={loaderSrc} alt="" width={100} height={100} />
+        </div>
 
         <SiteHeader siteName={site.site_name} logoLight={theme.logo_light} logoDark={theme.logo_dark} menu={layout.menu} social={socialList(layout.social)} />
         <main id="main" className="flex-1">

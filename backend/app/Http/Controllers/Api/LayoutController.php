@@ -83,6 +83,7 @@ class LayoutController extends Controller
                 'logo_light' => $this->fileUrl($s['logo_light'] ?? null),
                 'logo_dark' => $this->fileUrl($s['logo_dark'] ?? null),
                 'favicon' => $this->fileUrl($s['favicon'] ?? null),
+                'loader' => $this->fileUrl($s['loader'] ?? null),
             ],
             'menu' => $this->menu(),
         ];

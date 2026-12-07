@@ -137,7 +137,7 @@ export function SiteHeader({ siteName, logoLight, logoDark, menu, social }: Prop
         <div className="menu-top">
           {view !== null ? (
             <button type="button" onClick={() => setView(null)}>
-              <ChevronLeft width={14} height={14} />
+              <ChevronLeft width={6} height={15} />
               Back
             </button>
           ) : (
@@ -145,13 +145,13 @@ export function SiteHeader({ siteName, logoLight, logoDark, menu, social }: Prop
           )}
           <button ref={closeRef} type="button" onClick={close}>
             Close
-            <CloseIcon width={18} height={18} />
+            <CloseIcon width={16} height={16} />
           </button>
         </div>
 
         <nav className="menu-views" aria-label="Main">
           {/* Top level: every link is a real <a href>, so crawlers can follow the whole menu */}
-          <div className="menu-view" data-active={view === null} inert={view !== null}>
+          <div className="menu-view menu-view--main" data-active={view === null} inert={view !== null}>
             <form className="menu-search" role="search" action="/projects" onSubmit={onSearch} style={{ "--i": 0 } as CSSProperties}>
               <SearchIcon width={20} height={20} />
               <input type="search" name="q" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search Projects" aria-label="Search projects" />
