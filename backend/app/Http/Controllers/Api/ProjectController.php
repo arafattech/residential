@@ -140,7 +140,7 @@ class ProjectController extends Controller
             'page_url' => 'nullable|url|max:500',
         ]);
 
-        Lead::create([
+        $lead = Lead::create([
             'type' => 'project',
             'name' => $v['name'],
             'email' => $v['email'] ?? null,
@@ -152,6 +152,7 @@ class ProjectController extends Controller
             'page_url' => $v['page_url'] ?? null,
             'ip' => $request->ip(),
         ]);
+        \App\Support\LeadNotifier::notify($lead, null, [['Project', $project->name], ['Name', $lead->name], ['Phone', $lead->phone], ['Email', $lead->email], ['Message', $lead->message]]);
 
         return response()->json(['ok' => true], 201);
     }

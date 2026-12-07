@@ -16,7 +16,7 @@ class CmsBlocks
         'basicpage_banner', 'image_text_with_overflow_section', 'two_column_title_text', 'image_rich_text_with_logo', 'floating_card_slider',
         'floated_image_title', 'image_with_collapsible_list', 'title_description_block', 'why_shanta_card', 'floating_image_slider',
         'business_list', 'work_portfolio', 'full_width_text', 'image_grid_with_text', 'text_with_one_sided_image',
-        'richtext_with_floating_image', 'richtext_block', 'animated_heading', 'team_members', 'full_width_image', 'info_slider',
+        'richtext_with_floating_image', 'richtext_block', 'animated_heading', 'team_members', 'full_width_image', 'info_slider', 'contact_us', 'general_contact_form', 'land_owners_contact_form', 'client_contact_form', 'find_us',
     ];
 
     /** True when every block can be converted (pages with unknown blocks are left untouched). */
@@ -67,6 +67,13 @@ class CmsBlocks
                 ])->values()->all()]],
                 'work_portfolio' => ['logos', ['title' => $v['title'] ?? '', 'text' => $v['description'] ?? '', 'images' => $v['brand_images'] ?? []]],
                 'full_width_text' => ['statement', ['text' => $v['text'] ?? '', 'cta_label' => $v['cta']['label'] ?? '', 'cta_url' => self::internalUrl($v['cta']['link']['link'] ?? '')]],
+                'contact_us' => ['contact_hero', ['title' => $v['title'] ?? '', 'image' => $v['image'] ?? null, 'links' => collect($v['page_links'] ?? [])->map(fn ($l) => [
+                    'title' => $l['title'] ?? '', 'brief' => $l['brief'] ?? '', 'url' => self::internalUrl($l['detail_url'] ?? ''),
+                ])->values()->all()]],
+                'general_contact_form' => ['form', ['title' => $v['title'] ?? '', 'form' => 'contact', 'show_details' => true]],
+                'land_owners_contact_form' => ['form', ['title' => $v['title'] ?? '', 'form' => 'landowners', 'show_details' => false]],
+                'client_contact_form' => ['form', ['title' => $v['title'] ?? '', 'form' => 'clients', 'show_details' => false]],
+                'find_us' => ['map', ['title' => $v['title'] ?? '', 'lat' => (float) ($v['lat'] ?? 0), 'lng' => (float) ($v['lng'] ?? 0)]],
                 'info_slider' => ['testimonials', ['items' => collect($v['slides'] ?? [])->map(fn ($s) => ['name' => $s['title'] ?? '', 'quote' => $s['description'] ?? '', 'image' => $s['image'] ?? null])->values()->all()]],
                 'image_grid_with_text' => ['grid_text', ['text' => $v['text'] ?? '', 'images' => $v['images'] ?? []]],
                 'text_with_one_sided_image' => ['text_image', ['text' => $v['text'] ?? '', 'image' => $v['image'] ?? null, 'image_right' => (bool) ($v['image_right'] ?? true)]],

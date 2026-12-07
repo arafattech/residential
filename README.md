@@ -24,6 +24,7 @@ php artisan projects:canonicalize && php artisan projects:fix-coords
 php artisan home:canonicalize --download   # home blocks + 11 videos (about 20 MB)
 php artisan pages:canonicalize             # About / Life at Shanta page blocks (safe to run again)
 php artisan news:canonicalize              # news photo sliders (safe to run again)
+php artisan forms:install                  # Contact / Landowners / Clients forms (safe to run again)
 php artisan serve --host=127.0.0.1 --port=8000
 
 # terminal 2: frontend
@@ -40,6 +41,8 @@ Admin login: email and password are in `backend/.env` (`ADMIN_EMAIL`, `ADMIN_PAS
 PHP 8.2+, Composer 2, Node 20+, MySQL 8 (db `residential`, set in `backend/.env`), Redis 7 (cache and queue, via predis).
 
 ## Notes
+
+- Contact forms: optional spam captcha. Set `TURNSTILE_SECRET` (backend/.env) and `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (frontend/.env.local) to turn on Cloudflare Turnstile.
 
 - Fonts: Avenir (Roman, Medium, Black) in `frontend/src/app/fonts/`.
 - Design tokens live in `frontend/src/app/globals.css` for now; later phases load them from the API.

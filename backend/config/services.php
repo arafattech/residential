@@ -35,6 +35,10 @@ return [
         ],
     ],
 
+    'turnstile' => [
+        'secret' => env('TURNSTILE_SECRET'),
+    ],
+
     'frontend' => [
         'url' => env('FRONTEND_URL'),
         'revalidate_secret' => env('REVALIDATE_SECRET'),

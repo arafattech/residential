@@ -700,6 +700,15 @@ The reference site is a client-rendered Nuxt SPA; crawlers see an empty body unt
 
 ### Phase 8: Contact pages and lead capture
 
+**Status: COMPLETED (2026-12-08), waiting for owner check.**
+- Admin **Forms** (new menu item): name, short name, lead type (contact / client / landowner), look (underline or two-column boxes), submit label, success message, email to notify, on/off, and a drag-to-reorder list of fields (label, type, required, where it goes in the lead, placeholder, hint, column). 3 forms are installed: Contact, Landowners, Clients (`php artisan forms:install`, safe to run again).
+- Site: Contact Us (big title and image, Landowners/Clients rows, Get in Touch with hotline/sales/email/address from Site Settings, Find Us map with a pin), Landowners and Clients pages with the boxed form. Pages use the CMS blocks `contact_hero`, `form`, `map` (editable in Pages).
+- Spam protection: hidden honeypot field, 5 submits per minute per IP (6th gets 429), optional Cloudflare Turnstile (set `TURNSTILE_SECRET` in backend/.env and `NEXT_PUBLIC_TURNSTILE_SITE_KEY` in frontend/.env.local; off by default, widget not yet tried against the live service).
+- Each submit creates a Lead (right type, land address/size, UTM and page URL), a form submission record, and an email to the notify address (landowners use the land email; mail goes to `storage/logs/laravel.log` while `MAIL_MAILER=log`). The project "Interested?" form on project pages now also sends the email.
+- Leads list in admin: newest first, type badge, type filter.
+- Tests: 33 pass (10 new in Phase8Test).
+- Not done on purpose: the lead detail/CRM views are Phase 9; the map uses OpenStreetMap, not Google.
+
 **Tasks:** Contact Us (cards, Get in Touch form, hotline/email, Find Us map), Landowners form (land address, land size), Clients form, shared form component driven by the admin form builder, spam protection (captcha + throttle), email notification, success message.
 
 **Owner check**

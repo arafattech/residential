@@ -19,7 +19,8 @@ const nextConfig: NextConfig = {
     dangerouslyAllowLocalIP: process.env.NODE_ENV !== "production",
   },
   async redirects() {
-    return [{ source: "/about-us", destination: "/about-us/our-story", permanent: false }];
+    return [{ source: "/about-us", destination: "/about-us/our-story", permanent: false },
+      { source: "/contact", destination: "/contact/contact-us", permanent: false }];
   },
   turbopack: {
     rules: {

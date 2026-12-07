@@ -1,5 +1,6 @@
 import type { CmsBlock } from "@/lib/cms";
 import { Banner, Columns, FullImage, GridText, Intro, LogoRationale, Logos, RichText, Statement, TextFloat, TextImage, VisionMission } from "./blocks";
+import { ContactHero, FindUs, FormSection } from "@/components/forms/blocks";
 import { AnimatedHeading, Cards, Firsts, Story, Team, Testimonials, Tiles, Values } from "./interactive";
 
 function Block({ block }: { block: CmsBlock }) {
@@ -44,6 +45,12 @@ function Block({ block }: { block: CmsBlock }) {
       return <Team data={block.data} />;
     case "full_image":
       return <FullImage data={block.data} />;
+    case "contact_hero":
+      return <ContactHero data={block.data} />;
+    case "form":
+      return <FormSection data={block.data} />;
+    case "map":
+      return <FindUs data={block.data} />;
     default:
       return null;
   }

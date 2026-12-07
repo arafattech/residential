@@ -21,5 +21,6 @@ class DatabaseSeeder extends Seeder
         $user->assignRole('Super Admin');
 
         $this->call(SiteDefaultsSeeder::class);
+        \App\Support\FormDefaults::install();
     }
 }

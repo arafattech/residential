@@ -14,8 +14,8 @@ class LeadsTable
     {
         return $table
             ->columns([
-                TextColumn::make('type')
-                    ->searchable(),
+                TextColumn::make('created_at')->label('Received')->dateTime('d M Y H:i')->sortable(),
+                TextColumn::make('type')->badge()->searchable(),
                 TextColumn::make('name')
                     ->searchable(),
                 TextColumn::make('email')
@@ -23,39 +23,39 @@ class LeadsTable
                     ->searchable(),
                 TextColumn::make('phone')
                     ->searchable(),
-                TextColumn::make('project_id')
+                TextColumn::make('project_id')->toggleable(isToggledHiddenByDefault: true)
                     ->numeric()
                     ->sortable(),
-                TextColumn::make('land_address')
+                TextColumn::make('land_address')->toggleable(isToggledHiddenByDefault: true)
                     ->searchable(),
-                TextColumn::make('land_size')
+                TextColumn::make('land_size')->toggleable(isToggledHiddenByDefault: true)
                     ->searchable(),
                 TextColumn::make('source')
                     ->searchable(),
                 TextColumn::make('status')
                     ->searchable(),
-                TextColumn::make('assigned_to')
+                TextColumn::make('assigned_to')->toggleable(isToggledHiddenByDefault: true)
                     ->numeric()
                     ->sortable(),
-                TextColumn::make('budget')
+                TextColumn::make('budget')->toggleable(isToggledHiddenByDefault: true)
                     ->searchable(),
-                TextColumn::make('preferred_unit_size')
+                TextColumn::make('preferred_unit_size')->toggleable(isToggledHiddenByDefault: true)
                     ->searchable(),
-                TextColumn::make('page_url')
+                TextColumn::make('page_url')->toggleable(isToggledHiddenByDefault: true)
                     ->searchable(),
-                TextColumn::make('ip')
+                TextColumn::make('ip')->toggleable(isToggledHiddenByDefault: true)
                     ->searchable(),
-                TextColumn::make('created_at')
-                    ->dateTime()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('updated_at')
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
+            ->defaultSort('created_at', 'desc')
             ->filters([
-                //
+                \Filament\Tables\Filters\SelectFilter::make('type')->options([
+                    'contact' => 'Contact', 'client' => 'Client', 'landowner' => 'Landowner',
+                    'project_inquiry' => 'Project inquiry', 'career' => 'Career',
+                ]),
             ])
             ->recordActions([
                 EditAction::make(),

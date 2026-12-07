@@ -24,6 +24,9 @@ export type CmsBlock =
   | { id: string; type: "richtext"; data: { text?: string } }
   | { id: string; type: "heading"; data: { text?: string } }
   | { id: string; type: "team"; data: { title: string; group: string; dimmed?: boolean; featured: Member | null; members: Member[] } }
+  | { id: string; type: "contact_hero"; data: { title: string; image?: Img | null; links: { title: string; brief: string; url: string }[] } }
+  | { id: string; type: "form"; data: { title: string; form: string; show_details?: boolean } }
+  | { id: string; type: "map"; data: { title: string; lat: number; lng: number } }
   | { id: string; type: "full_image"; data: { title?: string; image?: Img | null } };
 
 export type CmsPageFull = {

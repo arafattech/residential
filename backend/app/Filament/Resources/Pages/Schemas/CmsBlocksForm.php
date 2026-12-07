@@ -117,6 +117,26 @@ class CmsBlocksForm
                 TextInput::make('cta_label')->label('Link text (optional)')->helperText('For example Current openings.'),
                 TextInput::make('cta_url')->label('Link address')->helperText('For example /career'),
             ])->columns(1),
+            Block::make('contact_hero')->label('Contact heading with image and links')->icon('heroicon-o-envelope-open')->schema([
+                TextInput::make('title')->required(),
+                $img('image', 'Image (right side)'),
+                Repeater::make('links')->schema([
+                    TextInput::make('title')->required(),
+                    Textarea::make('brief')->rows(2),
+                    TextInput::make('url')->label('Link')->helperText('For example /contact/landowners'),
+                ])->reorderable()->itemLabel(fn (array $state) => $state['title'] ?? null)->addActionLabel('Add link'),
+            ]),
+            Block::make('form')->label('Form (from Forms in the menu)')->icon('heroicon-o-clipboard-document-list')->schema([
+                TextInput::make('title')->helperText('For example GET IN TOUCH or LET\'S CONNECT.'),
+                Select::make('form')->label('Which form')->required()->options(fn () => \App\Models\ContactForm::query()->orderBy('name')->pluck('name', 'key')->all())
+                    ->helperText('Fields, success text and the email address are edited under Forms.'),
+                Toggle::make('show_details')->label('Show hotline, sales and email next to the form'),
+            ]),
+            Block::make('map')->label('Map (Find us)')->icon('heroicon-o-map-pin')->schema([
+                TextInput::make('title')->default('FIND US'),
+                TextInput::make('lat')->numeric()->label('Latitude')->required(),
+                TextInput::make('lng')->numeric()->label('Longitude')->required(),
+            ])->columns(3),
             Block::make('testimonials')->label('Testimonial slider (photo, name, quote)')->icon('heroicon-o-chat-bubble-left-right')->schema([
                 Repeater::make('items')->schema([
                     TextInput::make('name')->required(),

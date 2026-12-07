@@ -28,6 +28,8 @@ Route::prefix('v1')->group(function () {
     Route::get('/jobs-slugs', [\App\Http\Controllers\Api\JobController::class, 'slugs']);
     Route::get('/jobs/{slug}', [\App\Http\Controllers\Api\JobController::class, 'show']);
     Route::post('/jobs/{slug}/apply', [\App\Http\Controllers\Api\JobController::class, 'apply'])->middleware('throttle:5,1');
+    Route::get('/forms/{key}', [\App\Http\Controllers\Api\FormController::class, 'show']);
+    Route::post('/forms/{key}/submit', [\App\Http\Controllers\Api\FormController::class, 'submit'])->middleware('throttle:5,1');
     Route::get('/ping', fn () => response()->json([
         'status' => 'ok',
         'app' => config('app.name'),
