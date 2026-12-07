@@ -14,33 +14,14 @@ class TeamMembersTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->defaultSort('sort_order')
+            ->reorderable('sort_order')
             ->columns([
-                TextColumn::make('wagtail_id')
-                    ->numeric()
-                    ->sortable(),
-                TextColumn::make('slug')
-                    ->searchable(),
-                TextColumn::make('name')
-                    ->searchable(),
-                TextColumn::make('designation')
-                    ->searchable(),
-                TextColumn::make('group')
-                    ->searchable(),
-                IconColumn::make('is_featured')
-                    ->boolean(),
-                IconColumn::make('is_published')
-                    ->boolean(),
-                TextColumn::make('sort_order')
-                    ->numeric()
-                    ->sortable(),
-                TextColumn::make('created_at')
-                    ->dateTime()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('updated_at')
-                    ->dateTime()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('name')->searchable(),
+                TextColumn::make('designation')->label('Title'),
+                TextColumn::make('group')->badge()->formatStateUsing(fn ($state) => $state === 'board' ? 'Board' : 'Senior'),
+                IconColumn::make('is_featured')->label('Featured')->boolean(),
+                IconColumn::make('is_published')->label('Published')->boolean(),
             ])
             ->filters([
                 //

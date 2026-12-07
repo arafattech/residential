@@ -635,6 +635,25 @@ The reference site is a client-rendered Nuxt SPA; crawlers see an empty body unt
 
 ### Phase 6: About pages
 
+**Status: COMPLETED (2026-12-07), waiting for owner check.**
+
+**What was built**
+- All 7 About pages from the menu, plus **Policy & Activities**, are rendered from admin content (`/about-us/our-story`, `our-teams`, `why-shanta`, `our-businesses`, `our-clients`, `ehs`, `csr`, `policy-activities`). `/about-us` goes to Our Story.
+- **Our Story:** banner with title overlapping the picture, Foundation with READ MORE (full text is in the page for search engines), Who We Are, logo rationale, Vision / Mission, 6 Values accordion.
+- **Our Team:** featured Managing Director row, Board grid, Senior Management row. SHOW MORE / SHOW BIO opens a full-screen overlay (photo + full bio, long bios scroll, close with ×, Esc or click outside, page does not scroll behind it).
+- **Why Shanta:** 6 pillar cards with "+" text, **Firsts of Shanta** slider (1 / 9, arrows, click a side slide, wraps around, floating small images and big name).
+- **Our Businesses:** collage banner + 4-column tiles, "+" shows the group companies as links. **Our Clients:** logo wall. **EHS:** image collage, text blocks, floating picture. **CSR:** animated heading that lights up word by word + 3-column tiles with "+".
+- **Admin:** Pages > pick a page > Content builder (19 section types: banner, story, columns, vision/mission, values, cards, firsts slider, tiles, logos, ...). Add / remove / reorder; text boxes are rich text and are cleaned (only safe tags kept). People are edited in **Team Members** (name, role, group, photo, bio, order by drag, published). Saving refreshes the site at once.
+- **Data:** imported about-page blocks converted to one clean shape (`php artisan pages:canonicalize`, safe to run again). API: `GET /api/v1/pages/{path}` (blocks resolved, SEO title like "Our Story | About Shanta") and `/api/v1/pages-paths`.
+- SEO: server-rendered HTML, canonical, title/description/share image per page (from admin SEO tab or page banner), pages pre-built for speed.
+
+**Checked in the browser:** all 8 pages scrolled top to bottom against the reference (light, dark on Our Team, 390px phone width on Our Story / Our Team / Why Shanta); all 8 team overlays open and close; Firsts slider moves and counter changes; "+" tiles open; changing a team bio and a Firsts headline in the data changed the site within seconds (then reverted); 15 PHP tests, lint, type check and `next build` pass.
+
+**Notes**
+- Pages still holding old unconverted blocks (Life at Shanta, Contact pages) keep the "built in a later phase" notice until their phase.
+- Title overlap on banners uses a colour split instead of a blend mode, so it looks the same in every browser.
+- Small differences from reference: card labels on Why Shanta are uppercase, EHS images are placed by position (first image is the small LEED badge).
+
 **Tasks:** Our Story (logo rationale, vision, mission, 6 values, READ MORE), Our Team (rows, SHOW BIO full-screen overlay), Why Shanta (6 pillar cards, Firsts of Shanta slider 1/9), Our Businesses (mosaic), Our Clients (logo wall), EHS, CSR.
 
 **Owner check**

@@ -18,6 +18,9 @@ const nextConfig: NextConfig = {
     // Local development only: the API runs on localhost, which Next treats as a private address.
     dangerouslyAllowLocalIP: process.env.NODE_ENV !== "production",
   },
+  async redirects() {
+    return [{ source: "/about-us", destination: "/about-us/our-story", permanent: false }];
+  },
   turbopack: {
     rules: {
       "*.css": {

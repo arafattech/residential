@@ -420,7 +420,7 @@ class ShantaImport extends Command
                 'type' => $typeMap[$cls],
                 'title' => $d['title'],
                 'blocks' => is_array($d['body'] ?? null)
-                    ? ($cls === 'HomePage' ? \App\Support\HomeBlocks::canonicalize($this->clean($d['body'])) : $this->clean($d['body']))
+                    ? $this->pageBlocks($cls, $this->clean($d['body']))
                     : null,
                 'data' => $data ?: null,
                 'seo_title' => $d['meta']['seo_title'] ?: null,
@@ -575,5 +575,15 @@ class ShantaImport extends Command
         }
         $failed = $this->report['image_failed'] ?? [];
         $this->line(str_pad('images failed', 20).count($failed).($failed ? ' ids: '.implode(',', array_slice($failed, 0, 20)) : ''));
+    }
+
+    /** Home and the About-style pages are stored in the canonical block shape; other pages stay raw until their phase. */
+    private function pageBlocks(string $cls, array $blocks): array
+    {
+        if ($cls === 'HomePage') {
+            return \App\Support\HomeBlocks::canonicalize($blocks);
+        }
+
+        return \App\Support\CmsBlocks::canConvert($blocks) ? \App\Support\CmsBlocks::canonicalize($blocks) : $blocks;
     }
 }

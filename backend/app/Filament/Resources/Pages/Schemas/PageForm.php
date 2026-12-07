@@ -12,6 +12,17 @@ use Filament\Schemas\Schema;
 
 class PageForm
 {
+    /** Pages whose blocks are in the canonical shape (others are edited in their own phase). */
+    private static function isCanonical(mixed $blocks): bool
+    {
+        if (! is_array($blocks) || $blocks === []) {
+            return false;
+        }
+        $first = reset($blocks);
+
+        return is_array($first) && isset($first['type']) && (isset($first['data']) || array_key_exists('data', $first));
+    }
+
     public static function configure(Schema $schema): Schema
     {
         return $schema->components([
@@ -32,6 +43,9 @@ class PageForm
             Section::make('Content')
                 ->visible(fn (Get $get) => $get('type') === 'home')
                 ->schema([HomeBlocksForm::builder()]),
+            Section::make('Content')
+                ->visible(fn (Get $get) => in_array($get('type'), ['basic', 'team_index', 'jobs_index'], true) && self::isCanonical($get('blocks')))
+                ->schema([CmsBlocksForm::builder()]),
             Section::make('SEO')->columns(1)->collapsed()->schema([
                 TextInput::make('seo_title')->maxLength(70)->helperText('Browser tab and search result title.'),
                 Textarea::make('seo_description')->rows(3)->maxLength(200),

@@ -13,7 +13,8 @@ Route::prefix('v1')->group(function () {
     Route::get('/layout', [LayoutController::class, 'layout']);
     Route::get('/sliders/{key}', [LayoutController::class, 'slider']);
     Route::get('/home', [\App\Http\Controllers\Api\HomeController::class, 'show']);
-    Route::get('/pages/{slug}', [\App\Http\Controllers\Api\PageController::class, 'show']);
+    Route::get('/pages-paths', [\App\Http\Controllers\Api\PageController::class, 'paths']);
+    Route::get('/pages/{path}', [\App\Http\Controllers\Api\PageController::class, 'show'])->where('path', '.*');
     Route::get('/projects', [ProjectController::class, 'index']);
     Route::get('/projects/filters', [ProjectController::class, 'filters']);
     Route::get('/projects-pins', [ProjectController::class, 'pins']);

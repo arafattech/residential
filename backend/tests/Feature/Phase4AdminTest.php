@@ -94,6 +94,37 @@ class Phase4AdminTest extends TestCase
         $this->getJson('/api/v1/home')->assertOk()->assertJsonPath('blocks.0.type', 'stats');
     }
 
+    public function test_about_page_builder_and_team_member_forms_save(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole('Super Admin');
+        $this->actingAs($admin);
+        $blocks = \App\Support\CmsBlocks::canonicalize([
+            ['type' => 'basicpage_banner', 'value' => ['title' => 'Our   Story', 'image' => null]],
+            ['type' => 'richtext_block', 'value' => ['text' => '<p data-block-key="x">Hello <script>alert(1)</script><b>world</b></p>']],
+            ['type' => 'business_list', 'value' => ['items' => [['title' => 'Retail', 'description' => '', 'image' => null, 'cta' => [['label' => 'Shop', 'link' => ['link' => 'https://x.test']]]]], 'settings' => ['column' => '4']]],
+        ]);
+        $page = \App\Models\Page::create(['slug' => 'our-story', 'path' => 'about-us/our-story', 'type' => 'basic', 'title' => 'Our Story', 'blocks' => $blocks]);
+        \App\Models\Page::create(['slug' => 'about-us', 'path' => 'about-us', 'type' => 'basic', 'title' => 'About Shanta']);
+        Livewire::test(\App\Filament\Resources\Pages\Pages\EditPage::class, ['record' => $page->getRouteKey()])
+            ->assertSuccessful()->call('save')->assertHasNoFormErrors();
+        $page->refresh();
+        $this->assertSame(['banner', 'richtext', 'tiles'], array_column($page->blocks, 'type'));
+        $this->assertSame('Our Story', $page->blocks[0]['data']['title']);
+
+        $json = $this->getJson('/api/v1/pages/about-us/our-story')->assertOk()->json();
+        $this->assertSame('Our Story | About Shanta', $json['seo']['title']);
+        $this->assertStringNotContainsString('script', $json['blocks'][1]['data']['text']);
+        $this->assertStringNotContainsString('data-block-key', $json['blocks'][1]['data']['text']);
+        $this->assertSame('Shop', $json['blocks'][2]['data']['items'][0]['links'][0]['label']);
+
+        $m = \App\Models\TeamMember::create(['slug' => 'a-b', 'name' => 'A B', 'designation' => 'DIRECTOR', 'group' => 'board', 'is_published' => true, 'sort_order' => 1, 'bio' => 'One.\nTwo.']);
+        Livewire::test(\App\Filament\Resources\TeamMembers\Pages\EditTeamMember::class, ['record' => $m->getRouteKey()])
+            ->assertSuccessful()->fillForm(['designation' => 'CHAIRMAN'])->call('save')->assertHasNoFormErrors();
+        $this->assertSame('CHAIRMAN', $m->fresh()->designation);
+        Livewire::test(\App\Filament\Resources\TeamMembers\Pages\ListTeamMembers::class)->assertSuccessful();
+    }
+
     public function test_page_header_edit_keeps_other_data(): void
     {
         $admin = User::factory()->create();
