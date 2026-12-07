@@ -19,7 +19,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Support\Str;
@@ -85,7 +85,7 @@ class FormResource extends Resource
                 TextColumn::make('key'),
                 TextColumn::make('lead_type')->label('Lead type')->badge(),
                 TextColumn::make('field_count')->label('Fields')->state(fn (ContactForm $r) => count($r->fields ?? [])),
-                IconColumn::make('is_active')->label('Active')->boolean(),
+                ToggleColumn::make('is_active')->label('Active'),
             ])
             ->recordActions([EditAction::make()])
             ->toolbarActions([BulkActionGroup::make([DeleteBulkAction::make()])]);

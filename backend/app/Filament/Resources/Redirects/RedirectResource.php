@@ -16,7 +16,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
@@ -63,7 +63,7 @@ class RedirectResource extends Resource
                 TextColumn::make('from_path')->label('Old address')->searchable()->sortable(),
                 TextColumn::make('to_url')->label('New address')->searchable()->limit(60),
                 TextColumn::make('status_code')->label('Type')->badge(),
-                IconColumn::make('is_active')->label('Active')->boolean(),
+                ToggleColumn::make('is_active')->label('Active'),
                 TextColumn::make('note')->toggleable(isToggledHiddenByDefault: true)->limit(40),
                 TextColumn::make('updated_at')->dateTime()->sortable()->toggleable(),
             ])

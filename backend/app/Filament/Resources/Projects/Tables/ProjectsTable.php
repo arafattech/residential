@@ -5,7 +5,7 @@ namespace App\Filament\Resources\Projects\Tables;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
-use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -26,7 +26,7 @@ class ProjectsTable
                 TextColumn::make('land_area')->toggleable(),
                 TextColumn::make('number_of_stories')->label('Floors')->toggleable(),
                 TextColumn::make('architect')->toggleable(isToggledHiddenByDefault: true),
-                IconColumn::make('is_published')->label('Published')->boolean(),
+                ToggleColumn::make('is_published')->label('Published'),
                 TextColumn::make('slug')->searchable()->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('sort_order')->sortable()->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('published_at')->dateTime()->sortable()->toggleable(isToggledHiddenByDefault: true),

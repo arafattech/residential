@@ -3,7 +3,7 @@
 namespace App\Filament\Resources\Pages\Tables;
 
 use Filament\Actions\EditAction;
-use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
@@ -17,8 +17,7 @@ class PagesTable
                 TextColumn::make('slug')->searchable(),
                 TextColumn::make('type')->badge(),
                 TextColumn::make('seo_title')->searchable()->toggleable(),
-                IconColumn::make('is_published')
-                    ->boolean(),
+                ToggleColumn::make('is_published')->label('Published'),
                 TextColumn::make('published_at')
                     ->dateTime()
                     ->sortable(),

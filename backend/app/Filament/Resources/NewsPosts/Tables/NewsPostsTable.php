@@ -5,7 +5,7 @@ namespace App\Filament\Resources\NewsPosts\Tables;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
-use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -22,7 +22,7 @@ class NewsPostsTable
                 TextColumn::make('title')->searchable()->limit(70),
                 TextColumn::make('kind')->label('Type')->badge()->sortable(),
                 TextColumn::make('published_at')->label('Date')->date('d M Y')->sortable(),
-                IconColumn::make('is_published')->label('Published')->boolean(),
+                ToggleColumn::make('is_published')->label('Published'),
             ])
             ->filters([
                 SelectFilter::make('kind')->label('Type')->options(['news' => 'News', 'event' => 'Event', 'blog' => 'Blog']),
