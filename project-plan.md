@@ -1,0 +1,388 @@
+# Project Plan: Real Estate Developer Website + CRM
+
+Reference site: https://shantaholdings.com (Shanta Holdings, "setting standards", Dhaka real estate developer).
+
+**Goal:** rebuild the same site. Frontend looks and behaves the same (same sections, sliders, animations). **Everything is dynamic**: sliders, text, images, menus, projects, counters, forms. Admin changes all of it from the CRM/admin panel, with no code change.
+
+Stack: public site in **Next.js**, backend + admin + CRM in **Laravel**.
+
+**Decisions from owner (2026-12-07):**
+- Copy **everything** from Shanta: same colours, fonts, layout, animations, text, logo and images. Owner will replace branding later from the admin.
+- **SEO-friendly is a core requirement** (section 8.1): SSR/ISR, per-page meta, JSON-LD, sitemap, redirects, fast Core Web Vitals, all controlled from admin.
+- No "template placeholder" rule. Seed the database with Shanta's real content and images so the first build looks identical.
+- Anything not needed will simply be edited or hidden by the owner in the CRM/admin. We do not decide that now.
+
+> Source: every menu item, sub-menu, page, project list (Ongoing, Upcoming, Completed), news page, project detail, dark mode, fonts and colours of the reference site were opened and recorded on 2026-12-07 (sections 1 to 3).
+
+---
+
+## 1. Reference site map (menu, clicked one by one)
+
+Header: logo (left), **LIGHT/dark toggle**, **MENU** button (right). MENU opens a right-side dark slide-in panel with a **Search Projects** box, the links below, "Follow Us" social icons, and CLOSE. Sub-menus open inside the panel with a BACK button. A floating **WhatsApp chat** button sits bottom-right on every page.
+
+| # | Menu item | URL | Sub-items |
+|---|---|---|---|
+| 1 | Home | `/` | none |
+| 2 | About Shanta (sub-menu) | | |
+| 2.1 | Our Story | `/about-us/our-story/` | |
+| 2.2 | Our Team | `/about-us/our-teams/` | |
+| 2.3 | Why Shanta? | `/about-us/why-shanta/` | |
+| 2.4 | Our Businesses | `/about-us/our-businesses/` | |
+| 2.5 | Our Clients | `/about-us/our-clients/` | |
+| 2.6 | EHS | `/about-us/ehs/` | |
+| 2.7 | CSR | `/about-us/csr/` | |
+| 3 | Projects (sub-menu) | `/projects/` | |
+| 3.1 | Ongoing | `/projects/?status=ongoing` | |
+| 3.2 | Upcoming | `/projects/?status=upcoming` | |
+| 3.3 | Completed | `/projects/?status=completed` | |
+| 3.4 | Project detail | `/projects/{slug}` | |
+| 4 | Life At Shanta | `/life-at-shanta/` | |
+| 5 | Careers | `/career/` | |
+| 6 | News & Events | `/news-events/` | |
+| 7 | Contact Us (sub-menu) | | |
+| 7.1 | Contact | `/contact/contact-us/` | |
+| 7.2 | Landowners | `/contact/landowners/` | |
+| 7.3 | Clients | `/contact/clients/` | |
+| 8 | Privacy Policy | `/privacy-policy/` | none |
+
+Social links (menu panel): Facebook, Instagram, YouTube, LinkedIn, TikTok. WhatsApp: `+8801678666444`.
+
+### 1.1 Design tokens (measured from the live site)
+
+| Token | Value |
+|---|---|
+| Font family | **Avenir** (self-hosted woff2: Avenir Roman 400, Avenir Medium 500, Avenir Black 900). Fallback `sans-serif` |
+| Page background (light) | `#FFFAF4` (rgb 255,250,244) |
+| Page background (dark) | `#212121` |
+| Body/heading text (light) | `#3C3C3B` |
+| Text on dark / hero | `#FFFFFF` |
+| **Accent (olive)** | `#8E8A1F` (counters, links, status text, section arrows); alt `#978C21` |
+| Footer bg | `#F3EBDD` (light mode); `#5F613A` seen in dark mode |
+| Filter bar bg (projects) | `#75716D` (taupe), overlay on hero |
+| Amenities section bg | `#D5DED4` (sage green) |
+| Menu panel bg | `#111111`, overlay `rgba(0,0,0,0.7)` |
+| Light grey UI | `#D7D2CE` |
+| Body size | 16px, weight 400; lead paragraph about 24.7px / line-height 37px, weight 500 |
+| Headings | UPPERCASE; H2 80px / 84px line-height weight 500; project title H1 40px; hero "setting standards" huge thin, very wide letter-spacing |
+| Counters | about 49px, weight 500, accent colour |
+| Theme switch | Pill toggle labelled LIGHT / DARK, olive knob. Switching sets page bg to `#212121` and text to white |
+
+All tokens live in Laravel `settings` (theme group) and are exposed through `/api/v1/layout` as CSS variables, so the owner can change colours and fonts without code.
+
+### 1.2 Asset sources
+
+- Original CMS is Wagtail at `cms.shantaholdings.com/media/images/...`. Image renditions in use: `fill-1920x1080` (hero, avif), `fill-2560x1440` (page banners, webp), `fill-481x600` and `fill-395x289` (cards), plus `.original.jpg/png`.
+- Fonts: `/_nuxt/Avenir-Roman`, `Avenir-Medium`, `Avenir-Black` woff2.
+- Also loaded: loader GIF, Google Tag Manager, GA4, Meta Pixel, Microsoft Clarity. Keep analytics IDs as admin settings.
+- Asset import step: a Laravel Artisan command crawls every page, downloads images and the logo into Media Library, and seeds records. See section 11.
+
+**Global footer (every page):** Hotline `16634` · Sales `+88 01678666444` · Email `info@shantaholdings.com` · copyright line · "Made By" credit · office address (Tejgaon, Dhaka 1208).
+
+---
+
+## 2. Page-by-page content (what must be rebuilt, and what admin controls)
+
+### 2.1 Home `/`
+| Section | What it is | Admin-editable |
+|---|---|---|
+| Hero | Huge thin headline "setting standards" (wide letter-spacing) over a **full-width image slider pinned while scrolling**. About 6 slides (Aura lobby, rooftop pool, courtyard, lobby, towers, skyline). Slides change with scroll and use a **vertical-slice distortion/ripple transition**. The image starts inside the frame, expands to full viewport width as you scroll, then the page continues | Headline, slides (image, order, on/off), transition type |
+| Intro | Large paragraph on the right ("Our real estate portfolio is a mark of distinction..."), small night-skyline image bottom-left, fades in on scroll | Text, image |
+| Value marquee | Scrolling strip: PRIME LOCATIONS . LEADING CONSULTANTS . TOP QUALITY MATERIALS . UNCOMPROMISING SAFETY . ON-TIME DELIVERY . PROFESSIONAL MANAGEMENT | Items |
+| Featured Projects | **Slider** of cards: type tag (Commercial), name (Dhaka Tower), address, "View Project" | Pick projects, order |
+| Stats band | Centered "Witness, As We **Transform Your** Land to a **Landmark**" (mixed regular/bold words) + 6 **animated count-up numbers** in accent colour, positioned around a tall building image: Total Area Built 11M+ (Million sft), Number of Projects 115+, Years Since Inception 21, Happy Clients 1500+, Completed Projects 67, Total Area in Pipeline 18M+ (Million sft). Last values captured at end of animation; all editable | Heading with bold markers, label, number, suffix |
+| Projects map | Outlined big word "PROJECTS", a **Google map in a grey panel** with olive pins for projects; filter bar overlays the map bottom (All Locations, Project Status, Project Type) | Map style, pins from project lat/lng, filters |
+| Explore | Heading "EXPLORE" + horizontal **scroll panels / video cards**: Dhaka Tower ("Bangladesh the land of prosperity"), See it to believe it (logo video card), Magnus, Lakeside developments in Bashundhara, This is Shanta, Forum, Transforming land into landmarks. Each card: image or video, title text, link | Panels (image/video, title, subtitle, link), order |
+| Businesses | Outlined word "BUSINESSES" over a **horizontal card carousel** with prev/next arrows. Each card: photo, category label, olive "+" button that opens the group's companies. Categories: Construction, Financial Services, Retail, Healthcare and Education, Insurance, Property Management, F&B | Categories (image, label), companies inside each |
+| Let's Connect | Big "LET'S CONNECT", two link rows (Clients, Landowners) with arrow icons, handshake photo on the right | Text, links, image |
+| Footer | Beige bar: hotline, sales, email left; address right; copyright + "Made by" credit; round social icons; floating up-arrow button | Settings |
+
+### 2.2 About Shanta
+- **Our Story**: "Foundation" long story (RMG roots 1988, STS Group, Shanta Holdings founded 2005, Shanta Lifestyle 2022, Shanta Life Insurance); READ MORE toggle; "Who We Are"; **Logo rationale**; Vision; Mission; **6 Core Values** (Integrity, Commitment, Innovation, Quality Focus, Agility, Valuing People) as expandable items.
+- **Our Team**: two groups, each a row of people. Managing Director and CEO show an inline paragraph with **SHOW MORE +**; everyone else has **SHOW BIO +**. Clicking opens a **full-screen overlay**: left = round close (x), name (bold caps), title (olive), bio paragraphs; right = full-height portrait photo. Long bios scroll inside the left column. Plus "The Team" text (200+ employees). Seed people:
+  - **Board of Directors:** Mr. Khondoker Monir Uddin (Managing Director; full bio on page: founder and promoter, Dhaka University accounting graduate, CIP since 2000, founder/MD of STS Group, former Chairman Dhaka Bank, MD Shanta Securities), Mrs. Jasmine Sultana (Director), Mr. Saif Khondoker (Director), Ms. Mayesha Khondoker (Director).
+  - **Senior Management Team:** Mr. M. Habibul Basit (CEO, joined Oct 2015), Mr. Md. Mujibur Rahman (Executive Director; 35+ years, Procurement and Legal), Mr. Mir Mahmud Ali Dilip (Executive Director; 34+ years, Planning and Coordination), Mr. M. Anisul Haque, FCMA (Executive Director, Group Finance; 25+ years).
+  - Bio summaries: **Jasmine Sultana:** wife of Mr. Monir, Dhaka University bachelor's, key stakeholder in Shanta's success, ex-Chairperson of Dhaka Bank, recognised CIP. **Saif Khondoker:** BBA (Strategic Management) University of Toronto, MBA Rotman, PMP certified; leads strategy, marketing, branding, design innovation; Chairman of Shanta Asset Management and Shanta Life Insurance PLC; trustee at Ashulia Women and Children Hospital. **Mayesha Khondoker:** Director responsible for founding Shanta Lifestyle and Shanta Multiverse (MD); on the boards of Shanta Life Insurance and Shanta Asset Management; ex-Head of Corporate Branding and Market Communications at Evercare Hospital Dhaka; MBA University of Warwick (Distinction), BCom York University. **Mujibur Rahman:** 35+ years in management, with SHL since inception. **Dilip:** 34+ years real estate; led Apollo Hospitals Dhaka, ISD, DPS Dhaka, Digonto, The Glass House. **Anisul Haque:** 25+ years finance, practising Cost and Management Accountant, FCMA (ICMAB).
+  - The full bio text is imported by the import command (section 11); the screenshots above are only for the plan. Each person record: photo, name, title, group, short text, full bio (rich text), order.
+- **Why Shanta?**: banner image, intro + 6 pillar cards (image 395x289, title, text: Prime Locations, Top Consultants, Highest Quality Materials, Uncompromising Safety, On-Time Delivery, Professional Management) + **"Firsts of Shanta" slider** with 9 slides, counter "1 / 9". Each slide = project photo (481x600), headline, project name:
+  1. First 25-storied twin towers of the country: Forum
+  2. The first 40 storied skyscraper of the country: Pinnacle
+  3. An iconic 1.6 million sft, 40-storied commercial development: Dhaka Tower
+  4. First FAR compliant building with a parking-free ground floor: Chandralok
+  5. First international standard commercial building: Shanta Western Tower
+  6. First true condominium with 150 units: Digonto
+  7. Fastest built hotel project in the country, 134 keys: Amari Dhaka
+  8. First steel and glass high-rise structure: The Glass House
+  9. First building with a fully unitized double-glazed curtain wall-system: Skymark
+- **Our Businesses**: banner heading "OUR BUSINESSES" (outline text overlapping the image grid), then a **3-column photo mosaic of 7 tiles** (large, uneven tiles, edge to edge). Each tile = category photo + category title + its companies:
+  - Financial Services: Shanta Securities, Shanta Asset Management, Shanta Equity
+  - Retail: Shanta Lifestyle (Natuzzi Italia showroom photo)
+  - Insurance: Shanta Life Insurance
+  - Construction: Shanta Engineering and Construction
+  - Property Management: Shanta Property Management
+  - F&B: Shanta Multiverse (The White Canary Cafe)
+  - Healthcare and Education: STS Group (Sister Concern)
+  The company names exist in the page HTML; the tile overlay appears with scroll animation. Same data feeds the home "Businesses" carousel (the olive "+" opens the company list).
+- **Our Clients**: intro + client **logo wall**.
+- **EHS**: Environmental Protection (6 bullets), Health, Hygiene & Well-being (4 bullets), Safety (5 bullets).
+- **CSR**: heading + 5 initiatives (Ashulia Women and Children Hospital, Ashulia Nursing College, The Crescent Academy, Sonaimuri Welfare Activities, Upcoming 500-bed Medical College & Hospital).
+
+### 2.3 Projects `/projects/`
+- Hero image with heading "Exclusive Properties In Prime Locations".
+- Filter bar: **Location** (15: Banani, Gulshan, Baridhara, Tejgaon, Mirpur, Uttara, Bashundhara, Dhanmondi, Paribagh, Eskaton, Banasree, Cantonment, Baily Road, Mohammadpur, Indira Road), **Status** (Ongoing, Upcoming, Completed; has an x to clear), **Project Type** (Residential, Commercial), and a **Search Projects** box.
+- Grid of cards (image, name, address). Status from the URL query selects the filter on load.
+- Hero banner image over a dark overlay; the filter bar (taupe `#75716D`) overlaps the hero bottom; the grid sits below on cream. Selected status shows a clear (x) icon. Search is live as you type.
+- Seed list, **Ongoing (20)** with address: Bishaler Bari (Plot 06, Road 69, North Gulshan), Helix (Plot 02, Road 90, North Gulshan), Shalmolee (Plot 57, Road 6/A, Dhanmondi), Dhaka Tower (203-204, Tejgaon I/A), Mirage (1369, 1370; Block L, Bashundhara R/A), Nirantar (Road 02 & 03, Block H, Bashundhara R/A), Vista (212, Tejgaon), Magnus (Plot 02, Road 80, North Gulshan), Luxor (Plot 07, Road 51 & 54, North Gulshan), Liberty (Plot 16, Dutabash Road, Baridhara), Feroza (Plot 09, UN Road, Baridhara), Prism (Plot 26, Gulshan Avenue), Evermore (Plot 4/1, Road 75 and 80, North Gulshan), Oasis (1373, Block L, Bashundhara R/A), Moin's Harbour (Plot 58, Road 5/A, Dhanmondi), Majesta (Plot 06, Road 67, North Gulshan), Zenith (199, Bir Uttam Mir Shawkat Sarak, Tejgaon), Iris (Plot 14, Road 1, Baridhara), Inani (Plot 3/A, Road 58, North Gulshan), Atlantis (Plot 18, Road 62, North Gulshan).
+- **Upcoming (8; 3 are "Unnamed" placeholders, keep as drafts):** Protidhoni (Plot 1528-29, 1584-85, Block-I, Bashundhara R/A), Solaris (Plot 1383-84, 1433-34, Block I, Bashundhara R/A), Eden Residences (Road 86, North Gulshan), Unnamed (Road 67, Gulshan), Proticchobi (Plot 1452-53, 1508-09, Block-I, Bashundhara R/A), Utopia (Mirpur DOHS Road), Unnamed (Gulshan 1 Circle), Unnamed (Road 51, Gulshan).
+- **Completed (20):** Divine (56, UN Road, Baridhara), Adore (Plot 33, Road 43, Gulshan), Affinity (Plot 29, Road 11, Baridhara), Forum (187, 188/B, Bir Uttam Mir Shawkat Sarak, Tejgaon), Aura (Road 83, North Gulshan), La Bijou (Plot 1, Road 1, Block-K, Baridhara), Shanta Western Tower (186, 188/B, Bir Uttam Mir Shawkat Sarak, Tejgaon), Skymark (18, Gulshan Avenue), Maaya (Road 7 & 13, Gulshan), Nawratan (3, Nawratan Colony, Bailey Road), Olympus (Road 62, North Gulshan), Pinnacle (190, Bir Uttam Mir Shawkat Sarak, Tejgaon), Pristine (Plot 02, Road 10, Baridhara), Avira (Road 21, Banani), Zephyr (Road 100 & 103, Gulshan), The Regal (Plot 03, Road 84, Gulshan), The Glass House (Plot 2, Block SE(B), Gulshan Avenue), Virtue (Sector 4, Uttara), Celestial (Road 18, Banani), Zen (Road 137, Gulshan).
+- Not on the lists but referenced elsewhere (seed as completed or hidden): Chandralok, Digonto, Amari Dhaka.
+
+### 2.4 Project detail `/projects/{slug}` (example: Feroza)
+- **Full-screen hero**: project image with the project name in huge white caps, round scroll-down button.
+- **At a Glance**: heading, olive "STATUS: ONGOING", address, a tall photo overlapping the hero bottom on the left, description paragraph, and a **2-column facts grid** (small bold label + value): land area (Kathas), orientation of the land, facing, specialty, front road width, size of apartments, **RAJUK approval no**.
+- **Big numbers row**: floors label (e.g. "G + 12"), apartments, basements, parking, shown large and thin. The site shows `0` when a value is empty; our version hides empty items.
+- **Features & Amenities**: sage-green (`#D5DED4`) full-width section; left = image slider with "2 / 4" counter and round prev/next arrows; below = 2-column list of line icons + label (about 20 items: grand double-height entry and reception lobby, lush green lawn, children's play area, hotel grade swimming pool, steam retreat, dedicated service lobby and lift, double-glazed window system, central water treatment plant, dedicated fire stairs with UL certified doors, CCTV and PA system, fully equipped fitness studio, gazebo, fully furnished party lounge, rooftop BBQ zone, professional landscaping and lighting, VRF AC, multi-level basement parking with mechanical ventilation, management office, firefighting and smoke detection, full load backup generator). **Amenity icons** are inline single-colour SVG line icons (black fill, viewBox varies, e.g. 41x38 for the swimming pool), uploaded per amenity in the original CMS and fading in on scroll. We keep a shared **Amenity library** (label + SVG) in admin: pick amenities per project from the library or add a new one with its own SVG. The import command pulls each project's SVGs into the library, de-duplicated by label.
+- **Gallery**: heading, centered image carousel (portrait and landscape mixed) with lightbox.
+- **Project Location**: heading plus a **custom area-outline map** (the neighbourhood shape, e.g. Baridhara, in beige with an olive pin and project name), not a Google map. Admin uploads the area SVG per location, pin position is set per project. Link to Google Maps from lat/lng.
+- **"Interested?" form**: Name*, Contact Number*, Email*, Message*, SUBMIT. Becomes a CRM lead tied to the project.
+- **Explore More Projects**: 4 related cards.
+
+### 2.5 Life At Shanta
+Heading, "Unleash Your Potential with Shanta's Winning Team!" copy, **Current Openings** link, and **employee testimonial slider** (name, quote, role).
+
+### 2.6 Careers `/career/`
+Outline heading "CURRENT OPENINGS" over a black-and-white banner image that reveals on scroll, then a taupe **Filter by Department** dropdown (All plus 9 departments: Customer Relation & Sales, Customer Services, Engineering, Finance & Accounts, FMS, Human Resource Management, Information Technology, Marketing, Planning & Coordination) and the job list (currently a beige "No Jobs Available" empty state). Job detail + apply form is our addition (CV upload).
+
+### 2.7 News & Events
+- Page: big "NEWS & EVENTS" heading, right-aligned "Stay updated with us", **pill filter tabs: All / News / Event**.
+- Cards in a 3-column grid: cover image, huge thin day number ("13") overlapping the image bottom-left, "Nov 2026" and a small "News" tag, title. About 12+ posts; some Bangla (e.g. Prothom Alo coverage), so the site needs Bangla text and fonts support.
+- Slug pattern `/news-events/{slug}/` (e.g. `shanta-holdings-launches-helix`).
+- **Detail page** (`/news-events/{slug}/`): "Back" link, small "News & Event" label, title, date, large cover image, rich-text body that starts with "Source: ... Date: ..." lines, then paragraphs and extra images.
+- Seed posts seen: Evolving home in Dhanmondi (13 Nov 2026), Helix commencement (04 Nov 2026), two Bangla press items (13 Oct 2026), Prism launch (28 Sep 2026), A Home Framed by Nature and Elegance Amidst Tranquility (24 Aug 2026), Future of Real Estate Lies in Safety & Sustainability (28 Jul 2026), Shanta Pinnacle engineering (05 Jul 2026), Pinnacle handover (20 Apr 2026), A Continued Mark of Financial Strength (14 Mar 2026), A New Standard of Living in Banani (05 Feb 2026), and older ones.
+
+### 2.8 Contact
+- **Contact Us**: cards linking to Landowners and Clients, "Get In Touch" form (Name, Email, Message, Contact Number), hotline/sales/email, **Find Us** Google map.
+- **Landowners**: "A message for landowners" copy; mail `land@shantaholdings.com`; form: Name, Email, Contact Number, **Land Address\***, **Land Size\***, Message.
+- **Clients**: "A message for clients" copy; form: Name\*, Email, Contact Number\*, Message.
+
+### 2.9 Privacy Policy
+Plain rich-text page (What We Collect, How We Use Your Information, Website and Cookies, Data Protection and Access, Changes to Policy).
+
+---
+
+## 3. "Everything dynamic" rule
+
+Nothing is hard-coded in Next.js except layout and animation code. Every string, image, link, number, menu entry and slider slide comes from the Laravel API and is editable in the admin.
+
+| Area | How admin controls it |
+|---|---|
+| Header/menu | Menu builder: items, nested sub-items, order, show/hide, link target. Search box, logo (light + dark), social links, WhatsApp number |
+| Sliders | One generic **Slider** model (`sliders` + `slides`: image, title, subtitle, link, order, active, schedule). Used by: home hero, featured projects, Firsts of Shanta, testimonials, project gallery, amenities |
+| Pages | `pages` + ordered **blocks** (JSON): hero, text, stats, marquee, cards, team, logo wall, accordion, form, map. Admin adds, removes and reorders blocks |
+| Home sections | Each section is a block with its own on/off switch and ordering |
+| Counters | Block with rows of label / number / suffix |
+| Projects | Full CRUD, filters data (locations, statuses, types) managed as lists |
+| Forms | Form builder: fields, required flags, destination (lead type), notification emails, success message |
+| Global settings | Hotline, sales number, email, land email, address, footer text, copyright, map coordinates, colours, SEO defaults |
+| SEO | Per page and per project: title, description, OG image |
+| Theme | Light/dark logos and accent colour from settings |
+
+---
+
+## 4. Target architecture
+
+```
+Next.js (public site, SSR/ISR, SEO)  ──REST/JSON──►  Laravel API  ──►  MySQL
+                                                       │
+Laravel admin panel (CMS + CRM)  ◄─────────────────────┤
+                                                       ├─ Queue (Redis): mail, notifications
+                                                       └─ Storage: local/S3 + image conversions
+```
+
+- Folders under `/var/www/html/residential`:
+  - `frontend/` Next.js (App Router, TypeScript, Tailwind)
+  - `backend/` Laravel 11+ (API + admin)
+- Public pages are server-rendered or ISR for SEO. The reference site is a client-rendered SPA that shows crawlers an empty body; this is a deliberate improvement.
+- On every publish, Laravel calls a webhook to Next.js `/api/revalidate` so edits go live in seconds.
+
+### Stack choices
+| Layer | Choice |
+|---|---|
+| Frontend | Next.js (App Router), TypeScript, Tailwind, `next/image` |
+| Animation/sliders | Swiper (sliders), GSAP + ScrollTrigger (hero shrink, scroll panels, counters), Lenis (smooth scroll), WebGL/canvas shader (hero ripple transition) |
+| Forms | react-hook-form + zod |
+| Backend | Laravel, Sanctum, Spatie Permission (roles) |
+| Admin/CMS/CRM UI | **Filament** (CRUD, repeaters for blocks/slides, dashboards) |
+| Media | Spatie Media Library (responsive conversions, webp) |
+| Maps | Google Maps embed/JS API (key from settings) |
+| DB | MySQL 8 |
+| Queue/Cache | Redis |
+| Mail | SMTP or Mailgun; Laravel notifications |
+| Spam control | Cloudflare Turnstile or reCAPTCHA + rate limiting |
+
+---
+
+## 5. Data model (Laravel)
+
+**CMS**
+- `menus`, `menu_items` (menu_id, parent_id, label, url / page_id, order, is_active)
+- `sliders`, `slides` (slider_id, image, title, subtitle, link, order, is_active, starts_at, ends_at)
+- `pages`: id, slug, title, blocks (JSON), is_published, seo fields
+- `projects`: id, slug, name, tagline, status (`upcoming|ongoing|completed`), type (`residential|commercial`), location_id, address, lat, lng, land_area, land_orientation, facing, specialty, front_road_width, apartment_size, rajuk_approval_no, floors_label, apartments, basements, car_parking, description, hero_image, is_featured, sort_order, is_published, seo fields
+- `locations` (name, slug, **area_svg** outline for the project-location map), `project_statuses`, `project_types` (admin-managed lists). `projects` also gets `pin_x`, `pin_y` (pin on the area outline), `hero_video`, `show_on_map`.
+- `home_panels` (Explore cards: image or video, title, subtitle, link, order), `business_categories` + `businesses` (carousel cards with "+" popup), `news_categories` (News, Event tabs)
+- `amenities` + pivot `project_amenity` (sort_order)
+- `project_images` via media library (collections: `hero`, `gallery`, `floor_plans`, `thumbnail`)
+- `stats` (label, value, suffix, group)
+- `team_members`: name, title, group (`board|senior`), photo, short_bio, full_bio, order
+- `businesses` + `business_categories`; `clients` (logo wall); `testimonials`; `csr_items`; `ehs_items`
+- `news_posts`: title, slug, category, date, cover, body, gallery, is_published
+- `jobs`: title, department_id, location, description, deadline, is_open; `departments`
+- `job_applications`: job_id, name, email, phone, cv (media), status
+- `forms`, `form_fields` (form builder) and `form_submissions` (raw payload, feeds leads)
+- `settings`: key/value (contacts, social, footer, colours, map key)
+
+**CRM**
+- `leads`: id, type (`client|landowner|contact|project_inquiry|career`), name, email, phone, message, project_id (nullable), land_address, land_size, source, status (`new|contacted|site_visit|negotiation|won|lost`), assigned_to, budget, preferred_unit_size, utm fields, ip, timestamps
+- `lead_activities` (note, call, email, visit, status_change), `lead_tasks` (follow-ups with due date)
+- `customers`: converted leads
+- `units`, `bookings` (phase 2)
+- `users`, `roles`, `permissions`: Super Admin, Admin, Sales Manager, Sales Agent, Content Editor
+
+---
+
+## 6. API (public, consumed by Next.js)
+
+```
+GET  /api/v1/layout                  (menu tree, settings, footer, socials, logos)
+GET  /api/v1/pages/{slug}            (blocks, SEO; slides/stats resolved inside blocks)
+GET  /api/v1/home                    (hero slider, featured, stats, panels, businesses)
+GET  /api/v1/sliders/{key}
+GET  /api/v1/projects?location=&status=&type=&q=&page=
+GET  /api/v1/projects/{slug}
+GET  /api/v1/projects/{slug}/related
+GET  /api/v1/filters                 (locations, statuses, types)
+GET  /api/v1/team, /clients, /businesses, /testimonials
+GET  /api/v1/news, /api/v1/news/{slug}
+GET  /api/v1/jobs?department=
+GET  /api/v1/forms/{key}             (field definitions)
+POST /api/v1/forms/{key}/submit      (creates lead; throttled, captcha)
+POST /api/v1/job-applications        (multipart CV)
+```
+API Resources for response shapes, cached list endpoints, Form Requests for filter validation, cache busted on every admin save.
+
+---
+
+## 7. Frontend (Next.js)
+
+Routes mirror the reference exactly: `/`, `/about-us/{our-story|our-teams|why-shanta|our-businesses|our-clients|ehs|csr}`, `/projects`, `/projects/[slug]`, `/life-at-shanta`, `/career`, `/news-events`, `/contact/{contact-us|landowners|clients}`, `/privacy-policy`, plus `404`, `sitemap.xml`, `robots.txt`, OpenGraph and JSON-LD.
+
+Shared: header + slide-in menu panel, light/dark toggle, WhatsApp float button, footer, block renderer (maps CMS block type to React component), slider component (Swiper), scroll animations, skeletons, form toasts, `next/image`.
+
+A **block renderer** turns each `pages.blocks` entry into a component, so admin-built pages look identical to the reference layouts.
+
+---
+
+## 8. CRM features (Filament admin)
+
+1. Dashboard: new leads today/week, by type, by source, by project, funnel by status, my follow-ups due.
+2. Lead list: filters (type, status, project, source, assignee, date), search, bulk assign, CSV export.
+3. Lead detail: timeline (activities, notes, calls, tasks, status changes). Landowner leads show land address and size.
+4. Round-robin auto-assign; email/SMS to the assignee on a new lead.
+5. Convert lead to customer.
+6. Role-based access: agents see their own leads; managers see all.
+7. Content management: menus, sliders, pages/blocks, projects, team, news, jobs, applications, forms, settings.
+8. Audit log (Spatie Activitylog).
+9. Phase 2: unit inventory, bookings, payment schedule, reports.
+
+---
+
+## 8.1 SEO (built in from day one, all editable from admin)
+
+The reference site is a client-rendered Nuxt SPA; crawlers see an empty body until JS runs. Ours must be fully crawlable and fast.
+
+**Rendering**
+- Next.js App Router, server components, SSR/ISR for every public page. Real HTML in the first response (no loader-only shell).
+- On-demand revalidation from Laravel on every save, so edits reach Google fast.
+- One canonical URL per page. Keep the reference URL pattern (`/projects/{slug}`, `/news-events/{slug}/`) and 301 any old or changed slug (redirect manager in admin).
+- Filter pages: `/projects?status=ongoing` canonicalises to a clean landing URL, and gets static landing pages `/projects/ongoing`, `/projects/upcoming`, `/projects/completed`, plus location pages `/projects/location/{slug}`.
+
+**Per-page metadata (admin fields on every page, project, news post, job, location)**
+- `<title>`, meta description, canonical, robots (index/noindex), OpenGraph title/description/image, Twitter card. Sensible auto-defaults from page content if left empty; templates in settings (e.g. `{project} | {address} | {site name}`).
+- Fixes a gap on the reference: its `<title>` pattern is "Page | Section" and meta description is empty.
+
+**Structured data (JSON-LD, generated from CMS data)**
+- `Organization` + `WebSite` (with SearchAction for project search), `BreadcrumbList` on all inner pages.
+- Project detail: `ApartmentComplex` / `Residence` or `Place` with address and geo, plus `Offer` where price exists.
+- News: `NewsArticle`. Careers: `JobPosting`. Contact: `LocalBusiness` / `RealEstateAgent` with phone, address, opening hours.
+
+**Crawl and index files**
+- Auto `sitemap.xml` (split: pages, projects, news, jobs) with `lastmod` from the DB. Image sitemap for project galleries.
+- `robots.txt` editable in admin; blocks admin/API/preview, points to sitemap.
+- Hreflang ready for the later EN/BN switch.
+
+**Performance and Core Web Vitals (ranking factor)**
+- `next/image` with avif/webp, responsive `sizes`, `priority` only on the LCP image, lazy-load the rest, explicit width/height to stop layout shift.
+- Self-host Avenir with `font-display: swap` and preload the two weights used above the fold.
+- The pinned hero slider and WebGL transition load after first paint; first slide is plain HTML/CSS so LCP is not blocked. Respect `prefers-reduced-motion`.
+- Code-split sliders, map and animation libraries per page. Google Maps loads on interaction or when in view.
+- Analytics and pixels (GTM, GA4, Meta, Clarity) loaded via `next/script` `afterInteractive`/`lazyOnload`, IDs from settings.
+- Targets: LCP < 2.5s, CLS < 0.1, INP < 200ms on mobile; Lighthouse SEO 100, Performance 90+.
+
+**Content and markup**
+- One `<h1>` per page, correct heading order (the reference uses decorative duplicated headings; ours uses one real heading plus CSS for the outline effect).
+- Descriptive `alt` text per image (admin field, auto-filled from project name), real `<a href>` links for all nav (slider cards and menu are crawlable links, not JS clicks), semantic landmarks (`header`, `nav`, `main`, `footer`).
+- Slider content must exist in the HTML (not only after JS).
+- Friendly 404 and a soft-404 check, no duplicate trailing-slash variants.
+- Mobile-first, accessible contrast (also helps SEO).
+
+**Tracking and monitoring**
+- Google Search Console and Bing verification tags in settings, GA4 events for form submits (lead conversions) and WhatsApp clicks, Clarity optional.
+- Automated Lighthouse CI check on every deploy; fail the build if SEO or CWV scores drop under thresholds.
+
+**Admin SEO tools (Filament)**
+- SEO tab on every record (title, description, canonical, robots, OG image) with live Google-style preview and character counters.
+- Redirect manager (301/302), sitemap and robots editors, schema toggles, site-wide title templates.
+
+---
+
+## 9. Phases and milestones
+
+| Phase | Scope | Deliverable |
+|---|---|---|
+| 0. Setup | Repos, Laravel + Next.js scaffolds, env, DB, lint/CI | Both apps boot, connected |
+| 1. Backend core | Migrations, models, seeders (locations, 20 projects, menu, pages from section 2), Media Library | Seeded database |
+| 2. Admin CMS | Filament: menus, sliders, pages/blocks, projects, team, news, jobs, settings, forms | Admin edits all content |
+| 3. Public API | Endpoints above, caching, revalidation webhook | Documented API |
+| 4. Frontend | Layout, menu panel, block renderer, Home (hero, sliders, counters, panels), Projects + detail, About pages, Life, Careers, News, Contact forms | Site matches reference on staging |
+| 5. CRM | Leads, activities, tasks, dashboard, roles, notifications | Sales team usable |
+| 6. Polish + SEO audit | Section 8.1 checks: metadata, JSON-LD, sitemap, redirects, Lighthouse CI, LCP/CLS/INP, a11y, analytics, error pages, dark mode | Launch candidate |
+| 7. Deploy | Nginx, PHP-FPM, Node/PM2 or Vercel for frontend, SSL, backups | Production |
+| 8. Phase 2 | Units, bookings, payments, reports, Bangla | Later |
+
+---
+
+## 10. Decisions and remaining small items
+
+Decided:
+1. Branding, colours, fonts, images, text: copy from Shanta exactly (owner edits later in admin). Not a blocker.
+2. Anything unused: owner removes or hides in admin.
+3. Admin UI: **Filament** (default, because owner wants everything editable and did not ask for a custom admin).
+4. Hero effect: rebuild the vertical-slice distortion transition (WebGL/canvas). Fallback crossfade only if it hurts performance.
+
+Still small, assume defaults unless the owner says otherwise:
+- Languages: English first. News has Bangla posts, so UTF-8 and a Bangla-capable fallback font are needed from day one. Full EN/BN switch is phase 2.
+- Hosting: Next.js on Vercel or the VPS, Laravel on the VPS.
+- CRM at launch: leads, activities, tasks, dashboard. Units/bookings later.
+- Notifications: email at launch.
+- Captured since the first draft: all 8 team bios (summarised above), Careers departments, Our Businesses companies, amenity icon format. The import command in section 11 pulls the full text and the SVG/image files.
+- Still not captured: the tail of Mayesha Khondoker's bio (it scrolls), Managing Director and CEO full text (already on the page, imported as-is), job detail and application form (no openings exist to inspect, so we design them), news posts older than Feb 2026.
+
+---
+
+## 11. Next steps
+
+1. Scaffold `backend/` (`composer create-project laravel/laravel`, Filament, Sanctum, Spatie packages) and `frontend/` (`create-next-app`, Tailwind, self-hosted Avenir fonts).
+2. Build the generic Slider, Menu, Page-blocks, Settings (theme tokens from section 1.1) and Projects models first, since everything depends on them.
+3. Write the **import command** (`php artisan shanta:import`): crawl every URL in section 1, download images and logo from `cms.shantaholdings.com` into Media Library, and seed projects, news, team, slides, stats, amenities, menu and pages. This makes the first build identical to the reference.
+4. Build the Next.js layout (menu panel, theme toggle, footer, WhatsApp button) and the block renderer, then Home (pinned hero, counters, map, explore, businesses), Projects, Project detail, About pages, News, Contact forms.
+5. CRM: leads from all forms, then dashboard and roles.
