@@ -46,15 +46,9 @@ class PageResource extends Resource
         ];
     }
 
-    // Phase 1 read-only: real edit forms arrive in later phases.
     public static function canCreate(): bool
     {
-        return false;
-    }
-
-    public static function canEdit(\Illuminate\Database\Eloquent\Model $record): bool
-    {
-        return false;
+        return false; // pages are created by the developer; editors edit existing ones
     }
 
     public static function canDelete(\Illuminate\Database\Eloquent\Model $record): bool
@@ -65,5 +59,10 @@ class PageResource extends Resource
     public static function canDeleteAny(): bool
     {
         return false;
+    }
+
+    public static function canAccess(): bool
+    {
+        return (bool) auth()->user()?->hasAnyRole(['Super Admin', 'Admin', 'Content Editor']);
     }
 }

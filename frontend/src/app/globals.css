@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "lenis/dist/lenis.css";
+@import "./projects.css";
 
 /* ------------------------------------------------------------------
    Design tokens. The real values come from the Laravel admin (Site Settings > Theme)

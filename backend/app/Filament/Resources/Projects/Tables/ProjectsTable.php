@@ -2,6 +2,9 @@
 
 namespace App\Filament\Resources\Projects\Tables;
 
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -32,6 +35,15 @@ class ProjectsTable
                 SelectFilter::make('status')->relationship('status', 'name'),
                 SelectFilter::make('location')->relationship('location', 'name'),
                 SelectFilter::make('project_type')->options(['residential' => 'Residential', 'commercial' => 'Commercial']),
+            ])
+            ->reorderable('sort_order')
+            ->recordActions([
+                EditAction::make(),
+            ])
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
+                ]),
             ])
             ->paginated([20, 50, 100]);
     }

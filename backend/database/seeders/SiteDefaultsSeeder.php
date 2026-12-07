@@ -66,7 +66,7 @@ class SiteDefaultsSeeder extends Seeder
             $add($l, $u, $about);
         }
         $projects = $add('Projects', '/projects');
-        foreach ([['Ongoing', '/projects?status=ongoing'], ['Upcoming', '/projects?status=upcoming'], ['Completed', '/projects?status=completed']] as [$l, $u]) {
+        foreach ([['Ongoing', '/projects/ongoing'], ['Upcoming', '/projects/upcoming'], ['Completed', '/projects/completed']] as [$l, $u]) {
             $add($l, $u, $projects);
         }
         $add('Life At Shanta', '/life-at-shanta');

@@ -45,25 +45,4 @@ class LocationResource extends Resource
             'edit' => EditLocation::route('/{record}/edit'),
         ];
     }
-
-    // Phase 1 read-only: real edit forms arrive in later phases.
-    public static function canCreate(): bool
-    {
-        return false;
-    }
-
-    public static function canEdit(\Illuminate\Database\Eloquent\Model $record): bool
-    {
-        return false;
-    }
-
-    public static function canDelete(\Illuminate\Database\Eloquent\Model $record): bool
-    {
-        return false;
-    }
-
-    public static function canDeleteAny(): bool
-    {
-        return false;
-    }
 }

@@ -14,10 +14,10 @@ class IconsTable
     {
         return $table
             ->columns([
-                TextColumn::make('key')
-                    ->searchable(),
-                TextColumn::make('label')
-                    ->searchable(),
+                TextColumn::make('svg')->label('Icon')->html()->width('64px')
+                    ->formatStateUsing(fn ($state) => $state ? '<div style="width:34px;height:34px;color:#111">'.preg_replace('/<svg\b/', '<svg style="width:100%;height:100%"', $state, 1).'</div>' : '—'),
+                TextColumn::make('label')->searchable()->sortable(),
+                TextColumn::make('key')->searchable(),
                 TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable()
@@ -30,6 +30,7 @@ class IconsTable
             ->filters([
                 //
             ])
+            ->defaultSort('label')
             ->recordActions([
                 EditAction::make(),
             ])

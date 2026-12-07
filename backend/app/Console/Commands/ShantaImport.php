@@ -385,7 +385,7 @@ class ShantaImport extends Command
                 'sold_out' => (bool) ($d['sold_out'] ?? false),
                 'is_published' => true,
                 'sort_order' => $d['_order'],
-                'sections' => $this->clean($d['body'] ?? []),
+                'sections' => \App\Support\ProjectSections::canonicalize($this->clean($d['body'] ?? [])),
                 'seo_title' => $d['meta']['seo_title'] ?: null,
                 'seo_description' => $d['meta']['search_description'] ?: null,
                 'published_at' => $d['meta']['first_published_at'] ?? null,

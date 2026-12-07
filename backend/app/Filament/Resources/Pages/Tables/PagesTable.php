@@ -2,8 +2,6 @@
 
 namespace App\Filament\Resources\Pages\Tables;
 
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -15,19 +13,10 @@ class PagesTable
     {
         return $table
             ->columns([
-                TextColumn::make('wagtail_id')
-                    ->numeric()
-                    ->sortable(),
-                TextColumn::make('slug')
-                    ->searchable(),
-                TextColumn::make('path')
-                    ->searchable(),
-                TextColumn::make('type')
-                    ->searchable(),
-                TextColumn::make('title')
-                    ->searchable(),
-                TextColumn::make('seo_title')
-                    ->searchable(),
+                TextColumn::make('title')->searchable()->sortable(),
+                TextColumn::make('slug')->searchable(),
+                TextColumn::make('type')->badge(),
+                TextColumn::make('seo_title')->searchable()->toggleable(),
                 IconColumn::make('is_published')
                     ->boolean(),
                 TextColumn::make('published_at')
@@ -48,10 +37,6 @@ class PagesTable
             ->recordActions([
                 EditAction::make(),
             ])
-            ->toolbarActions([
-                BulkActionGroup::make([
-                    DeleteBulkAction::make(),
-                ]),
-            ]);
+            ;
     }
 }

@@ -550,6 +550,24 @@ The reference site is a client-rendered Nuxt SPA; crawlers see an empty body unt
 
 ### Phase 4: Projects (first full vertical slice)
 
+**Status: COMPLETED (2026-12-07), waiting for owner check.**
+
+**What was built**
+- **Admin (Filament):** Projects resource with tabs Basics (name, slug, status, location, type, layout, address, microsite link, published, order), Card & SEO (thumbnail, SEO title/description, share image) and Page content (a block builder: Banner, Overview with big numbers and facts, Text highlight, Amenities with icon picker and slider photos, Gallery, Video, VR, Location, Contact form). Drag rows in the list to set the order shown on the site. Icons resource (SVG paste, live preview, scripts stripped on save), Locations, Statuses, and the Pages resource (edit title, SEO, and the /projects hero heading and image) are editable. Content Editors can edit; Settings/Users stay Admin only.
+- **API:** `GET /projects` (status, location, type, q, page, per_page), `/projects/filters`, `/projects-slugs`, `/projects/{slug}` (sections with resolved images and amenity SVGs, SEO, 4 related), `POST /projects/{slug}/inquiry` (creates a Lead, honeypot, 6 per minute), `GET /pages/{slug}`. Imported project content converted once to one clean block shape (`php artisan projects:canonicalize`). Admin saves tell the site to refresh instantly.
+- **Site:** `/projects` (hero from admin, taupe filter bar with Location / Status (x) / Project Type dropdowns and live search, 2-column staggered grid, Clear, Load more as real `?page=N` links), landing pages `/projects/ongoing|upcoming|completed`, `/projects/[slug]` in three layouts (platinum 31, residential 53, commercial 11 projects) following the block order set in admin; slider with arrows and counter, Reveal animations, Interested form (Next proxies to Laravel `/api/inquiry`), related projects slider, white header over photo heroes.
+- **SEO:** title/description/Open Graph from the admin SEO tab (falls back to name and address), canonical URL, Breadcrumb and Residence JSON-LD, all 95 projects prerendered, filtered/paged list views are `noindex,follow`.
+- Menu items Ongoing/Upcoming/Completed now point to `/projects/ongoing` etc.
+
+**Checked:** list, filters, live search ("mir" shows Mirage and Zenith), Clear, Feroza / Nawratan / Pinnacle in the browser; inquiry via the site makes a lead; editing a project in the admin shows on the site on the next load, a new published project appears on `/projects`; 13 PHP tests pass; lint, type check and `next build` clean.
+
+**Notes**
+- Reference shows the first 20 per status; ours shows all (23 ongoing, 8 upcoming, 64 completed) with Load more.
+- An unknown project address returns the 404 page with `noindex` (HTTP status is 200 while streaming; fine for search engines because of noindex).
+- Imported project `lat/lng` were unusable and are not used; the map is the area-outline image plus "View on Map" link.
+- Amenity photos uploaded in admin get their size read from the file automatically.
+- Gallery has no zoom/lightbox yet (can be added in Phase 10 polish).
+
 **Goal:** projects work end to end: admin, API, public pages.
 
 **Tasks**

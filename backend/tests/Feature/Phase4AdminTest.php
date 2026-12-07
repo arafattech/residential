@@ -1,0 +1,114 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Filament\Resources\Projects\Pages\EditProject;
+use App\Models\Project;
+use App\Models\ProjectStatus;
+use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
+use Filament\Facades\Filament;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class Phase4AdminTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(DatabaseSeeder::class);
+        Filament::setCurrentPanel('admin');
+    }
+
+    private function project(): Project
+    {
+        $status = ProjectStatus::create(['name' => 'Ongoing', 'slug' => 'ongoing', 'sort_order' => 1]);
+
+        $loc = \App\Models\Location::create(['name' => 'Gulshan', 'slug' => 'gulshan', 'sort_order' => 1]);
+
+        return Project::create([
+            'location_id' => $loc->id,
+            'name' => 'Test Tower', 'slug' => 'test-tower', 'status_id' => $status->id,
+            'layout' => 'platinum', 'is_published' => true, 'address' => 'Road 1, Gulshan',
+            'sections' => [['id' => 'a1', 'type' => 'overview', 'data' => ['title' => 'At a glance', 'stats' => [], 'facts' => []]]],
+        ]);
+    }
+
+    public function test_edit_form_saves_sections_as_list(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole('Super Admin');
+        $this->actingAs($admin);
+        $p = $this->project();
+
+        $c = Livewire::test(EditProject::class, ['record' => $p->getRouteKey()])
+            ->assertSuccessful()
+            ->fillForm(['name' => 'Test Tower Two'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $p->refresh();
+        $this->assertSame('Test Tower Two', $p->name);
+        $this->assertTrue(array_is_list($p->sections));
+        $this->assertSame('overview', $p->sections[0]['type']);
+    }
+
+    public function test_admin_pages_render(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole('Super Admin');
+        $this->actingAs($admin);
+        $this->project();
+
+        Livewire::test(\App\Filament\Resources\Projects\Pages\ListProjects::class)->assertSuccessful();
+        Livewire::test(\App\Filament\Resources\Projects\Pages\CreateProject::class)->assertSuccessful();
+        Livewire::test(\App\Filament\Resources\Icons\Pages\ListIcons::class)->assertSuccessful();
+        Livewire::test(\App\Filament\Resources\Locations\Pages\ListLocations::class)->assertSuccessful();
+        Livewire::test(\App\Filament\Resources\ProjectStatuses\Pages\ListProjectStatuses::class)->assertSuccessful();
+        Livewire::test(\App\Filament\Resources\Pages\Pages\ListPages::class)->assertSuccessful();
+        Livewire::test(\App\Filament\Resources\Pages\Pages\EditPage::class, ['record' => \App\Models\Page::create(['slug' => 'projects', 'path' => 'projects', 'type' => 'projects_index', 'title' => 'Projects', 'data' => ['header_title' => 'X']])->getRouteKey()])->assertSuccessful();
+    }
+
+    public function test_page_header_edit_keeps_other_data(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole('Super Admin');
+        $this->actingAs($admin);
+        $page = \App\Models\Page::create(['slug' => 'projects', 'path' => 'projects', 'type' => 'projects_index', 'title' => 'Projects', 'data' => ['header_title' => 'Old', 'extra' => 'keep']]);
+        Livewire::test(\App\Filament\Resources\Pages\Pages\EditPage::class, ['record' => $page->getRouteKey()])
+            ->fillForm(['data.header_title' => 'New heading'])->call('save')->assertHasNoFormErrors();
+        $page->refresh();
+        $this->assertSame('New heading', $page->data['header_title']);
+        $this->assertSame('keep', $page->data['extra'] ?? null);
+    }
+
+    public function test_api_lists_and_creates_inquiry(): void
+    {
+        $p = $this->project();
+        $this->getJson('/api/v1/projects')->assertOk()->assertJsonPath('meta.total', 1);
+        $this->getJson('/api/v1/projects/test-tower')->assertOk()->assertJsonPath('name', 'Test Tower');
+        $this->getJson('/api/v1/projects/nope')->assertNotFound();
+
+        $this->postJson('/api/v1/projects/test-tower/inquiry', [
+            'name' => 'A Person', 'phone' => '+8801711111111', 'email' => 'a@example.com', 'message' => 'Hi',
+        ])->assertCreated();
+        $this->assertDatabaseHas('leads', ['project_id' => $p->id, 'name' => 'A Person']);
+
+        // honeypot
+        $this->postJson('/api/v1/projects/test-tower/inquiry', [
+            'name' => 'Bot', 'phone' => '+8801711111111', 'website' => 'x',
+        ]);
+        $this->assertDatabaseMissing('leads', ['name' => 'Bot']);
+    }
+
+    public function test_icon_svg_is_sanitized(): void
+    {
+        $i = \App\Models\Icon::create(['key' => 'x', 'label' => 'X', 'svg' => '<svg onload="a()"><script>alert(1)</script><path d="M0"/></svg>']);
+        $this->assertStringNotContainsString('script', $i->svg);
+        $this->assertStringNotContainsString('onload', $i->svg);
+        $this->assertStringContainsString('<path', $i->svg);
+    }
+}
