@@ -10,6 +10,12 @@ class NewsPost extends Model
 
     protected $guarded = [];
 
+    protected static function booted(): void
+    {
+        static::saved(fn () => \App\Support\Frontend::revalidate(['news']));
+        static::deleted(fn () => \App\Support\Frontend::revalidate(['news']));
+    }
+
     protected function casts(): array
     {
         return [

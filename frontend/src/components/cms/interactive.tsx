@@ -142,6 +142,30 @@ export function Firsts({ data }: { data: Of<"firsts"> }) {
   );
 }
 
+export function Testimonials({ data }: { data: Of<"testimonials"> }) {
+  const n = data.items.length;
+  const [i, setI] = useState(0);
+  if (!n) return null;
+  const go = (k: number) => setI(Math.min(n - 1, Math.max(0, k)));
+  return (
+    <section className="cts" aria-roledescription="carousel" aria-label="Testimonials">
+      <ul className="cts-track" style={{ ["--i" as string]: i }}>
+        {data.items.map((t, k) => (
+          <li key={k} data-active={k === i} onClick={() => k !== i && go(k)} aria-hidden={k !== i}>
+            <h3 className="cts-name">{t.name}</h3>
+            <div className="cts-img">{t.image && <Pic img={t.image} alt={t.name} cover sizes="45vw" />}</div>
+            <Rich html={t.quote} className="cts-quote" />
+          </li>
+        ))}
+      </ul>
+      <div className="cts-nav">
+        <button type="button" onClick={() => go(i - 1)} disabled={i === 0} aria-label="Previous"><ArrowL /></button>
+        <button type="button" onClick={() => go(i + 1)} disabled={i === n - 1} aria-label="Next"><ArrowR /></button>
+      </div>
+    </section>
+  );
+}
+
 export function Tiles({ data }: { data: Of<"tiles"> }) {
   const [open, setOpen] = useState<number | null>(null);
   const cols = data.columns === 3 ? 3 : 4;

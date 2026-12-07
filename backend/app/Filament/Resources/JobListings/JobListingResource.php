@@ -18,7 +18,11 @@ class JobListingResource extends Resource
 {
     protected static ?string $model = JobListing::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBriefcase;
+
+    protected static ?int $navigationSort = 50;
+
+    protected static ?string $navigationLabel = 'Jobs';
 
     public static function form(Schema $schema): Schema
     {
@@ -46,24 +50,8 @@ class JobListingResource extends Resource
         ];
     }
 
-    // Phase 1 read-only: real edit forms arrive in later phases.
-    public static function canCreate(): bool
+    public static function canAccess(): bool
     {
-        return false;
-    }
-
-    public static function canEdit(\Illuminate\Database\Eloquent\Model $record): bool
-    {
-        return false;
-    }
-
-    public static function canDelete(\Illuminate\Database\Eloquent\Model $record): bool
-    {
-        return false;
-    }
-
-    public static function canDeleteAny(): bool
-    {
-        return false;
+        return (bool) auth()->user()?->hasAnyRole(['Super Admin', 'Admin', 'Content Editor']);
     }
 }

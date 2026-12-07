@@ -21,6 +21,13 @@ Route::prefix('v1')->group(function () {
     Route::get('/projects-slugs', [ProjectController::class, 'slugs']);
     Route::get('/projects/{slug}', [ProjectController::class, 'show']);
     Route::post('/projects/{slug}/inquiry', [ProjectController::class, 'inquiry'])->middleware('throttle:6,1');
+    Route::get('/news', [\App\Http\Controllers\Api\NewsController::class, 'index']);
+    Route::get('/news-slugs', [\App\Http\Controllers\Api\NewsController::class, 'slugs']);
+    Route::get('/news/{slug}', [\App\Http\Controllers\Api\NewsController::class, 'show']);
+    Route::get('/jobs', [\App\Http\Controllers\Api\JobController::class, 'index']);
+    Route::get('/jobs-slugs', [\App\Http\Controllers\Api\JobController::class, 'slugs']);
+    Route::get('/jobs/{slug}', [\App\Http\Controllers\Api\JobController::class, 'show']);
+    Route::post('/jobs/{slug}/apply', [\App\Http\Controllers\Api\JobController::class, 'apply'])->middleware('throttle:5,1');
     Route::get('/ping', fn () => response()->json([
         'status' => 'ok',
         'app' => config('app.name'),

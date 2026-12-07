@@ -82,7 +82,7 @@ export type ListQuery = { status?: string; location?: string; type?: string; q?:
 export const PAGE_SIZE = 20;
 
 /** Cached for a minute; Laravel clears the "projects" tag the moment a project is saved in the admin. */
-async function cached<T>(path: string, tag = "projects", tag2?: string): Promise<T | null> {
+export async function cached<T>(path: string, tag = "projects", tag2?: string): Promise<T | null> {
   "use cache";
   cacheLife({ stale: 300, revalidate: 60, expire: 3600 });
   cacheTag(tag);

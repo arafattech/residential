@@ -18,7 +18,11 @@ class NewsPostResource extends Resource
 {
     protected static ?string $model = NewsPost::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedNewspaper;
+
+    protected static ?int $navigationSort = 40;
+
+    protected static ?string $navigationLabel = 'News & Events';
 
     public static function form(Schema $schema): Schema
     {
@@ -46,24 +50,8 @@ class NewsPostResource extends Resource
         ];
     }
 
-    // Phase 1 read-only: real edit forms arrive in later phases.
-    public static function canCreate(): bool
+    public static function canAccess(): bool
     {
-        return false;
-    }
-
-    public static function canEdit(\Illuminate\Database\Eloquent\Model $record): bool
-    {
-        return false;
-    }
-
-    public static function canDelete(\Illuminate\Database\Eloquent\Model $record): bool
-    {
-        return false;
-    }
-
-    public static function canDeleteAny(): bool
-    {
-        return false;
+        return (bool) auth()->user()?->hasAnyRole(['Super Admin', 'Admin', 'Content Editor']);
     }
 }

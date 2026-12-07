@@ -1,6 +1,6 @@
 import type { CmsBlock } from "@/lib/cms";
 import { Banner, Columns, FullImage, GridText, Intro, LogoRationale, Logos, RichText, Statement, TextFloat, TextImage, VisionMission } from "./blocks";
-import { AnimatedHeading, Cards, Firsts, Story, Team, Tiles, Values } from "./interactive";
+import { AnimatedHeading, Cards, Firsts, Story, Team, Testimonials, Tiles, Values } from "./interactive";
 
 function Block({ block }: { block: CmsBlock }) {
   switch (block.type) {
@@ -28,6 +28,8 @@ function Block({ block }: { block: CmsBlock }) {
       return <Logos data={block.data} />;
     case "statement":
       return <Statement data={block.data} />;
+    case "testimonials":
+      return <Testimonials data={block.data} />;
     case "grid_text":
       return <GridText data={block.data} />;
     case "text_image":

@@ -10,6 +10,12 @@ class JobListing extends Model
 
     protected $guarded = [];
 
+    protected static function booted(): void
+    {
+        static::saved(fn () => \App\Support\Frontend::revalidate(['jobs']));
+        static::deleted(fn () => \App\Support\Frontend::revalidate(['jobs']));
+    }
+
     protected function casts(): array
     {
         return [
@@ -20,5 +26,6 @@ class JobListing extends Model
     }
 
     public function department() { return $this->belongsTo(JobDepartment::class, 'department_id'); }
+    public function applications() { return $this->hasMany(JobApplication::class, 'job_listing_id'); }
     public function type() { return $this->belongsTo(JobType::class, 'job_type_id'); }
 }

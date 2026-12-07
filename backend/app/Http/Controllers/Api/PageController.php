@@ -11,7 +11,7 @@ use App\Support\Media;
 /** Generic CMS page: title, SEO, free-form data and blocks (images resolved to API image objects, rich text cleaned). */
 class PageController extends Controller
 {
-    private const RICH = ['text', 'left', 'right', 'bio'];
+    private const RICH = ['text', 'left', 'right', 'bio', 'quote'];
 
     /** GET /api/v1/pages/{path}  (path may contain slashes, e.g. about-us/our-story) */
     public function show(string $path)

@@ -84,6 +84,12 @@ export function Statement({ data }: { data: Of<"statement"> }) {
     <section className="ci ci--statement">
       <Reveal>
         <Rich html={data.text} />
+        {data.cta_label && data.cta_url && (
+          <a href={data.cta_url} className="ci-cta">
+            <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" aria-hidden><circle cx="11" cy="11" r="10.5" /><path d="M8.5 6.5 13 11l-4.5 4.5" /></svg>
+            {data.cta_label}
+          </a>
+        )}
       </Reveal>
     </section>
   );

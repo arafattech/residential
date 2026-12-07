@@ -22,7 +22,8 @@ php artisan shanta:import        # content + ~2,133 images (1.4 GB, resumable); 
 php artisan shanta:import-icons  # 57 amenity SVG icons
 php artisan projects:canonicalize && php artisan projects:fix-coords
 php artisan home:canonicalize --download   # home blocks + 11 videos (about 20 MB)
-php artisan pages:canonicalize             # About pages blocks (safe to run again)
+php artisan pages:canonicalize             # About / Life at Shanta page blocks (safe to run again)
+php artisan news:canonicalize              # news photo sliders (safe to run again)
 php artisan serve --host=127.0.0.1 --port=8000
 
 # terminal 2: frontend

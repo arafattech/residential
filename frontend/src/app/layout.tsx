@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import { Noto_Sans_Bengali } from "next/font/google";
 import { FloatingButtons } from "@/components/FloatingButtons";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -7,6 +8,9 @@ import { socialList } from "@/components/SocialIcons";
 import { SmoothScroll } from "@/components/SmoothScroll";
 import { getLayout } from "@/lib/api";
 import "./globals.css";
+
+/** Avenir has no Bengali letters; some news posts are in Bangla, so those letters fall back to this font. */
+const bengali = Noto_Sans_Bengali({ subsets: ["bengali"], weight: ["400", "500"], variable: "--font-bengali", display: "swap", preload: false });
 
 const avenir = localFont({
   src: [
@@ -48,7 +52,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     .join(";");
 
   return (
-    <html lang="en" className={`${avenir.variable} h-full antialiased`} suppressHydrationWarning>
+    <html lang="en" className={`${avenir.variable} ${bengali.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
         {vars && <style dangerouslySetInnerHTML={{ __html: `:root{${vars}}` }} />}
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT }} />

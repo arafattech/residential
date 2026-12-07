@@ -16,7 +16,8 @@ export type CmsBlock =
   | { id: string; type: "firsts"; data: { title?: string; slides: { headline: string; place: string; name: string; image: Img | null; left_image: Img | null; right_image: Img | null }[] } }
   | { id: string; type: "tiles"; data: { title?: string; columns?: number; items: { title: string; text: string; image: Img | null; links: { label: string; url: string }[] }[] } }
   | { id: string; type: "logos"; data: { title?: string; text?: string; images: Img[] } }
-  | { id: string; type: "statement"; data: { text?: string } }
+  | { id: string; type: "statement"; data: { text?: string; cta_label?: string; cta_url?: string } }
+  | { id: string; type: "testimonials"; data: { items: { name: string; quote: string; image: Img | null }[] } }
   | { id: string; type: "grid_text"; data: { text?: string; images: Img[] } }
   | { id: string; type: "text_image"; data: { text?: string; image?: Img | null; image_right?: boolean } }
   | { id: string; type: "text_float"; data: { text?: string; image?: Img | null; floating_image?: Img | null } }

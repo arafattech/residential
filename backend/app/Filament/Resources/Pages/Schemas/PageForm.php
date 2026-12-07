@@ -40,6 +40,11 @@ class PageForm
                     TextInput::make('data.header_title')->label('Heading')->maxLength(160),
                     ImageFields::single('data.header_image', 'Header image', 'pages'),
                 ]),
+            Section::make('Header')
+                ->visible(fn (Get $get) => $get('type') === 'news_index')
+                ->schema([
+                    TextInput::make('data.subtitle')->label('Line on the right of the heading')->maxLength(120)->helperText('For example Stay updated with us.'),
+                ]),
             Section::make('Content')
                 ->visible(fn (Get $get) => $get('type') === 'home')
                 ->schema([HomeBlocksForm::builder()]),

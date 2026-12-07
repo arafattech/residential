@@ -5,7 +5,7 @@ namespace App\Support;
 /** Rich text from the admin editor (and the old CMS) is cleaned before it is sent to the website. */
 class Html
 {
-    private const ALLOWED = '<p><br><b><strong><i><em><u><ul><ol><li><h2><h3><h4><a><blockquote>';
+    private const ALLOWED = '<p><br><b><strong><i><em><u><ul><ol><li><h2><h3><h4><h5><hr><a><blockquote>';
 
     public static function clean(?string $html): string
     {
@@ -36,6 +36,8 @@ class Html
 
             return '<'.$tag.'>';
         }, $html);
+        // a <br> at the very start of a paragraph (or its bold heading) only adds blank space
+        $html = preg_replace('#<p>((?:<b>|<strong>)?)(?:\s|<br>)+#i', '<p>$1', $html);
         // empty paragraphs and stray <br> at the edges
         $html = preg_replace('#<p>(\s|<br>|&nbsp;)*</p>#i', '', $html);
 

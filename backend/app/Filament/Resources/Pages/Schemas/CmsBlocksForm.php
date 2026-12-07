@@ -114,6 +114,15 @@ class CmsBlocksForm
             ]),
             Block::make('statement')->label('Statement (centered paragraph)')->icon('heroicon-o-chat-bubble-bottom-center-text')->schema([
                 Textarea::make('text')->rows(4),
+                TextInput::make('cta_label')->label('Link text (optional)')->helperText('For example Current openings.'),
+                TextInput::make('cta_url')->label('Link address')->helperText('For example /career'),
+            ])->columns(1),
+            Block::make('testimonials')->label('Testimonial slider (photo, name, quote)')->icon('heroicon-o-chat-bubble-left-right')->schema([
+                Repeater::make('items')->schema([
+                    TextInput::make('name')->required(),
+                    $img('image', 'Photo (landscape, about 16:9)'),
+                    self::rich('quote', 'Quote and role'),
+                ])->reorderable()->collapsible()->itemLabel(fn (array $state) => $state['name'] ?? null)->addActionLabel('Add testimonial'),
             ]),
             Block::make('grid_text')->label('Photo collage with text')->icon('heroicon-o-rectangle-group')->schema([
                 ImageFields::many('images', 'Photos (up to 4)', 'pages'),

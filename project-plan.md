@@ -667,6 +667,27 @@ The reference site is a client-rendered Nuxt SPA; crawlers see an empty body unt
 
 ### Phase 7: News, Life at Shanta, Careers, Privacy
 
+**Status: COMPLETED (2026-12-08), waiting for owner check.**
+
+**What was built**
+- **News & Events** `/news-events`: big heading + "Stay updated with us" (editable), pill tabs All / News / Event (plain links, `?type=`), 3-column cards with the huge date number half over the image, month/year, small type tag, title. Cards load as you scroll (first 12 are in the page HTML). Bangla titles show in a Bangla font (Noto Sans Bengali; Avenir has no Bangla letters). 73 imported posts (45 news, 24 events, 4 blog; blog posts are not in the list but have their page).
+- **News detail** `/news-events/{slug}`: Back, "News & Event", title, date, cover image, text, photo slider with arrows, SHARE bar (Facebook, LinkedIn, X as plain links, no tracking). NewsArticle structured data, canonical, share image.
+- **Life at Shanta** `/life-at-shanta`: banner, animated heading, text with "Current openings" link, testimonial slider (3 people) with big names over the photos.
+- **Careers** `/career`: banner, "Filter by Department" dropdown (9 departments, also works as links), job list or "No Jobs Available". **Job page** `/career/{slug}`: title, department / type / level / location, apply-by date, description, **Apply form** (name, email, phone, note, CV as PDF/Word up to 5 MB). JobPosting structured data.
+- **Privacy Policy** `/privacy-policy`: comes from the page content, same text as the reference.
+- **Admin:** News & Events (add / edit / delete: title, type, date, cover, text, more photos, SEO), Jobs (title, department, type, level, location, deadline, open on/off, description), Job departments (drag to reorder), **Job applications** (list, status New / Shortlisted / Interview / Rejected / Hired, CV download only for signed-in admins). Each application also creates a CRM lead of type "career". Pages > News & Events has the "Stay updated" line; Pages > Life at Shanta has a Testimonial slider section.
+- **Safety:** CVs are stored privately (never a public link), only PDF/DOC/DOCX up to 5 MB, spam trap field, 5 applications per minute per visitor. A job disappears from the site after its deadline or when switched off.
+- **API:** `GET /api/v1/news`, `/news/{slug}`, `/news-slugs`, `/jobs`, `/jobs/{slug}`, `/jobs-slugs`, `POST /api/v1/jobs/{slug}/apply`. New commands: `php artisan news:canonicalize` (moves old photo-slider data into "More photos"), `pages:canonicalize` now also converts Life at Shanta.
+
+**Checked in the browser:** news list (light, dark, 390px), tabs, scroll loading (12 to 24 to 36), Bangla card, detail page with slider and share, career list, department filter, job page and form, Life at Shanta slider, Privacy page; an application sent through the website landed in admin data with a private CV and a lead (then removed); a test news post added in the database showed on the list, in the Event tab and not in the News tab (then removed); 23 PHP tests (8 new), lint, type check and `next build` pass.
+
+**Notes**
+- All 20 imported jobs are closed or past their deadline (same as the reference, which shows "No Jobs Available"). Add a job in admin to see the list.
+- A missing news / job page shows "not found" with a noindex tag but the HTTP status is 200 (same as Projects). Real 404 status is on the Phase 10 list.
+- Life at Shanta slider does not loop (reference loops); arrows stop at the first and last person.
+- Share links go to the public site address set in `NEXT_PUBLIC_SITE_URL`.
+- Deleting many posts with one database command does not refresh the site at once (admin delete does); the site catches up within a minute.
+
 **Tasks:** News list (All/News/Event tabs, big date cards), news detail, Life at Shanta (testimonial slider, current openings link), Careers (department filter, job list, job detail, apply form with CV upload), Privacy Policy.
 
 **Owner check**

@@ -16,7 +16,7 @@ class CmsBlocks
         'basicpage_banner', 'image_text_with_overflow_section', 'two_column_title_text', 'image_rich_text_with_logo', 'floating_card_slider',
         'floated_image_title', 'image_with_collapsible_list', 'title_description_block', 'why_shanta_card', 'floating_image_slider',
         'business_list', 'work_portfolio', 'full_width_text', 'image_grid_with_text', 'text_with_one_sided_image',
-        'richtext_with_floating_image', 'richtext_block', 'animated_heading', 'team_members', 'full_width_image',
+        'richtext_with_floating_image', 'richtext_block', 'animated_heading', 'team_members', 'full_width_image', 'info_slider',
     ];
 
     /** True when every block can be converted (pages with unknown blocks are left untouched). */
@@ -66,7 +66,8 @@ class CmsBlocks
                     'links' => collect($i['cta'] ?? [])->map(fn ($c) => ['label' => $c['label'] ?? '', 'url' => $c['link']['link'] ?? ''])->filter(fn ($l) => $l['label'])->values()->all(),
                 ])->values()->all()]],
                 'work_portfolio' => ['logos', ['title' => $v['title'] ?? '', 'text' => $v['description'] ?? '', 'images' => $v['brand_images'] ?? []]],
-                'full_width_text' => ['statement', ['text' => $v['text'] ?? '']],
+                'full_width_text' => ['statement', ['text' => $v['text'] ?? '', 'cta_label' => $v['cta']['label'] ?? '', 'cta_url' => self::internalUrl($v['cta']['link']['link'] ?? '')]],
+                'info_slider' => ['testimonials', ['items' => collect($v['slides'] ?? [])->map(fn ($s) => ['name' => $s['title'] ?? '', 'quote' => $s['description'] ?? '', 'image' => $s['image'] ?? null])->values()->all()]],
                 'image_grid_with_text' => ['grid_text', ['text' => $v['text'] ?? '', 'images' => $v['images'] ?? []]],
                 'text_with_one_sided_image' => ['text_image', ['text' => $v['text'] ?? '', 'image' => $v['image'] ?? null, 'image_right' => (bool) ($v['image_right'] ?? true)]],
                 'richtext_with_floating_image' => ['text_float', ['text' => $v['text'] ?? '', 'image' => $v['image'] ?? null, 'floating_image' => $v['floating_image'] ?? null]],
@@ -95,5 +96,13 @@ class CmsBlocks
         $t = Str::lower($v['title'] ?? '');
 
         return str_contains($t, 'board') ? 'board' : 'senior';
+    }
+
+    /** Links from the old CMS look like /career/ ; keep them as site paths without the trailing slash. */
+    private static function internalUrl(?string $url): string
+    {
+        $url = trim((string) $url);
+
+        return $url === '/' ? '/' : rtrim($url, '/');
     }
 }

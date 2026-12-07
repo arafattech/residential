@@ -19,8 +19,8 @@
 
 /* ------------------------------------------------------------------ banner */
 .cb { padding: clamp(70px, 8vw, 130px) 0 clamp(40px, 6vw, 100px); }
-.cb-title { position: relative; z-index: 2; margin: 0 auto -0.5em; max-width: 13.5em; text-align: center; font-size: clamp(36px, 5.2vw, 98px); font-weight: 400; line-height: 1.05; text-transform: uppercase; color: transparent; background: linear-gradient(to bottom, var(--foreground) calc(100% - 0.52em), #fff calc(100% - 0.52em)); -webkit-background-clip: text; background-clip: text; pointer-events: none; }
-.cb-img { position: relative; aspect-ratio: 16 / 9; min-height: 320px; background: var(--grey); clip-path: inset(0 7%); }
+.cb-title { position: relative; z-index: 2; margin: 0 auto -0.5em; max-width: 13.5em; padding-inline: 14px; box-sizing: border-box; text-align: center; font-size: clamp(36px, 5.2vw, 98px); font-weight: 400; line-height: 1.05; text-transform: uppercase; color: transparent; background: linear-gradient(to bottom, var(--foreground) calc(100% - 0.52em), #fff calc(100% - 0.52em)); -webkit-background-clip: text; background-clip: text; pointer-events: none; }
+.cb-img { position: relative; width: 100%; aspect-ratio: 16 / 9; min-height: 240px; background: var(--grey); clip-path: inset(0 7%); }
 
 /* ------------------------------------------------------------------ story / foundation */
 .cs { background: var(--footer-bg); padding: clamp(60px, 8vw, 130px) var(--gutter); }
@@ -56,7 +56,8 @@
 .ci h2 { margin: 0 0 24px; font-size: clamp(26px, 2.6vw, 46px); font-weight: 500; text-transform: uppercase; }
 .ci .rt, .ci > div > p { max-width: 1000px; margin-inline: auto; }
 .ci--statement p { margin: 0 auto; max-width: 62ch; font-size: clamp(17px, 1.4vw, 24px); line-height: 1.7; }
-.cr { padding: clamp(40px, 6vw, 100px) var(--gutter); max-width: 1100px; margin: 0 auto; }
+.cr { padding: clamp(40px, 6vw, 100px) var(--gutter); max-width: 1360px; margin: 0 auto; }
+.cr .rt h2 { text-transform: none; font-weight: 400; margin-bottom: .35em; }
 @media (max-width: 900px) { .cc-cols, .cl, .cv { grid-template-columns: 1fr; } }
 
 /* values */
@@ -193,3 +194,20 @@ li[data-active="true"] .cfs-head { opacity: 1; }
   .tm-dialog-body { grid-template-columns: 1fr; grid-template-rows: 38% 1fr; } .tm-dialog-photo { order: -1; }
 }
 @media (max-width: 560px) { .tm-grid { grid-template-columns: 1fr; } }
+
+/* testimonial slider + statement link */
+.ci-cta { display: inline-flex; align-items: center; gap: 10px; margin-top: 30px; font-size: 13px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; }
+.ci-cta:hover { color: var(--accent); }
+.cts { padding: clamp(40px, 6vw, 100px) 0 clamp(60px, 8vw, 130px); overflow: hidden; }
+.cts-track { --w: 45vw; display: flex; gap: 5vw; margin: 0; padding: 0; list-style: none; width: max-content; transform: translateX(calc(50vw - var(--w) / 2 - var(--i) * (var(--w) + 5vw))); transition: transform .9s cubic-bezier(.22,1,.36,1); }
+.cts-track > li { width: var(--w); flex: none; opacity: .45; transition: opacity .9s; cursor: pointer; }
+.cts-track > li[data-active="true"] { opacity: 1; cursor: default; }
+.cts-name { position: relative; z-index: 2; margin: 0 auto -0.52em; max-width: 12em; text-align: center; font-size: clamp(28px, 4.6vw, 84px); font-weight: 400; line-height: 1.05; text-transform: uppercase; color: transparent; background: linear-gradient(to bottom, var(--foreground) calc(100% - 0.52em), #fff calc(100% - 0.52em)); -webkit-background-clip: text; background-clip: text; pointer-events: none; }
+.cts-img { position: relative; aspect-ratio: 925 / 535; background: var(--grey); }
+.cts-quote { margin-top: 22px; font-size: clamp(12px, .95vw, 15px); line-height: 1.65; }
+.cts-quote p { margin: 0 0 14px; }
+.cts-nav { display: flex; justify-content: flex-end; gap: 16px; padding: 30px 27vw 0 0; }
+.cts-nav button { background: none; border: 0; color: inherit; cursor: pointer; padding: 6px; }
+.cts-nav button:hover:not(:disabled) { color: var(--accent); }
+.cts-nav button:disabled { opacity: .3; cursor: default; }
+@media (max-width: 800px) { .cts-track { --w: 78vw; gap: 4vw; transform: translateX(calc(50vw - var(--w) / 2 - var(--i) * (var(--w) + 4vw))); } .cts-nav { justify-content: center; padding-right: 0; } }

@@ -3,6 +3,8 @@
 @import "./projects.css";
 @import "./home.css";
 @import "./cms.css";
+@import "./news.css";
+@import "./career.css";
 
 
 /* ------------------------------------------------------------------
@@ -50,7 +52,7 @@ html {
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-avenir), sans-serif;
+  font-family: var(--font-avenir), var(--font-bengali), sans-serif;
   font-size: 16px;
   font-weight: 400;
   transition: background-color 0.4s ease, color 0.4s ease;
