@@ -1,0 +1,31 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Project extends Model
+{
+    protected $table = 'projects';
+
+    protected $guarded = [];
+
+    protected function casts(): array
+    {
+        return [
+            'thumbnail' => 'array',
+            'og_image' => 'array',
+            'sections' => 'array',
+            'sold_out' => 'boolean',
+            'is_featured' => 'boolean',
+            'is_published' => 'boolean',
+            'published_at' => 'datetime',
+            'lat' => 'float',
+            'lng' => 'float',
+        ];
+    }
+
+    public function status() { return $this->belongsTo(ProjectStatus::class, 'status_id'); }
+    public function location() { return $this->belongsTo(Location::class); }
+    public function leads() { return $this->hasMany(Lead::class); }
+}

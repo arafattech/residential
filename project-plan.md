@@ -392,7 +392,7 @@ The reference site is a client-rendered Nuxt SPA; crawlers see an empty body unt
 - Checked: API returns 200, admin redirects to login, site shows "API connected: Residential (ok)", admin user password and role verified, lint and typecheck clean.
 
 **Pending**
-- **MySQL:** `root` needs a password I do not have, so the database is SQLite for now (`backend/database/database.sqlite`). Move to MySQL before Phase 1: create DB `residential` and a user, then put the details in `backend/.env`. Nothing else changes.
+- ~~MySQL~~ Resolved in Phase 1: owner set MySQL credentials in `backend/.env`; database `residential` is in use.
 
 **Notes**
 - An empty folder `backend-crm/` exists in the project root. I did not create it and did not touch it; the plan uses `backend/` for both API and CRM.
@@ -420,6 +420,26 @@ The reference site is a client-rendered Nuxt SPA; crawlers see an empty body unt
 
 ### Phase 1: Data core and import
 
+**Status: COMPLETED (2026-12-07), waiting for owner check.**
+
+**What was built**
+- MySQL 8 now in use (db `residential`). Migrations + models: locations, project_statuses, media_assets, icons, settings, projects, pages, team_members, news_posts, job_departments, job_types, jobs_listings, leads, lead_activities, lead_tasks.
+- `php artisan shanta:import [--skip-images] [--fresh]`: reads Shanta's public Wagtail CMS API (`cms.shantaholdings.com/api/v2`), so no HTML scraping was needed. Caches raw JSON, downloads every image, fills all tables, prints a report. Safe to re-run (resumable).
+- `php artisan shanta:import-icons`: rebuilds the 57 amenity SVG icons from Shanta's JS chunks.
+- Imported and verified in DB: **95 projects** (23 ongoing / 8 upcoming / 64 completed), 15 locations, 3 statuses, 8 team, 73 news/event/blog, 9 job departments, 20 jobs, 21 pages, **57 icons (57 with SVG)**, **2,133 images (1.4 GB, 0 failed)**, 18 settings (contacts + social links; analytics IDs left empty on purpose).
+- Images are plain files in `backend/storage/app/public/cms/images/` (served at `/storage/cms/images/...`, needs `php artisan storage:link`). Next.js `next/image` does resizing, so no Media Library conversions yet.
+- Admin (Filament) has a read-only list for every table. Projects list shows status/location names, filters (status, location, type), sorted in Shanta's order. Leads list is empty (CRM comes later).
+- Viewed in browser: all lists load with correct totals; sample image URL serves; Feroza imported correctly (platinum layout, Ongoing, Baridhara, 20 amenities).
+
+**Notes / risks**
+- Real count is 95 projects, not the 48 first seen on the live site (the site list loads 20 per status).
+- Three project layouts exist (residential / platinum / commercial); stored in `projects.layout`. Phase 4 must handle all three.
+- Videos (mp4/Vimeo) stay as remote URLs, not downloaded.
+- Blog and news can share a slug, so `news_posts.slug` is not unique; uniqueness is `(kind, slug)`.
+- Shanta's analytics/tracking IDs were NOT imported.
+- Admin tables are read-only for now; editing forms arrive in Phase 2 onward.
+- Some admin lists (Pages, Settings, Media Assets) still show raw columns; they get proper forms later.
+
 **Goal:** all Shanta content and images live in our database, so every later phase has real data to show.
 
 **Tasks**
@@ -430,7 +450,7 @@ The reference site is a client-rendered Nuxt SPA; crawlers see an empty body unt
 - Import report: counts of what was imported and a list of anything missing.
 
 **Owner check**
-- Open admin database pages (basic Filament list for each table is enough here) and confirm counts: **48 projects** (20 ongoing, 8 upcoming, 20 completed), **15 locations**, **8 team people**, **9 Firsts slides**, **7 business categories**, **6 stats**, **news posts**, **9 job departments**.
+- Open admin database pages (basic Filament list for each table is enough here) and confirm counts: **95 projects** (23 ongoing, 8 upcoming, 64 completed; the live site list loads 20 at a time, the CMS holds all 95), **15 locations**, **3 statuses**, **8 team people**, **73 news/event/blog posts** (45 news, 24 events, 4 blog), **9 job departments**, **20 jobs**, **21 pages** (home, about pages, indexes), **57 amenity icons with SVG**, and about **2,133 images** on disk.
 - Open 3 random projects (for example Feroza, Dhaka Tower, Skymark): name, address, facts, amenities, hero and gallery images are present.
 - Open the team list: all 8 names, titles, bios, photos.
 - Check the import report: no unexpected "missing" items.

@@ -17,6 +17,9 @@ composer install            # first time only
 cp .env.example .env        # first time only
 php artisan key:generate    # first time only
 php artisan migrate --seed
+php artisan storage:link
+php artisan shanta:import        # content + ~2,133 images (1.4 GB, resumable); --skip-images to skip downloads
+php artisan shanta:import-icons  # 57 amenity SVG icons
 php artisan serve --host=127.0.0.1 --port=8000
 
 # terminal 2: frontend
@@ -30,7 +33,7 @@ Admin login: email and password are in `backend/.env` (`ADMIN_EMAIL`, `ADMIN_PAS
 
 ## Requirements
 
-PHP 8.2+, Composer 2, Node 20+, MySQL 8 (SQLite is used until MySQL is configured), Redis 7 (cache and queue, via predis).
+PHP 8.2+, Composer 2, Node 20+, MySQL 8 (db `residential`, set in `backend/.env`), Redis 7 (cache and queue, via predis).
 
 ## Notes
 
