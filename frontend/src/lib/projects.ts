@@ -65,15 +65,28 @@ export type CmsPage = {
   seo: { title: string; description: string | null; image: Img | null };
 };
 
+export type HomeBlock =
+  | { id: string; type: "hero"; data: { title?: string; slides: { image: Img }[] } }
+  | { id: string; type: "intro"; data: { text?: string; image?: Img | null; marquee?: string[]; video_url?: string | null; vimeo_id?: string | null } }
+  | { id: string; type: "featured_projects"; data: { title?: string; items: { slug: string; name: string; address: string; type: string; status: string | null; image: Img | null; mobile_image: Img | null; video_url: string | null; video_poster: Img | null }[] } }
+  | { id: string; type: "stats"; data: { heading?: string; image?: Img | null; items: { label: string; value: number; prefix?: string; suffix?: string }[] } }
+  | { id: string; type: "projects_map"; data: { title?: string } }
+  | { id: string; type: "explore"; data: { title?: string; items: { title: string; url?: string; image?: Img | null; video_url?: string | null; vimeo_id?: string | null }[] } }
+  | { id: string; type: "businesses"; data: { title?: string; items: { name: string; image?: Img | null; companies: { label: string; url: string }[] }[] } }
+  | { id: string; type: "connect"; data: { title?: string; image?: Img | null; links: { title: string; brief?: string; url?: string }[] } };
+
+export type HomeData = { title: string; seo: { title: string | null; description: string | null; image: Img | null }; blocks: HomeBlock[]; updated_at: string };
+
 export type ListQuery = { status?: string; location?: string; type?: string; q?: string; page?: number };
 
 export const PAGE_SIZE = 20;
 
 /** Cached for a minute; Laravel clears the "projects" tag the moment a project is saved in the admin. */
-async function cached<T>(path: string, tag = "projects"): Promise<T | null> {
+async function cached<T>(path: string, tag = "projects", tag2?: string): Promise<T | null> {
   "use cache";
   cacheLife({ stale: 300, revalidate: 60, expire: 3600 });
   cacheTag(tag);
+  if (tag2) cacheTag(tag2);
 
   const res = await fetch(`${API_URL}${path}`);
   if (res.status === 404) return null;
@@ -93,7 +106,11 @@ export async function getProjects(query: ListQuery): Promise<ProjectList> {
   return list ?? { data: [], meta: { total: 0, page: 1, last_page: 1, per_page: PAGE_SIZE } };
 }
 
+export type Pin = { slug: string; name: string; address: string; type: string; status: string | null; location: string | null; lat: number; lng: number; image: Img | null };
+export const getProjectPins = () => cached<Pin[]>("/projects-pins");
 export const getProjectFilters = () => cached<ProjectFilters>("/projects/filters");
 export const getProject = (slug: string) => cached<ProjectDetail>(`/projects/${encodeURIComponent(slug)}`);
 export const getProjectSlugs = () => cached<{ slug: string; updated_at: string }[]>("/projects-slugs");
+/** Home page: depends on both the page blocks and the featured projects. */
+export const getHome = () => cached<HomeData>("/home", "pages", "projects");
 export const getCmsPage = (slug: string) => cached<CmsPage>(`/pages/${encodeURIComponent(slug)}`, "pages");

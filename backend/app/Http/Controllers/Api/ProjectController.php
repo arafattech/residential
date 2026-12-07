@@ -61,6 +61,20 @@ class ProjectController extends Controller
         ]);
     }
 
+    /** GET /api/v1/projects-pins: map markers for every project with a position. */
+    public function pins(): JsonResponse
+    {
+        $pins = Project::published()->with(['status', 'location'])->whereNotNull('lat')->whereNotNull('lng')->orderBy('sort_order')->get()
+            ->map(fn (Project $p) => [
+                'slug' => $p->slug, 'name' => $p->name, 'address' => $p->address, 'type' => $p->project_type,
+                'status' => $p->status?->slug, 'location' => $p->location?->slug,
+                'lat' => (float) $p->lat, 'lng' => (float) $p->lng,
+                'image' => Media::image($p->thumbnail, $p->name),
+            ])->values();
+
+        return response()->json($pins);
+    }
+
     /** GET /api/v1/projects-slugs: every public slug (static params, sitemap). */
     public function slugs(): JsonResponse
     {

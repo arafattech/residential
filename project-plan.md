@@ -591,6 +591,28 @@ The reference site is a client-rendered Nuxt SPA; crawlers see an empty body unt
 
 ### Phase 5: Home page
 
+**Status: COMPLETED (2026-12-07), waiting for owner check.**
+
+**What was built**
+- **Hero:** huge thin "setting standards" headline, framed picture that widens to full width as you scroll, 10 slides on a timer (about 5.6 s) with a vertical-slice wipe drawn on a canvas (no WebGL needed). First slide is plain HTML for fast load; pauses off-screen; reduced-motion shows a still image.
+- **Intro** paragraph and small image, **scrolling words strip** over a looping **video** (Vimeo background player, or an uploaded mp4).
+- **Featured Projects:** full-screen slider (crossfade, arrows, dashes, auto 8 s, pauses on hover), picked projects in admin, small video box bottom right, separate phone image.
+- **Numbers band:** mixed-weight heading (`**bold**` markers), six count-up numbers around the building image.
+- **Projects map:** outlined PROJECTS word, map with olive pins (90 projects), filter bar (All Locations / Project Status / Project Type), popup card with link to the project, full-screen button; grey in light mode, dark in dark mode.
+- **Explore:** centred panel slider (video plays on the active panel), **Businesses:** card carousel with "+" showing the group's companies, **Let's Connect.**
+- Organization + WebSite JSON-LD, canonical, SEO title/description from admin.
+- **Admin:** Pages > Home has a builder: hero slides (add/remove/reorder), intro, featured projects (pick from published projects), numbers, map, explore, businesses, connect. Delete a section to hide it. Project form got Map position (latitude/longitude). Saves refresh the site at once.
+- **Data:** home content converted to one clean block shape (`php artisan home:canonicalize`, 11 videos, about 20 MB, saved to `storage/app/public/cms/videos`); map coordinates fixed from the map links (`php artisan projects:fix-coords`, 5 projects have no position and are not on the map).
+- API: `GET /api/v1/home`, `GET /api/v1/projects-pins`.
+
+**Checked in the browser:** every section scrolled top to bottom (light, dark, 390px phone width), slides advance, pin popup, Businesses "+", Explore and Featured arrows, video plays; hiding Businesses / changing a number / reversing hero slides in admin data changed the site; 14 PHP tests, lint, type check and `next build` pass.
+
+**Notes**
+- **Map uses OpenStreetMap tiles (Leaflet), not Google Maps**, because Google needs an API key with billing. The tiles are coloured grey/dark with CSS. For heavy production traffic use a hosted provider or Google (the key field exists in Site Settings).
+- Reference hero uses WebGL distortion; ours is a slice wipe on canvas that looks similar and is lighter.
+- Not copied: the faint building line-art behind the map and the decorative arcs around Explore.
+- Explore/Featured videos are local files now (not hot-linked from shantaholdings.com).
+
 **Goal:** the most complex page, matching the reference.
 
 **Tasks**

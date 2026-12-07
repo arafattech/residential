@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "lenis/dist/lenis.css";
 @import "./projects.css";
+@import "./home.css";
+
 
 /* ------------------------------------------------------------------
    Design tokens. The real values come from the Laravel admin (Site Settings > Theme)
@@ -362,4 +364,9 @@ a {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; transition-delay: 0ms !important; }
   .site-loader { display: none; }
+}
+
+@media (max-width: 420px) {
+  .site-header .brand img { width: 112px; }
+  .header-actions { gap: 12px; font-size: 13px; }
 }

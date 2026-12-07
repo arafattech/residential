@@ -419,7 +419,9 @@ class ShantaImport extends Command
                 'path' => $this->path($d),
                 'type' => $typeMap[$cls],
                 'title' => $d['title'],
-                'blocks' => is_array($d['body'] ?? null) ? $this->clean($d['body']) : null,
+                'blocks' => is_array($d['body'] ?? null)
+                    ? ($cls === 'HomePage' ? \App\Support\HomeBlocks::canonicalize($this->clean($d['body'])) : $this->clean($d['body']))
+                    : null,
                 'data' => $data ?: null,
                 'seo_title' => $d['meta']['seo_title'] ?: null,
                 'seo_description' => $d['meta']['search_description'] ?: null,

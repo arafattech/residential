@@ -48,4 +48,15 @@ class ImageFields
             ->formatStateUsing(fn ($state) => collect(is_array($state) ? $state : [])->map(fn ($x) => self::path($x))->filter()->values()->all())
             ->dehydrateStateUsing(fn ($state) => collect(is_array($state) ? $state : [])->map(fn ($p) => ['path' => $p])->values()->all());
     }
+
+    /** A short video (mp4) stored on the public disk; the form edits the plain path. */
+    public static function video(string $name, string $label): FileUpload
+    {
+        return FileUpload::make($name)
+            ->label($label)
+            ->acceptedFileTypes(['video/mp4', 'video/webm'])
+            ->disk('public')->directory('videos')->visibility('public')
+            ->maxSize(51200)
+            ->helperText('MP4, up to 50 MB. Keep it short (5 to 15 seconds); it plays muted and looped.');
+    }
 }

@@ -50,11 +50,14 @@ class ProjectForm
                         TextInput::make('address')->maxLength(255)->columnSpanFull(),
                         TextInput::make('microsite_link')->label('Project website (optional)')->url()->maxLength(255)->columnSpanFull(),
                     ]),
+                    Section::make('Map position (home page map)')->columns(2)->schema([
+                        TextInput::make('lat')->label('Latitude')->numeric()->minValue(-90)->maxValue(90)->helperText('For example 23.8005. In Google Maps, right-click the place and click the numbers to copy them.'),
+                        TextInput::make('lng')->label('Longitude')->numeric()->minValue(-180)->maxValue(180)->helperText('For example 90.4183. Empty = not shown on the map.'),
+                    ]),
                     Section::make('Publishing')->columns(2)->schema([
                         Toggle::make('is_published')->label('Published (visible on the website)')->default(true),
                         Toggle::make('sold_out')->label('Show "Sold out" on the card'),
-                        Toggle::make('is_featured')->label('Featured on the home page'),
-                        DateTimePicker::make('published_at')->label('Publish from')->helperText('Leave empty to publish at once.'),
+                                                DateTimePicker::make('published_at')->label('Publish from')->helperText('Leave empty to publish at once.'),
                         TextInput::make('sort_order')->numeric()->default(0)->helperText('Lower numbers come first. You can also drag rows in the project list.'),
                     ]),
                 ]),

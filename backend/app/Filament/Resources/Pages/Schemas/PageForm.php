@@ -29,6 +29,9 @@ class PageForm
                     TextInput::make('data.header_title')->label('Heading')->maxLength(160),
                     ImageFields::single('data.header_image', 'Header image', 'pages'),
                 ]),
+            Section::make('Content')
+                ->visible(fn (Get $get) => $get('type') === 'home')
+                ->schema([HomeBlocksForm::builder()]),
             Section::make('SEO')->columns(1)->collapsed()->schema([
                 TextInput::make('seo_title')->maxLength(70)->helperText('Browser tab and search result title.'),
                 Textarea::make('seo_description')->rows(3)->maxLength(200),

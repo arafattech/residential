@@ -72,6 +72,28 @@ class Phase4AdminTest extends TestCase
         Livewire::test(\App\Filament\Resources\Pages\Pages\EditPage::class, ['record' => \App\Models\Page::create(['slug' => 'projects', 'path' => 'projects', 'type' => 'projects_index', 'title' => 'Projects', 'data' => ['header_title' => 'X']])->getRouteKey()])->assertSuccessful();
     }
 
+    public function test_home_builder_saves_blocks(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole('Super Admin');
+        $this->actingAs($admin);
+        $blocks = \App\Support\HomeBlocks::canonicalize([
+            ['type' => 'statistics', 'value' => ['title' => '<p>Hi <b>there</b></p>', 'stats' => [['title' => 'Years', 'value' => 21, 'prefix' => '', 'suffix' => '+']], 'image' => null]],
+            ['type' => 'connect', 'value' => ['title' => 'Connect', 'page_links' => [['title' => 'Clients', 'brief' => 'b', 'detail_url' => '/contact/clients/']]]],
+        ]);
+        $page = \App\Models\Page::create(['slug' => 'home', 'path' => 'home', 'type' => 'home', 'title' => 'Home', 'blocks' => $blocks]);
+        Livewire::test(\App\Filament\Resources\Pages\Pages\EditPage::class, ['record' => $page->getRouteKey()])
+            ->assertSuccessful()
+            ->call('save')->assertHasNoFormErrors();
+        $page->refresh();
+        $this->assertTrue(array_is_list($page->blocks));
+        $this->assertSame(['stats', 'connect'], array_column($page->blocks, 'type'));
+        $this->assertSame('Hi **there**', $page->blocks[0]['data']['heading']);
+        $this->assertSame(21, (int) $page->blocks[0]['data']['items'][0]['value']);
+        $this->assertSame('/contact/clients', $page->blocks[1]['data']['links'][0]['url']);
+        $this->getJson('/api/v1/home')->assertOk()->assertJsonPath('blocks.0.type', 'stats');
+    }
+
     public function test_page_header_edit_keeps_other_data(): void
     {
         $admin = User::factory()->create();
