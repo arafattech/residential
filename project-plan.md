@@ -382,6 +382,22 @@ The reference site is a client-rendered Nuxt SPA; crawlers see an empty body unt
 
 ### Phase 0: Setup
 
+**Status: COMPLETED (2026-12-07), waiting for owner check. One item pending: MySQL (see below).**
+
+**What was built**
+- `backend/`: Laravel 12.75, Filament 5.12 admin panel at `/admin`, Sanctum, Spatie Permission, Media Library, Activitylog. User model wired for roles and API tokens. Seeder creates 5 roles and the Super Admin user. `GET /api/v1/ping` works.
+- `frontend/`: Next.js 16.5, React 19, Tailwind 4, TypeScript. Avenir (Roman 400, Medium 500, Black 900) self-hosted via `next/font/local`. Colour tokens from section 1.1 in `globals.css`. Home page calls the API and shows "API connected".
+- Redis 7 for cache and queue (via predis); cache read/write tested.
+- `README.md` with run commands, `.gitignore` covers `.env` files.
+- Checked: API returns 200, admin redirects to login, site shows "API connected: Residential (ok)", admin user password and role verified, lint and typecheck clean.
+
+**Pending**
+- **MySQL:** `root` needs a password I do not have, so the database is SQLite for now (`backend/database/database.sqlite`). Move to MySQL before Phase 1: create DB `residential` and a user, then put the details in `backend/.env`. Nothing else changes.
+
+**Notes**
+- An empty folder `backend-crm/` exists in the project root. I did not create it and did not touch it; the plan uses `backend/` for both API and CRM.
+- Admin login email and password are in `backend/.env` (`ADMIN_EMAIL`, `ADMIN_PASSWORD`).
+
 **Goal:** both apps exist, run, and talk to each other.
 
 **Tasks**

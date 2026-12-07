@@ -1,0 +1,37 @@
+@import "tailwindcss";
+
+/* Design tokens measured from the reference site (project-plan.md section 1.1).
+   Later phases load these from the Laravel settings API. */
+:root {
+  --background: #fffaf4;
+  --foreground: #3c3c3b;
+  --accent: #8e8a1f;
+  --footer-bg: #f3ebdd;
+  --filter-bar: #75716d;
+  --sage: #d5ded4;
+  --panel: #111111;
+}
+
+[data-theme="dark"] {
+  --background: #212121;
+  --foreground: #ffffff;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-accent: var(--accent);
+  --color-footer: var(--footer-bg);
+  --color-filter: var(--filter-bar);
+  --color-sage: var(--sage);
+  --color-panel: var(--panel);
+  --font-sans: var(--font-avenir);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-avenir), sans-serif;
+  font-size: 16px;
+  font-weight: 400;
+}
