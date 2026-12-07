@@ -17,6 +17,7 @@ class HomeController extends Controller
         $page = Page::where('slug', 'home')->where('is_published', true)->firstOrFail();
 
         $blocks = collect($page->blocks ?? [])
+            ->filter(fn ($b) => ($b['data']['is_hidden'] ?? false) !== true) // sections switched off in the admin
             ->map(fn ($b) => ['id' => $b['id'] ?? null, 'type' => $b['type'], 'data' => $this->block($b['type'], $b['data'] ?? [])])
             ->values();
 

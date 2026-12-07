@@ -18,7 +18,7 @@ class PageController extends Controller
     {
         $page = Page::where('path', trim($path, '/'))->where('is_published', true)->firstOrFail();
 
-        $blocks = collect($page->blocks ?? [])->map(fn ($b) => isset($b['data'])
+        $blocks = collect($page->blocks ?? [])->filter(fn ($b) => ($b['data']['is_hidden'] ?? false) !== true)->map(fn ($b) => isset($b['data'])
             ? ['id' => $b['id'] ?? null, 'type' => $b['type'], 'data' => $this->block($b['type'], $b['data'])]
             : null)->filter()->values();
 
