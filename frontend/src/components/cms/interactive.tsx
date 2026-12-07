@@ -86,7 +86,7 @@ export function Cards({ data }: { data: Of<"cards"> }) {
             <button type="button" className="ccd-plus" aria-expanded={open === i} aria-label={`${open === i ? "Hide" : "Show"} details: ${c.title}`} onClick={() => setOpen(open === i ? null : i)}>
               {open === i ? "−" : "+"}
             </button>
-            <div className="ccd-pop" hidden={open !== i}>
+            <div className="ccd-pop">
               <b>{c.title}</b>
               <Rich html={c.text} />
             </div>
@@ -160,20 +160,23 @@ export function Tiles({ data }: { data: Of<"tiles"> }) {
                   {open === i ? "−" : "+"}
                 </button>
               )}
-              <div className="ctl-pop" hidden={open !== i}>
-                <Rich html={t.text} />
-                {t.links.length > 0 && (
-                  <ul>
-                    {t.links.map((l) => (
-                      <li key={l.label}>
-                        <a href={l.url} target="_blank" rel="noopener noreferrer">
-                          {l.label}
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
+              {hasMore && (
+                <div className="ctl-pop">
+                  <b>{t.title}</b>
+                  <Rich html={t.text} />
+                  {t.links.length > 0 && (
+                    <ul>
+                      {t.links.map((l) => (
+                        <li key={l.label}>
+                          <a href={l.url} target="_blank" rel="noopener noreferrer">
+                            {l.label} <span aria-hidden>↗</span>
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
             </li>
           );
         })}

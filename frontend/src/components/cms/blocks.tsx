@@ -1,5 +1,6 @@
 import { Pic } from "@/components/Pic";
 import { Reveal } from "@/components/Reveal";
+import { BannerFrame } from "./BannerFrame";
 import type { CmsBlock } from "@/lib/cms";
 
 type Of<T extends CmsBlock["type"]> = Extract<CmsBlock, { type: T }>["data"];
@@ -14,11 +15,7 @@ export function Banner({ data }: { data: Of<"banner"> }) {
   return (
     <section className="cb">
       <h1 className="cb-title">{data.title}</h1>
-      {data.image && (
-        <div className="cb-img">
-          <Pic img={data.image} alt="" cover priority sizes="100vw" />
-        </div>
-      )}
+      {data.image && <BannerFrame img={data.image} />}
     </section>
   );
 }

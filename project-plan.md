@@ -651,6 +651,7 @@ The reference site is a client-rendered Nuxt SPA; crawlers see an empty body unt
 
 **Notes**
 - Pages still holding old unconverted blocks (Life at Shanta, Contact pages) keep the "built in a later phase" notice until their phase.
+- Banner picture starts framed and opens to full width during the first 250px of scroll (same as reference). Why Shanta cards and Businesses/CSR tiles show their text on mouse hover (dark panel); on touch screens the "+" button does it.
 - Title overlap on banners uses a colour split instead of a blend mode, so it looks the same in every browser.
 - Small differences from reference: card labels on Why Shanta are uppercase, EHS images are placed by position (first image is the small LEED badge).
 
