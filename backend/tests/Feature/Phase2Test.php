@@ -37,7 +37,7 @@ class Phase2Test extends TestCase
     {
         $json = $this->getJson('/api/v1/layout')->assertOk()->json();
         $this->assertSame('#8E8A1F', $json['theme']['colors']['color_accent']);
-        $this->assertSame('#8E8A1F', $json['theme']['css_variables']['--color-accent']);
+        $this->assertSame('#8E8A1F', $json['theme']['css_variables']['--site-accent']);
         $this->assertSame('Home', $json['menu'][0]['label']);
         $this->assertSame('About Shanta', $json['menu'][1]['label']);
         $this->assertCount(7, $json['menu'][1]['children']);

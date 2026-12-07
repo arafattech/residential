@@ -1,9 +1,23 @@
 import type { NextConfig } from "next";
 
+// Images uploaded in the Laravel admin are served from the API host; allow next/image to optimise them.
+const api = new URL(process.env.API_URL ?? "http://localhost:8000/api/v1");
+
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  images: {
+    remotePatterns: [
+      {
+        protocol: api.protocol.replace(":", "") as "http" | "https",
+        hostname: api.hostname,
+        port: api.port,
+        pathname: "/storage/**",
+      },
+    ],
+    // Local development only: the API runs on localhost, which Next treats as a private address.
+    dangerouslyAllowLocalIP: process.env.NODE_ENV !== "production",
+  },
   turbopack: {
     rules: {
       "*.css": {

@@ -25,7 +25,7 @@ php artisan serve --host=127.0.0.1 --port=8000
 # terminal 2: frontend
 cd frontend
 npm install                 # first time only
-cp .env.example .env.local  # first time only
+cp .env.example .env.local  # first time only (REVALIDATE_SECRET must match backend/.env)
 npm run dev
 ```
 

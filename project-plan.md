@@ -504,6 +504,30 @@ The reference site is a client-rendered Nuxt SPA; crawlers see an empty body unt
 
 ### Phase 3: Frontend shell
 
+**Status: COMPLETED (2026-12-07), waiting for owner check.**
+
+**What was built (all data comes from `GET /api/v1/layout`)**
+- **Header:** Shanta logo (light and dark version switch with the theme), LIGHT/DARK pill toggle, MENU + two-line burger. Header hides when scrolling down and returns on scroll up, gets a solid background once scrolled.
+- **Slide-in menu panel** (520px, from the right, `#15171B`, dim overlay): Search Projects box (goes to `/projects?q=...`), top-level links, sub-menus for About Shanta / Projects / Contact Us with BACK, CLOSE, Follow Us icons. Items animate in one by one. Escape closes, page scroll is locked, focus moves into the panel. Full-width on phones. All links are real `<a href>` in the HTML (crawlable); sub-menus are in the HTML too.
+- **Footer:** Hotline, Sales, Email, copyright (left); Address and social icons (right). Stacks on phones. Dark mode uses `#5F613A`.
+- **WhatsApp float button** (wa.me link from the admin number) and **scroll-to-top** button.
+- **Theme:** LIGHT/DARK saved in the browser (no flash on reload). Colours are CSS variables written from the admin Theme settings.
+- **Smooth scroll** (Lenis), **loader** (logo fade at first load), **page fade** on every navigation, reduced-motion respected.
+- **Block renderer skeleton** (`components/blocks/BlockRenderer.tsx`, register one component per CMS block type in later phases), **404 page**, skip-to-content link, one `<main>` landmark.
+- **SEO base:** page title, description, Search Console tag, favicon, `metadataBase` come from the admin. 404 and placeholder pages are `noindex`.
+- **Instant updates:** Laravel calls `POST /api/revalidate` (secret header) whenever settings or the menu are saved, so the site shows the change on the next reload. Without it the site refreshes itself within 60 seconds. Secret is `REVALIDATE_SECRET` in both `.env` files.
+- API CSS variables renamed `--site-*` (avoids a clash with Tailwind).
+
+**Checked in the browser:** menu opens, About Shanta / Back / link navigation / close all work (same layout as shantaholdings.com); LIGHT/DARK turns the page `#212121` and back, footer becomes `#5F613A`, choice survives reload; footer matches the reference; phone width (390px) header and menu work; browser console has no errors; `next build` passes (home is prerendered); lint and type check clean. Changing the hotline in Laravel shows in the site footer immediately.
+
+**Notes**
+- **Temporary:** `app/[...slug]/page.tsx` shows "This page is built in a later phase" for menu links whose pages do not exist yet (marked noindex). It is deleted as real pages are added in Phases 4 to 9.
+- The home page is a placeholder until Phase 5.
+- Not copied on purpose: the small "Made By" credit logo in the Shanta footer (third-party credit). The admin "Extra footer text" field can hold any credit line.
+- Production note: `next build` needs the Laravel API running (menu and theme are fetched at build time and then refreshed).
+- Analytics scripts (GTM/GA4/Pixel/Clarity) are added in Phase 10; the IDs are already in Site Settings.
+
+
 **Goal:** the frame of every page looks and behaves like Shanta.
 
 **Tasks**

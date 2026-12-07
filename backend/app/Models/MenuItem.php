@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Facades\Cache;
+use App\Support\Frontend;
 
 class MenuItem extends Model
 {
@@ -15,7 +15,7 @@ class MenuItem extends Model
 
     protected static function booted(): void
     {
-        $flush = fn () => Cache::forget('site.layout');
+        $flush = fn () => Frontend::layoutChanged();
         static::saved($flush);
         static::deleted($flush);
     }

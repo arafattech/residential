@@ -1,43 +1,13 @@
-import { Suspense } from "react";
+import { getLayout } from "@/lib/api";
 
-type Ping = { status: string; app: string; time: string };
-
-async function getPing(): Promise<{ data?: Ping; error?: string }> {
-  try {
-    const res = await fetch(`${process.env.API_URL}/ping`, { cache: "no-store" });
-    if (!res.ok) return { error: `HTTP ${res.status}` };
-    return { data: (await res.json()) as Ping };
-  } catch (e) {
-    return { error: (e as Error).message };
-  }
-}
-
-async function ApiStatus() {
-  const { data, error } = await getPing();
-  if (!data) {
-    return (
-      <p className="text-2xl font-medium text-red-700">
-        API not reachable: {error}
-      </p>
-    );
-  }
+/** Temporary home. The real home page (hero slider, stats, featured projects ...) is built in Phase 5. */
+export default async function Home() {
+  const { site } = await getLayout();
   return (
-    <p className="text-accent text-2xl font-medium">
-      API connected: {data.app} ({data.status})
-    </p>
-  );
-}
-
-export default function Home() {
-  return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-6 p-8">
-      <h1 className="text-4xl font-medium uppercase tracking-[0.3em]">
-        Residential
-      </h1>
-      <Suspense fallback={<p>Checking API…</p>}>
-        <ApiStatus />
-      </Suspense>
-      <p className="text-sm opacity-60">Phase 0: setup</p>
-    </main>
+    <section className="flex min-h-screen flex-col items-center justify-center gap-4 px-[var(--gutter)] text-center">
+      <h1 className="m-0 text-5xl font-medium uppercase tracking-[0.25em] md:text-7xl">{site.site_name}</h1>
+      <p className="m-0 text-xl tracking-[0.4em] text-accent">{site.tagline}</p>
+      <p className="m-0 mt-8 text-sm opacity-50">Phase 3: site frame (header, menu, footer). Page content arrives in the next phases.</p>
+    </section>
   );
 }

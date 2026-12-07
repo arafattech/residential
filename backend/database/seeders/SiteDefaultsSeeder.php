@@ -23,7 +23,7 @@ class SiteDefaultsSeeder extends Seeder
                 'color_footer_bg_dark' => '#5F613A',
                 'color_filter_bar' => '#75716D',
                 'color_amenities_bg' => '#D5DED4',
-                'color_menu_bg' => '#111111',
+                'color_menu_bg' => '#15171B',
                 'color_light_grey' => '#D7D2CE',
                 'font_family' => 'Avenir',
                 'logo_light' => 'branding/logo-light.svg',

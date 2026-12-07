@@ -13,20 +13,20 @@ use Illuminate\Support\Facades\Storage;
 
 class LayoutController extends Controller
 {
-    /** CSS variable => theme setting key. The frontend writes these onto :root / [data-theme=dark]. */
+    /** CSS variable => theme setting key. The frontend writes these onto :root (prefix is --site- to avoid clashing with Tailwind's --color-*). */
     private const CSS_VARS = [
-        '--color-bg' => 'color_bg_light',
-        '--color-bg-dark' => 'color_bg_dark',
-        '--color-text' => 'color_text',
-        '--color-text-dark' => 'color_text_dark',
-        '--color-accent' => 'color_accent',
-        '--color-accent-alt' => 'color_accent_alt',
-        '--color-footer' => 'color_footer_bg',
-        '--color-footer-dark' => 'color_footer_bg_dark',
-        '--color-filter-bar' => 'color_filter_bar',
-        '--color-amenities' => 'color_amenities_bg',
-        '--color-menu' => 'color_menu_bg',
-        '--color-grey' => 'color_light_grey',
+        '--site-bg' => 'color_bg_light',
+        '--site-bg-dark' => 'color_bg_dark',
+        '--site-text' => 'color_text',
+        '--site-text-dark' => 'color_text_dark',
+        '--site-accent' => 'color_accent',
+        '--site-accent-alt' => 'color_accent_alt',
+        '--site-footer' => 'color_footer_bg',
+        '--site-footer-dark' => 'color_footer_bg_dark',
+        '--site-filter-bar' => 'color_filter_bar',
+        '--site-amenities' => 'color_amenities_bg',
+        '--site-menu' => 'color_menu_bg',
+        '--site-grey' => 'color_light_grey',
     ];
 
     /** GET /api/v1/layout: everything the header, menu panel, footer and theme need. */

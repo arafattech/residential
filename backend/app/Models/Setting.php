@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Support\Frontend;
 use Illuminate\Support\Facades\Cache;
 
 class Setting extends Model
@@ -13,10 +14,7 @@ class Setting extends Model
 
     protected static function booted(): void
     {
-        $flush = function () {
-            Cache::forget('site.settings');
-            Cache::forget('site.layout');
-        };
+        $flush = fn () => Frontend::layoutChanged();
         static::saved($flush);
         static::deleted($flush);
     }
