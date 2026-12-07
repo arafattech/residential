@@ -90,7 +90,7 @@ export function DynamicForm({ form }: { form: FormDef }) {
       "aria-invalid": !!err(f.key),
       "aria-describedby": err(f.key) ? `e-${form.key}-${f.key}` : undefined,
     };
-    return f.type === "textarea" ? <textarea {...common} rows={5} maxLength={3000} /> : <input {...common} type={f.type} maxLength={f.type === "email" ? 160 : 190} autoComplete={f.type === "email" ? "email" : f.type === "tel" ? "tel" : f.key === "name" ? "name" : "off"} />;
+    return f.type === "textarea" ? <textarea {...common} rows={form.style === "underline" ? 2 : 5} maxLength={3000} /> : <input {...common} type={f.type} maxLength={f.type === "email" ? 160 : 190} autoComplete={f.type === "email" ? "email" : f.type === "tel" ? "tel" : f.key === "name" ? "name" : "off"} />;
   };
 
   const field = (f: FormField) => (

@@ -35,7 +35,6 @@ class FormDefaults
                 'fields' => [
                     self::field('name', 'Name', 'text', true, 'name'),
                     self::field('email', 'Email', 'email', true, 'email'),
-                    self::field('phone', 'Contact Number', 'tel', false, 'phone'),
                     self::field('message', 'Message', 'textarea', true, 'message'),
                 ],
             ],
