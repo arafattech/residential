@@ -3,12 +3,13 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import type { Img } from "@/lib/projects";
+import { HeroTitleSvg, isDefaultHeroTitle } from "./HeroTitle";
 
-const N_STRIPS = 36;
-const HOLD_MS = 5600;
-const FLIP_MS = 1500;
+const SLATS = 120; // glass slats across the picture
+const HOLD_MS = 4500;
+const FLIP_MS = 1000;
 
-const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 
 /** Optimised copy of a slide for the canvas (the originals are 3 to 4 MB). */
@@ -16,7 +17,7 @@ const sized = (url: string) => `/_next/image?url=${encodeURIComponent(url)}&w=19
 
 /**
  * Home hero: a huge thin headline and a framed picture that widens to full width as the page scrolls.
- * Slides change on a timer with a vertical-slice wipe drawn on a canvas.
+ * Slides change on a timer with a WebGL "glass slat" transition.
  * The first slide is plain HTML (fast first paint, crawlers); the canvas fades in over it.
  */
 export function HomeHero({ title, slides }: { title: string; slides: Img[] }) {
@@ -46,23 +47,71 @@ export function HomeHero({ title, slides }: { title: string; slides: Img[] }) {
     };
   }, []);
 
-  // slide engine
+  // slide engine: WebGL, vertical glass slats that refract from one picture into the next
   useEffect(() => {
     const cv = canvas.current;
     const host = frame.current;
     if (!cv || !host || slides.length === 0) return;
-    const ctx = cv.getContext("2d");
-    if (!ctx) return;
+    const gl = cv.getContext("webgl", { alpha: false, antialias: false, premultipliedAlpha: false });
+    if (!gl) return; // no WebGL: the first picture stays as plain HTML
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+    const vs = "attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}";
+    const fs = `precision mediump float;varying vec2 v;uniform sampler2D A,B;uniform float t;uniform vec2 sa,sb;
+float h(float n){return fract(sin(n*127.1)*43758.5453);}
+vec2 cover(vec2 uv,vec2 s){return (uv-.5)*s+.5;}
+void main(){
+  float N=${SLATS}.;
+  float x=v.x*N;float id=floor(x);float f=fract(x);float r=h(id);
+  float l=clamp(t*1.55-r*.55,0.,1.);
+  float m=l*l*(3.-2.*l);
+  float bell=sin(l*3.14159265);
+  float dx=((f-.5)*5.+(r-.5)*8.)*bell/N;
+  vec2 uv=vec2(clamp(v.x+dx,0.,1.),clamp(v.y+(r-.5)*bell*.03,0.,1.));
+  gl_FragColor=mix(texture2D(A,cover(uv,sa)),texture2D(B,cover(uv,sb)),m);
+}`;
+    const sh = (type: number, src: string) => {
+      const o = gl.createShader(type)!;
+      gl.shaderSource(o, src);
+      gl.compileShader(o);
+      return o;
+    };
+    const prog = gl.createProgram()!;
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+    gl.useProgram(prog);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, "p");
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    gl.uniform1i(gl.getUniformLocation(prog, "A"), 0);
+    gl.uniform1i(gl.getUniformLocation(prog, "B"), 1);
+    const uT = gl.getUniformLocation(prog, "t");
+    const uSa = gl.getUniformLocation(prog, "sa");
+    const uSb = gl.getUniformLocation(prog, "sb");
+
     const images: (HTMLImageElement | null)[] = slides.map(() => null);
-    const loading: (Promise<HTMLImageElement> | null)[] = slides.map(() => null);
+    const textures: (WebGLTexture | null)[] = slides.map(() => null);
+    const loading: (Promise<void> | null)[] = slides.map(() => null);
     const load = (i: number) => {
-      loading[i] ??= new Promise<HTMLImageElement>((resolve, reject) => {
+      loading[i] ??= new Promise<void>((resolve, reject) => {
         const img = new window.Image();
         img.onload = () => {
+          const tex = gl.createTexture();
+          gl.bindTexture(gl.TEXTURE_2D, tex);
+          gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
           images[i] = img;
-          resolve(img);
+          textures[i] = tex;
+          resolve();
         };
         img.onerror = reject;
         img.src = sized(slides[i].url);
@@ -70,8 +119,6 @@ export function HomeHero({ title, slides }: { title: string; slides: Img[] }) {
       return loading[i]!;
     };
 
-    let W = 0;
-    let H = 0;
     let shown = 0;
     let busy = false;
     let visible = true;
@@ -79,43 +126,38 @@ export function HomeHero({ title, slides }: { title: string; slides: Img[] }) {
 
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      W = Math.round(host.clientWidth * dpr);
-      H = Math.round(host.clientHeight * dpr);
-      cv.width = W;
-      cv.height = H;
+      cv.width = Math.round(host.clientWidth * dpr);
+      cv.height = Math.round(host.clientHeight * dpr);
+      gl.viewport(0, 0, cv.width, cv.height);
     };
 
-    const strip = (img: HTMLImageElement, x0: number, x1: number, dy: number) => {
-      const s = Math.max(W / img.naturalWidth, H / img.naturalHeight);
-      const ox = (W - img.naturalWidth * s) / 2;
-      const oy = (H - img.naturalHeight * s) / 2;
-      ctx.drawImage(img, (x0 - ox) / s, (0 - oy) / s, (x1 - x0) / s, H / s, x0, dy, x1 - x0, H);
+    /** "cover" fit: how much of the picture is visible in the canvas */
+    const scale = (img: HTMLImageElement): [number, number] => {
+      const ca = cv.width / cv.height;
+      const ia = img.naturalWidth / img.naturalHeight;
+      return ca > ia ? [1, ia / ca] : [ca / ia, 1];
     };
 
-    const still = (i: number) => {
-      const img = images[i];
-      if (!img) return;
-      ctx.clearRect(0, 0, W, H);
-      strip(img, 0, W, 0);
+    const draw = (from: number, to: number, t: number) => {
+      const a = images[from];
+      const b = images[to];
+      if (!a || !b) return;
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, textures[from]);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, textures[to]);
+      gl.uniform2fv(uSa, scale(a));
+      gl.uniform2fv(uSb, scale(b));
+      gl.uniform1f(uT, t);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     };
 
     const flip = (from: number, to: number) =>
       new Promise<void>((resolve) => {
-        const a = images[from];
-        const b = images[to];
-        if (!a || !b) return resolve();
         const start = performance.now();
         const tick = (now: number) => {
           const t = clamp((now - start) / FLIP_MS);
-          ctx.clearRect(0, 0, W, H);
-          for (let i = 0; i < N_STRIPS; i++) {
-            const x0 = Math.floor((i * W) / N_STRIPS);
-            const x1 = Math.ceil(((i + 1) * W) / N_STRIPS) + 1;
-            const wave = Math.sin(i * 0.9) * 0.07;
-            const e = ease(clamp((t - (i / N_STRIPS) * 0.4 - wave * 0.5) / 0.6));
-            strip(a, x0, x1, -e * H * (1 + wave));
-            strip(b, x0, x1, (1 - e) * H * (1 - wave));
-          }
+          draw(from, to, ease(t));
           if (t < 1) requestAnimationFrame(tick);
           else resolve();
         };
@@ -130,7 +172,7 @@ export function HomeHero({ title, slides }: { title: string; slides: Img[] }) {
         await load(next);
         await flip(shown, next);
         shown = next;
-        still(shown);
+        draw(shown, shown, 0);
         setCurrent(shown);
         load((shown + 1) % slides.length).catch(() => {});
       } catch {
@@ -143,7 +185,7 @@ export function HomeHero({ title, slides }: { title: string; slides: Img[] }) {
     load(0)
       .then(() => {
         if (disposed) return;
-        still(0);
+        draw(0, 0, 0);
         setReady(true);
         if (slides.length > 1) load(1).catch(() => {});
       })
@@ -151,7 +193,7 @@ export function HomeHero({ title, slides }: { title: string; slides: Img[] }) {
 
     const onResize = () => {
       resize();
-      still(shown);
+      draw(shown, shown, 0);
     };
     window.addEventListener("resize", onResize);
     const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting), { threshold: 0.05 });
@@ -163,16 +205,29 @@ export function HomeHero({ title, slides }: { title: string; slides: Img[] }) {
       window.removeEventListener("resize", onResize);
       io.disconnect();
       if (timer) clearInterval(timer);
+      textures.forEach((t) => t && gl.deleteTexture(t));
+      gl.deleteProgram(prog);
     };
   }, [slides]);
 
   const first = slides[0];
   return (
     <section className="hh" aria-label="Featured imagery">
-      <h1 className="hh-title">{title}</h1>
+      <h1 className="hh-title">
+        {isDefaultHeroTitle(title) ? (
+          <>
+            <HeroTitleSvg />
+            <span className="sr-only-text">{title}</span>
+          </>
+        ) : (
+          title
+        )}
+      </h1>
       <div className="hh-frame" ref={frame}>
-        {first && <Image src={first.url} alt={first.alt || title} fill priority sizes="100vw" className="hh-first" />}
-        <canvas ref={canvas} className="hh-canvas" data-ready={ready} aria-hidden />
+        <div className="hh-reveal">
+          {first && <Image src={first.url} alt={first.alt || title} fill priority sizes="100vw" className="hh-first" />}
+          <canvas ref={canvas} className="hh-canvas" data-ready={ready} aria-hidden />
+        </div>
         <ul className="sr-only-text">
           {slides.map((s, i) => (
             <li key={i}>{s.alt}</li>
