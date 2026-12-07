@@ -345,19 +345,247 @@ The reference site is a client-rendered Nuxt SPA; crawlers see an empty body unt
 
 ---
 
-## 9. Phases and milestones
+## 9. Phases (build one at a time, owner checks each)
 
-| Phase | Scope | Deliverable |
-|---|---|---|
-| 0. Setup | Repos, Laravel + Next.js scaffolds, env, DB, lint/CI | Both apps boot, connected |
-| 1. Backend core | Migrations, models, seeders (locations, 20 projects, menu, pages from section 2), Media Library | Seeded database |
-| 2. Admin CMS | Filament: menus, sliders, pages/blocks, projects, team, news, jobs, settings, forms | Admin edits all content |
-| 3. Public API | Endpoints above, caching, revalidation webhook | Documented API |
-| 4. Frontend | Layout, menu panel, block renderer, Home (hero, sliders, counters, panels), Projects + detail, About pages, Life, Careers, News, Contact forms | Site matches reference on staging |
-| 5. CRM | Leads, activities, tasks, dashboard, roles, notifications | Sales team usable |
-| 6. Polish + SEO audit | Section 8.1 checks: metadata, JSON-LD, sitemap, redirects, Lighthouse CI, LCP/CLS/INP, a11y, analytics, error pages, dark mode | Launch candidate |
-| 7. Deploy | Nginx, PHP-FPM, Node/PM2 or Vercel for frontend, SSL, backups | Production |
-| 8. Phase 2 | Units, bookings, payments, reports, Bangla | Later |
+### How we work
+
+1. I build **one phase only**, then stop and send a short report: what was built, how to open it, what to click.
+2. Owner checks it using the **"Owner check"** list in that phase and replies **OK** or lists the problems.
+3. I fix problems first. Next phase starts only after OK. No phase is skipped or merged.
+4. Each phase ends with something visible that runs (a URL or an admin page), not only code.
+5. If something in a phase is blocked or unclear, I stop and ask instead of guessing.
+
+**Local addresses used for checking (set up in Phase 0):**
+- Public site (Next.js): `http://localhost:3000`
+- Admin / CRM (Laravel + Filament): `http://localhost:8000/admin`
+- API: `http://localhost:8000/api/v1/...`
+- Folders: `/var/www/html/residential/backend`, `/var/www/html/residential/frontend`
+- Machine already has: PHP 8.2, Composer 2.7, Node 24, npm 11, MySQL 8, Redis 7, Git.
+
+| # | Phase | Visible result for owner | Rough size |
+|---|---|---|---|
+| 0 | Setup | Blank Laravel + Next.js running, admin login works | small |
+| 1 | Data core + import | Database filled with Shanta content and images | large |
+| 2 | Admin: settings, theme, menu, sliders | Owner edits menu, colours, logo, sliders in admin | medium |
+| 3 | Frontend shell | Header, slide-in menu, footer, light/dark toggle, fonts | medium |
+| 4 | Projects (admin + API + pages) | Projects list, filters, detail page, all editable | large |
+| 5 | Home page | Full home with pinned hero, counters, map, explore, businesses | large |
+| 6 | About pages | 7 About pages, team overlay, Firsts slider | medium |
+| 7 | News, Life, Careers, Privacy | 4 pages, all editable | small |
+| 8 | Contact forms + lead capture | 3 forms and the project inquiry form save leads | medium |
+| 9 | CRM | Lead pipeline, dashboard, roles, notifications | large |
+| 10 | SEO + performance + polish | Lighthouse scores, sitemap, JSON-LD, redirects | medium |
+| 11 | Deploy | Live on a server with SSL and backups | medium |
+| 12 | Later (not now) | Units, bookings, payments, Bangla switch | later |
+
+---
+
+### Phase 0: Setup
+
+**Goal:** both apps exist, run, and talk to each other.
+
+**Tasks**
+- Create `backend/` (Laravel, latest stable) and `frontend/` (Next.js App Router, TypeScript, Tailwind).
+- Install Filament, Sanctum, Spatie Permission, Spatie Media Library, Spatie Activitylog.
+- Create MySQL database and `.env` files; Redis for cache and queue.
+- Self-host Avenir font files in `frontend/`.
+- Next.js calls a test endpoint `/api/v1/ping` on Laravel and shows the result.
+- Create the first admin user.
+- Add Git repo, `.gitignore`, README with run commands.
+
+**Owner check**
+- Open `http://localhost:8000/admin`, log in with the admin account I give you. Dashboard opens.
+- Open `http://localhost:3000`. A page shows "API connected".
+- Run the two commands from the README (`php artisan serve`, `npm run dev`) and both start without errors.
+
+**Done when:** both URLs work and the README commands are correct.
+
+---
+
+### Phase 1: Data core and import
+
+**Goal:** all Shanta content and images live in our database, so every later phase has real data to show.
+
+**Tasks**
+- Migrations and models for everything in section 5 (projects, locations, amenities, team, news, jobs, slides, stats, businesses, settings, menus, pages, forms, leads).
+- Media Library setup with conversions (webp/avif, sizes from section 1.2).
+- `php artisan shanta:import`: crawl the pages in section 1, download images, logo, fonts and amenity SVGs, and fill the tables.
+- Seeders for fixed lists: 15 locations, statuses, types, 9 job departments, 7 business categories.
+- Import report: counts of what was imported and a list of anything missing.
+
+**Owner check**
+- Open admin database pages (basic Filament list for each table is enough here) and confirm counts: **48 projects** (20 ongoing, 8 upcoming, 20 completed), **15 locations**, **8 team people**, **9 Firsts slides**, **7 business categories**, **6 stats**, **news posts**, **9 job departments**.
+- Open 3 random projects (for example Feroza, Dhaka Tower, Skymark): name, address, facts, amenities, hero and gallery images are present.
+- Open the team list: all 8 names, titles, bios, photos.
+- Check the import report: no unexpected "missing" items.
+
+**Done when:** counts match and nothing is empty by mistake. **Risk:** some Shanta pages load content with JS only; the import uses a browser-based crawl for those.
+
+---
+
+### Phase 2: Admin foundation (settings, theme, menu, sliders)
+
+**Goal:** the owner can control the global parts of the site from the admin.
+
+**Tasks**
+- Settings screen: contacts (hotline, sales, email, land email, address), social links, WhatsApp number, footer text, analytics IDs, Search Console tag, map key.
+- Theme settings: all colours and font from section 1.1, light and dark logo.
+- Menu builder: nested items, order, show/hide.
+- Generic Slider and Slide manager.
+- `GET /api/v1/layout` returns menu, settings, theme.
+- Roles: Super Admin, Admin, Content Editor.
+
+**Owner check**
+- Change the hotline number in admin, then call `http://localhost:8000/api/v1/layout`: the new number appears.
+- Reorder two menu items and hide one: the API response changes.
+- Change the accent colour: the API returns the new value.
+- Create a slider with 3 slides, drag to reorder.
+- Log in as a Content Editor: cannot see Settings or Users.
+
+**Done when:** every item above works with no code change.
+
+---
+
+### Phase 3: Frontend shell
+
+**Goal:** the frame of every page looks and behaves like Shanta.
+
+**Tasks**
+- Header: logo, LIGHT/DARK toggle, MENU button.
+- Slide-in dark menu panel with sub-menus, BACK, Search Projects box, social icons (data from `/layout`).
+- Footer (contacts, address, socials, copyright), WhatsApp float button, scroll-to-top.
+- Light/dark theme, Avenir fonts, smooth scroll, page transition, loader.
+- Block renderer skeleton, 404 page.
+
+**Owner check** (compare side by side with shantaholdings.com)
+- Click MENU: panel opens from the right; open About Shanta, Projects, Contact Us sub-menus; BACK works; CLOSE works.
+- Toggle LIGHT/DARK: background becomes `#212121` and back.
+- Footer shows the same contacts and address as the reference.
+- Change a menu item in admin: it changes on the site after reload.
+- Resize the window to phone width: header and menu still work.
+
+**Done when:** shell matches the reference visually and is data-driven.
+
+---
+
+### Phase 4: Projects (first full vertical slice)
+
+**Goal:** projects work end to end: admin, API, public pages.
+
+**Tasks**
+- Filament Project resource: all fields, gallery, amenities picker (library with SVG), hero, location, SEO tab.
+- API: list with filters (location, status, type, search), detail, related, filters list.
+- `/projects`: hero, taupe filter bar, grid, live search, URL-synced filters, clear (x), landing URLs `/projects/ongoing` etc.
+- `/projects/[slug]`: full-screen hero, At a Glance, facts grid, big numbers row (hides empty values), amenities slider on sage background, gallery, area-outline location map, "Interested?" form, related projects.
+- Project inquiry form saves a lead (lead screen can be basic until Phase 9).
+
+**Owner check**
+- `/projects`: 20 ongoing cards by default as on the reference; switch to Upcoming (8) and Completed (20).
+- Filter by Gulshan, then Residential, then search "mir"; Clear resets.
+- Open Feroza: compare every section with the reference page.
+- In admin, edit Feroza's name, one fact, and add an amenity: site updates.
+- Submit the Interested form with test data: a lead appears in admin.
+- Add a new project in admin with images and publish: it appears on `/projects`.
+
+**Done when:** a new project can be created fully from admin and looks right.
+
+---
+
+### Phase 5: Home page
+
+**Goal:** the most complex page, matching the reference.
+
+**Tasks**
+- Hero: pinned image slider with scroll-driven image expand and ripple/slice transition (WebGL; crossfade fallback), "setting standards" headline, first slide as plain HTML for fast load.
+- Intro paragraph, value marquee, Featured Projects slider.
+- Stats band: count-up numbers, mixed-weight heading.
+- Projects map: Google map with pins, filter bar overlay.
+- Explore panels (images/videos), Businesses carousel with "+" popup, Let's Connect.
+- All blocks editable in admin (add, remove, reorder).
+
+**Owner check**
+- Scroll slowly from top to bottom beside the reference: hero expands, images change, counters count up, map pins show, Explore and Businesses scroll sideways.
+- Click a Featured Project card and a map pin: go to the right project.
+- Admin: change hero slide order, one counter number, hide the Businesses block: home changes.
+- Check on phone width and in dark mode.
+
+**Done when:** all 9 sections match. **Risk:** the hero effect is the hardest part; if it hurts speed I will show you the crossfade fallback and ask.
+
+---
+
+### Phase 6: About pages
+
+**Tasks:** Our Story (logo rationale, vision, mission, 6 values, READ MORE), Our Team (rows, SHOW BIO full-screen overlay), Why Shanta (6 pillar cards, Firsts of Shanta slider 1/9), Our Businesses (mosaic), Our Clients (logo wall), EHS, CSR.
+
+**Owner check**
+- Visit all 7 URLs from the menu and compare with the reference.
+- Our Team: open all 8 overlays; long bios scroll; close works.
+- Firsts slider moves through 9 slides with the counter.
+- Edit one team bio and one Firsts slide in admin: site updates.
+
+---
+
+### Phase 7: News, Life at Shanta, Careers, Privacy
+
+**Tasks:** News list (All/News/Event tabs, big date cards), news detail, Life at Shanta (testimonial slider, current openings link), Careers (department filter, job list, job detail, apply form with CV upload), Privacy Policy.
+
+**Owner check**
+- News: switch tabs; open the Helix post; compare with the reference.
+- Admin: add a news post with image and publish; it shows.
+- Careers: add a job in "Engineering", filter by it; open it; submit an application with a PDF: it appears in admin.
+- Life at Shanta slider works; Privacy text matches.
+
+---
+
+### Phase 8: Contact pages and lead capture
+
+**Tasks:** Contact Us (cards, Get in Touch form, hotline/email, Find Us map), Landowners form (land address, land size), Clients form, shared form component driven by the admin form builder, spam protection (captcha + throttle), email notification, success message.
+
+**Owner check**
+- Submit each of the 3 forms with test data: you see success text, a lead in admin (type is correct), and an email in the mail log.
+- Submit with empty required fields: clear errors.
+- Submit 6 times quickly: throttle blocks.
+- Admin: add a field to the Clients form; it appears on the site.
+
+---
+
+### Phase 9: CRM
+
+**Tasks:** Lead list (filters, search, bulk assign, CSV export), lead detail timeline (notes, calls, tasks, status changes), pipeline statuses, round-robin assignment, notifications to assignee, convert to customer, dashboard (by source, project, status, due follow-ups), roles (Sales Manager sees all, Sales Agent sees own), audit log.
+
+**Owner check**
+- Walk a lead from New to Won, adding a note, call, and a follow-up task.
+- Log in as Sales Agent: only own leads visible.
+- Dashboard numbers match the lead list.
+- Export CSV and open it.
+- Assigned agent gets the notification.
+
+---
+
+### Phase 10: SEO, performance, polish
+
+**Tasks:** everything in section 8.1: per-page meta and OG, JSON-LD, sitemap, robots, redirect manager, canonical URLs, image alt text, Lighthouse CI, Core Web Vitals tuning, accessibility pass, analytics events, 404/500 pages.
+
+**Owner check**
+- View page source of Home, a project, and a news post: real content in the HTML, one `<h1>`, title and description correct.
+- `/sitemap.xml` and `/robots.txt` open.
+- Lighthouse (Chrome DevTools) on Home and a project: SEO 95+, Performance 90+ on desktop.
+- Add a redirect in admin and test it.
+- Paste a project link into a social preview tool: image and title show.
+
+---
+
+### Phase 11: Deploy
+
+**Tasks:** server setup (Nginx, PHP-FPM, Node/PM2 or Vercel), domain, SSL, production `.env`, queue worker, scheduler, backups, error monitoring, final smoke test.
+
+**Owner check:** open the live domain, click through every menu item, submit one test lead, log in to admin, confirm a backup file exists.
+
+---
+
+### Phase 12: Later (out of scope now)
+
+Units and bookings, payments, reports, Bangla language switch.
 
 ---
 
@@ -379,10 +607,6 @@ Still small, assume defaults unless the owner says otherwise:
 
 ---
 
-## 11. Next steps
+## 11. Next step
 
-1. Scaffold `backend/` (`composer create-project laravel/laravel`, Filament, Sanctum, Spatie packages) and `frontend/` (`create-next-app`, Tailwind, self-hosted Avenir fonts).
-2. Build the generic Slider, Menu, Page-blocks, Settings (theme tokens from section 1.1) and Projects models first, since everything depends on them.
-3. Write the **import command** (`php artisan shanta:import`): crawl every URL in section 1, download images and logo from `cms.shantaholdings.com` into Media Library, and seed projects, news, team, slides, stats, amenities, menu and pages. This makes the first build identical to the reference.
-4. Build the Next.js layout (menu panel, theme toggle, footer, WhatsApp button) and the block renderer, then Home (pinned hero, counters, map, explore, businesses), Projects, Project detail, About pages, News, Contact forms.
-5. CRM: leads from all forms, then dashboard and roles.
+Start **Phase 0**. After each phase I stop, report, and wait for the owner's OK before the next one (see section 9).
