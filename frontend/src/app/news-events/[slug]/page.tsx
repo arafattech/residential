@@ -12,7 +12,8 @@ import { breadcrumbLd, pageMeta, SITE_URL } from "@/lib/seo";
 
 export async function generateStaticParams() {
   const slugs = (await getNewsSlugs()) ?? [];
-  return slugs.slice(0, 30).map((s) => ({ slug: s.slug }));
+  // a dynamic route needs at least one entry to prerender (empty on a fresh database); the page itself checks the post exists
+  return slugs.length ? slugs.slice(0, 30).map((s) => ({ slug: s.slug })) : [{ slug: "none" }];
 }
 
 export async function generateMetadata({ params }: PageProps<"/news-events/[slug]">): Promise<Metadata> {

@@ -19,7 +19,9 @@ async function load(slug: string) {
 
 export async function generateStaticParams() {
   const filters = await getProjectFilters();
-  return (filters?.locations ?? []).map((l) => ({ slug: l.slug }));
+  const locations = filters?.locations ?? [];
+  // a dynamic route needs at least one entry to prerender (empty on a fresh database); the page itself checks the location exists
+  return locations.length ? locations.map((l) => ({ slug: l.slug })) : [{ slug: "none" }];
 }
 
 export async function generateMetadata({ params }: PageProps<"/projects/location/[slug]">): Promise<Metadata> {

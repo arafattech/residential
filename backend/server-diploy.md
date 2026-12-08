@@ -1,95 +1,186 @@
-# Backend deploy guide (Laravel 12 + Filament 5 admin / CRM)
+# Server deploy guide (backend + frontend + Nginx), step by step
 
-This folder is the **API + admin panel + CRM**. The public website is the separate Next.js app in `../frontend`.
+Whole project on one Ubuntu server:
 
-- Admin / dashboard: `https://<api-domain>/admin` (Filament)
-- API: `https://<api-domain>/api/v1/...` (the Next.js server calls it, the browser does not)
-- Health check: `https://<api-domain>/up`
-- Uploaded images: `https://<api-domain>/storage/...` (public disk)
+| Part | What | Runs as | Port |
+|---|---|---|---|
+| Backend | Laravel 12 + Filament 5 (admin dashboard, CRM, API) in `backend/` | PHP-FPM behind Nginx | socket |
+| Frontend | Next.js 16 public website in `frontend/` | Node, kept alive by PM2 | 3000 |
+| Nginx | two sites: `admin.example.com` -> backend, `example.com` -> frontend | | 80 / 443 |
+| MySQL | database `residential` | | 3306 |
+| Redis | queue + cache | | 6379 |
+| Supervisor | keeps the queue worker running | | |
 
-Recommended domains: `admin.example.com` (or `api.example.com`) for this backend, `example.com` for the Next.js site.
+- Admin / dashboard: `https://admin.example.com/admin`
+- API: `https://admin.example.com/api/v1/...` (only the Next.js server calls it, the browser does not)
+- Health check: `https://admin.example.com/up`
+- Uploaded images: `https://admin.example.com/storage/...`
+
+Replace `admin.example.com` / `example.com` with your real domains everywhere. Every command is copy-paste. Run them in order.
+
+> Test server without real domains / HTTPS? Follow all steps, but skip Step 12 (certbot), use `http://` URLs, set `SESSION_SECURE_COOKIE=false`, and read "Test server notes" at the end.
 
 ---
 
-## 1. Server requirements
+## Step 0. What you need before starting
 
-| Need | Notes |
-|---|---|
-| Ubuntu 22.04 / 24.04 VPS (2 GB RAM minimum) | |
-| PHP **8.2+** with php-fpm | extensions: `bcmath ctype curl dom exif fileinfo gd intl mbstring openssl pdo_mysql redis tokenizer xml zip` |
-| MySQL 8 (or MariaDB 10.6+) | database + a dedicated user, not root |
-| Redis | queue and cache use Redis (`QUEUE_CONNECTION=redis`, `CACHE_STORE=redis`) |
-| Nginx (or Apache) | document root must be `backend/public` |
-| Supervisor | keeps the queue worker alive |
-| Composer 2 | |
-| Certbot / HTTPS | Filament login uses cookies, HTTPS is required in production |
-| Node.js | NOT needed here (Filament ships its own built assets). Only the frontend needs Node. |
+- Ubuntu **22.04 or 24.04** server, 2 GB RAM minimum, root or sudo access.
+- Two domains (or sub-domains) pointing to the server IP (A record).
+- The repo URL (`git clone`) or the project zip.
+- SMTP details for real email (optional at first).
 
-Important PHP extensions for Filament: **intl** (number/date formatting), **gd + exif + fileinfo** (image upload / media library), **zip**, **mbstring**.
+**PHP must be 8.2 or newer.** Ubuntu 22.04 ships PHP 8.1, and `composer install` fails with "your php version (8.1.2) does not satisfy that requirement". Step 2 installs PHP 8.3.
+
+---
+
+## Step 1. Update server and make a deploy folder
 
 ```bash
-sudo apt install php8.2-fpm php8.2-cli php8.2-mysql php8.2-redis php8.2-gd php8.2-intl \
-  php8.2-mbstring php8.2-xml php8.2-zip php8.2-curl php8.2-bcmath \
-  nginx mysql-server redis-server supervisor composer certbot python3-certbot-nginx
+sudo apt update && sudo apt upgrade -y
+sudo apt install -y git unzip curl ufw software-properties-common
+
+# firewall: SSH + web only
+sudo ufw allow OpenSSH
+sudo ufw allow 'Nginx Full'
+sudo ufw enable
 ```
 
-PHP limits (`/etc/php/8.2/fpm/php.ini`): admin uploads images and videos, raise them.
+---
+
+## Step 2. Install PHP 8.3 + extensions
+
+```bash
+sudo add-apt-repository ppa:ondrej/php -y
+sudo apt update
+sudo apt install -y php8.3-cli php8.3-fpm php8.3-common php8.3-mysql php8.3-redis \
+  php8.3-xml php8.3-mbstring php8.3-curl php8.3-zip php8.3-gd php8.3-intl php8.3-bcmath
+```
+
+Why these: **xml** gives `ext-dom` (composer needs it), **intl** is used by Filament number/date formatting, **gd** + **zip** for image upload / media library, **redis** for the queue and cache, **mysql** for the database.
+
+Make 8.3 the default CLI and check:
+
+```bash
+sudo update-alternatives --set php /usr/bin/php8.3
+php -v                                                    # must say 8.3.x
+php -m | grep -Ei 'dom|intl|mbstring|xml|zip|gd|bcmath|pdo_mysql|redis'
+```
+
+Raise the upload limits (admin uploads images and videos):
+
+```bash
+sudo nano /etc/php/8.3/fpm/php.ini
+```
+
+Find and change these lines (Ctrl+W searches in nano, Ctrl+O saves, Ctrl+X exits):
 
 ```ini
 upload_max_filesize = 64M
 post_max_size       = 64M
 memory_limit        = 512M
 max_execution_time  = 120
-opcache.enable      = 1
 ```
-
-Nginx also needs `client_max_body_size 64M;` (see section 8).
-
----
-
-## 2. Get the code on the server
 
 ```bash
-sudo mkdir -p /var/www/residential && sudo chown $USER:www-data /var/www/residential
-cd /var/www/residential
-git clone <repo-url> .            # or upload the zip
-cd backend
-composer install --no-dev --optimize-autoloader
+sudo systemctl enable --now php8.3-fpm
+sudo systemctl restart php8.3-fpm
+ls /run/php/            # php8.3-fpm.sock must be there
 ```
 
 ---
 
-## 3. Database
+## Step 3. Install Composer, MySQL, Redis, Nginx, Supervisor
+
+```bash
+sudo apt install -y nginx mysql-server redis-server supervisor
+sudo systemctl enable --now nginx mysql redis-server supervisor
+
+# Composer 2
+curl -sS https://getcomposer.org/installer | php
+sudo mv composer.phar /usr/local/bin/composer
+composer -V
+redis-cli ping          # PONG
+```
+
+---
+
+## Step 4. Install Node.js 22 + PM2 (for the website)
+
+Next.js 16 needs Node 20.9 or newer.
+
+```bash
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+sudo apt install -y nodejs
+sudo npm install -g pm2
+node -v && npm -v && pm2 -v
+```
+
+Node is needed only for the frontend. The backend (Filament) ships its own built CSS/JS, no `npm` there.
+
+---
+
+## Step 5. Create the database
+
+```bash
+sudo mysql
+```
+
+Inside the MySQL prompt (change the password, keep it for the `.env`):
 
 ```sql
 CREATE DATABASE residential CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER 'residential'@'localhost' IDENTIFIED BY '<strong-password>';
+CREATE USER 'residential'@'localhost' IDENTIFIED BY 'CHANGE_THIS_STRONG_PASSWORD';
 GRANT ALL PRIVILEGES ON residential.* TO 'residential'@'localhost';
 FLUSH PRIVILEGES;
+EXIT;
 ```
 
-To move the current local data (content, images already imported) instead of re-importing:
+Check: `mysql -u residential -p residential -e "select 1"` prints `1`.
 
-```bash
-# local
-mysqldump residential > residential.sql
-rsync -av backend/storage/app/public/ user@server:/var/www/residential/backend/storage/app/public/
-# server
-mysql residential < residential.sql
-```
-
-Starting fresh instead: run the migrations + seeders (section 5) and the import commands (section 9).
+If MySQL is on another machine, use that host in `DB_HOST` and create the user for the web server's IP (`'residential'@'<web-server-ip>'`).
 
 ---
 
-## 4. `.env` (production)
+## Step 6. Get the code
 
-`cp .env.example .env`, then `php artisan key:generate`. Values that MUST change:
+```bash
+sudo mkdir -p /var/www/residential
+sudo chown -R $USER:www-data /var/www/residential
+cd /var/www/residential
+git clone <repo-url> .            # or unzip the project here
+ls                                # backend  frontend  ...
+```
+
+Use branch `main` (or whichever branch holds the code): `git branch --show-current`.
+
+---
+
+## Step 7. Backend (Laravel + Filament)
+
+### 7.1 Install packages
+
+```bash
+cd /var/www/residential/backend
+composer install --no-dev --optimize-autoloader --no-scripts
+```
+
+`--no-scripts` skips the post-install hooks (they boot Laravel and need a working `.env`, Redis and DB). We run them in 7.4.
+
+Do **not** run composer as root ("Do not run Composer as root/super user!"). Use your normal user. If you must: `COMPOSER_ALLOW_SUPERUSER=1 composer install ...`.
+
+### 7.2 `.env`
+
+```bash
+cp .env.example .env
+nano .env
+```
+
+Values to set. **No spaces at the start of a line.** `APP_URL` has **no** `/api/v1`.
 
 ```dotenv
 APP_NAME="Shanta Holdings"
 APP_ENV=production
-APP_DEBUG=false                 # never true in production (leaks secrets in error pages)
+APP_DEBUG=false                  # never true in production (leaks secrets on error pages)
 APP_URL=https://admin.example.com
 APP_LOCALE=en
 
@@ -101,14 +192,14 @@ DB_HOST=127.0.0.1
 DB_PORT=3306
 DB_DATABASE=residential
 DB_USERNAME=residential
-DB_PASSWORD=<strong-password>
+DB_PASSWORD=CHANGE_THIS_STRONG_PASSWORD
 
 SESSION_DRIVER=database
-SESSION_SECURE_COOKIE=true      # cookies only over HTTPS
-SESSION_DOMAIN=null
-FILESYSTEM_DISK=local           # uploads use the "public" disk, see storage:link
+SESSION_SECURE_COOKIE=true       # cookies only over HTTPS (false on an HTTP test server)
+FILESYSTEM_DISK=local            # uploads use the "public" disk, see storage:link
 QUEUE_CONNECTION=redis
 CACHE_STORE=redis
+REDIS_CLIENT=predis
 REDIS_HOST=127.0.0.1
 REDIS_PASSWORD=null
 REDIS_PORT=6379
@@ -122,56 +213,79 @@ MAIL_PASSWORD=...
 MAIL_FROM_ADDRESS=no-reply@example.com
 MAIL_FROM_NAME="${APP_NAME}"
 
-# First admin user (used only by the seeder, see section 5)
+# First admin user (used only by the seeder)
 ADMIN_NAME="Super Admin"
 ADMIN_EMAIL=owner@example.com
-ADMIN_PASSWORD=<long-random-password>     # default is "change-me", never deploy with it
+ADMIN_PASSWORD=LONG_RANDOM_PASSWORD      # default is "change-me", never deploy with it
 
-# Link to the Next.js site (must match frontend env)
+# Link to the Next.js site
 FRONTEND_URL=https://example.com
-REVALIDATE_SECRET=<long-random-string>     # same value as REVALIDATE_SECRET in frontend/.env.production
+REVALIDATE_SECRET=PASTE_RANDOM_VALUE     # SAME value as REVALIDATE_SECRET in the frontend .env.production
 
-# Optional: Cloudflare Turnstile spam check (when empty, the check is skipped)
+# Only when Cloudflare / a load balancer ends HTTPS in front of nginx. Empty if nginx ends HTTPS itself.
+TRUSTED_PROXIES=
+
+# Optional Cloudflare Turnstile spam check (empty = skipped)
 TURNSTILE_SECRET=
 ```
 
-Generate a secret: `openssl rand -hex 32`.
+Generate secrets (run it twice, one for `ADMIN_PASSWORD`, one for `REVALIDATE_SECRET`):
 
----
+```bash
+openssl rand -hex 32
+```
 
-## 5. First-time setup commands
+Save in nano: Ctrl+O, Enter, Ctrl+X.
+
+### 7.3 Check Redis and database work
+
+```bash
+redis-cli ping
+mysql -u residential -p residential -e "select 1"
+```
+
+### 7.4 First-time setup commands
 
 ```bash
 cd /var/www/residential/backend
-php artisan key:generate
+php artisan key:generate --force
+php artisan package:discover --ansi
+php artisan filament:upgrade
 php artisan migrate --force
-php artisan db:seed --force              # creates the 4 roles + admin user from ADMIN_* (DatabaseSeeder, SiteDefaultsSeeder)
-php artisan storage:link                 # public/storage -> storage/app/public (required, all images use /storage/...)
-php artisan forms:install                # Contact / Landowners / Clients forms (safe to re-run)
+php artisan db:seed --force          # 4 roles + admin user from ADMIN_* (DatabaseSeeder, SiteDefaultsSeeder)
+php artisan storage:link             # public/storage -> storage/app/public (required, all images use /storage/...)
+php artisan forms:install            # Contact / Landowners / Clients forms (safe to re-run)
+```
 
+### 7.5 Folder permissions
+
+```bash
 sudo chown -R www-data:www-data storage bootstrap/cache
 sudo chmod -R ug+rwX storage bootstrap/cache
 ```
 
-Roles created: **Super Admin, Admin, Sales Manager, Sales Agent**. The CRM dashboard shows different widgets per role (team widgets, site stats and applications are admin only).
-
-### Filament-specific optimisation (every deploy)
+### 7.6 Cache for speed (run after every `.env` change and every deploy)
 
 ```bash
-php artisan filament:optimize      # caches Filament components + Blade icons (faster admin)
-php artisan optimize               # caches config, routes, views, events
+php artisan filament:optimize        # caches Filament components + Blade icons (faster admin)
+php artisan optimize                 # caches config, routes, views, events
 ```
 
-`filament:optimize` = `filament:cache-components` + `icons:cache`. Undo with `php artisan filament:optimize-clear` and `php artisan optimize:clear`.
-If you ever change `.env` after `optimize`, run `php artisan optimize` again, cached config ignores `.env` changes.
+Undo: `php artisan filament:optimize-clear` and `php artisan optimize:clear`. Config is cached, so a changed `.env` is ignored until you run `php artisan optimize` again.
+
+Roles created: **Super Admin, Admin, Sales Manager, Sales Agent**. The CRM dashboard shows different widgets per role (team widgets, site stats and applications are admin only).
 
 ---
 
-## 6. Queue worker (Supervisor)
+## Step 8. Queue worker (Supervisor)
 
 Queue is Redis. Without a worker, queued jobs (mail, notifications) never run.
 
-`/etc/supervisor/conf.d/residential-worker.conf`
+```bash
+sudo nano /etc/supervisor/conf.d/residential-worker.conf
+```
+
+Paste:
 
 ```ini
 [program:residential-worker]
@@ -189,29 +303,97 @@ stopwaitsecs=3600
 ```
 
 ```bash
-sudo supervisorctl reread && sudo supervisorctl update && sudo supervisorctl start residential-worker:*
+sudo supervisorctl reread
+sudo supervisorctl update
+sudo supervisorctl status            # residential-worker:residential-worker_00  RUNNING
 ```
 
 After every deploy: `php artisan queue:restart` (worker reloads the new code).
 
 ---
 
-## 7. Scheduler (cron)
+## Step 9. Scheduler (cron)
 
 `routes/console.php` schedules `crm:remind` every 5 minutes (follow-up reminders for leads). One cron line runs all scheduled tasks:
 
 ```bash
 sudo crontab -u www-data -e
+```
+
+Add this line at the bottom, save:
+
+```cron
 * * * * * cd /var/www/residential/backend && php artisan schedule:run >> /dev/null 2>&1
 ```
 
-Check: `php artisan schedule:list`.
+Check: `php artisan schedule:list` shows `crm:remind`.
 
 ---
 
-## 8. Nginx
+## Step 10. Frontend (Next.js)
 
-`/etc/nginx/sites-available/residential-backend`
+```bash
+cd /var/www/residential/frontend
+cp .env.production.example .env.production
+nano .env.production
+```
+
+```dotenv
+# public HTTPS address of the backend, uploaded images come from <this host>/storage/...
+API_URL=https://admin.example.com/api/v1
+
+# public address of the website (canonical URLs, sitemap, Open Graph)
+NEXT_PUBLIC_SITE_URL=https://example.com
+
+# identical to REVALIDATE_SECRET in backend/.env
+REVALIDATE_SECRET=PASTE_THE_SAME_VALUE
+
+# optional Cloudflare Turnstile site key (backend needs TURNSTILE_SECRET too)
+NEXT_PUBLIC_TURNSTILE_SITE_KEY=
+```
+
+The values are read at **build time and at start**. If you change them later, rebuild.
+
+**The build calls the backend API** (page paths, projects, careers). So before `npm run build`:
+
+1. The backend must be finished and answering (Steps 7 to 11, nginx included). Test from the server itself:
+   ```bash
+   curl -i https://admin.example.com/api/v1/ping       # 200 + JSON
+   ```
+2. The server must resolve the API host name. A real domain with DNS is fine. A test name (`test.residential.lan`) only exists in your own `hosts` file, so add it on the server too:
+   ```bash
+   echo "127.0.0.1 test.residential.lan" | sudo tee -a /etc/hosts     # backend on this same server
+   getent hosts test.residential.lan
+   ```
+   Without it the build fails with `fetch failed ... getaddrinfo ENOTFOUND <host>` and `Failed to collect page data for /career/[slug]`.
+
+Build and start:
+
+```bash
+cd /var/www/residential/frontend
+rm -rf .next
+npm ci
+npm run build
+pm2 start ecosystem.config.js
+pm2 save
+pm2 startup                       # prints one "sudo env PATH=... pm2 startup ..." line: copy and run it
+```
+
+Check: `pm2 status` shows `residential-web  online`, and `curl -I http://127.0.0.1:3000` returns `200`.
+
+Notes:
+- Next.js calls the API **server-side only** (forms go through Next route handlers), so no CORS setup is needed.
+- `next/image` only loads images from the host in `API_URL` under `/storage/**`. The API domain must be public over HTTPS (a private/LAN IP is blocked, see "Test server notes").
+
+---
+
+## Step 11. Nginx (two sites)
+
+### 11.1 Backend site
+
+```bash
+sudo nano /etc/nginx/sites-available/residential-backend
+```
 
 ```nginx
 server {
@@ -230,9 +412,10 @@ server {
     }
 
     location ~ \.php$ {
-        fastcgi_pass unix:/run/php/php8.2-fpm.sock;
+        fastcgi_pass unix:/run/php/php8.3-fpm.sock;
         fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
         include fastcgi_params;
+        fastcgi_read_timeout 120;
     }
 
     # uploaded images are static, cache them hard
@@ -246,30 +429,79 @@ server {
 }
 ```
 
+### 11.2 Frontend site
+
 ```bash
-sudo ln -s /etc/nginx/sites-available/residential-backend /etc/nginx/sites-enabled/
-sudo nginx -t && sudo systemctl reload nginx
-sudo certbot --nginx -d admin.example.com
+sudo nano /etc/nginx/sites-available/residential-frontend
 ```
 
-If a proxy / Cloudflare / load balancer sits in front of nginx (HTTPS ends there), Laravel must trust it or Filament generates `http://` URLs and login/redirects break. `bootstrap/app.php` already supports this, just set in `.env`:
+```nginx
+server {
+    listen 80;
+    server_name example.com www.example.com;
 
-```dotenv
-TRUSTED_PROXIES=*          # or a comma list of proxy IPs: 10.0.0.5,10.0.0.6
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+    }
+}
 ```
 
-then `php artisan optimize`. Leave it empty when nginx itself ends HTTPS on the same server.
+### 11.3 Enable both and reload
 
-Never expose `.env`, `storage/` (except `public/storage`) or `vendor/` — document root is `public` only.
+```bash
+sudo ln -s /etc/nginx/sites-available/residential-backend  /etc/nginx/sites-enabled/
+sudo ln -s /etc/nginx/sites-available/residential-frontend /etc/nginx/sites-enabled/
+sudo rm -f /etc/nginx/sites-enabled/default       # remove the default welcome site
+sudo nginx -t                                     # must say "syntax is ok"
+sudo systemctl reload nginx
+```
+
+Never expose `.env`, `storage/` (except `public/storage`) or `vendor/`. The document root is `public` only.
 
 ---
 
-## 9. Content
+## Step 12. HTTPS (Let's Encrypt)
 
-Either import the local database + `storage/app/public` (section 3), or re-run the importers on the server:
+Filament login uses cookies, HTTPS is required in production. DNS A records must already point to the server.
 
 ```bash
-php artisan shanta:import                 # content + ~2,133 images (1.4 GB, resumable)
+sudo apt install -y certbot python3-certbot-nginx
+sudo certbot --nginx -d admin.example.com
+sudo certbot --nginx -d example.com -d www.example.com
+sudo certbot renew --dry-run                      # auto-renew works
+```
+
+Certbot edits the nginx files and adds the redirect to HTTPS.
+
+If a proxy / Cloudflare / load balancer in front of nginx ends HTTPS, set `TRUSTED_PROXIES=*` (or a comma list of IPs) in `backend/.env`, then `php artisan optimize`. Without it Filament generates `http://` URLs and login/redirects break.
+
+---
+
+## Step 13. Content
+
+Either move the current local data (content + images already imported):
+
+```bash
+# on the local machine
+mysqldump residential > residential.sql
+rsync -av backend/storage/app/public/ user@server:/var/www/residential/backend/storage/app/public/
+# on the server
+mysql -u residential -p residential < residential.sql
+sudo chown -R www-data:www-data /var/www/residential/backend/storage
+```
+
+Or re-run the importers on the server (needs the old site reachable, resumable):
+
+```bash
+cd /var/www/residential/backend
+php artisan shanta:import                 # content + ~2,133 images (1.4 GB)
 php artisan shanta:import-icons           # amenity SVG icons
 php artisan projects:canonicalize && php artisan projects:fix-coords
 php artisan home:canonicalize --download
@@ -277,11 +509,26 @@ php artisan pages:canonicalize
 php artisan news:canonicalize
 ```
 
-Then in `/admin` -> Site Settings: logo (light/dark), loader image, social links, SEO defaults, contact info.
+Then in `/admin` -> Site Settings: logo (light/dark), loader image, favicon, social links, SEO defaults, contact info.
 
 ---
 
-## 10. Admin panel (Filament) hardening
+## Step 14. Verify
+
+- [ ] `https://admin.example.com/up` returns 200
+- [ ] `https://admin.example.com/api/v1/ping` returns JSON, `/api/v1/layout` returns menu + settings
+- [ ] `/admin` login works over HTTPS, no mixed-content warnings, dashboard widgets load
+- [ ] Upload an image in admin; it opens at `https://admin.example.com/storage/...`
+- [ ] `https://example.com` opens, images show
+- [ ] Edit a page in admin; the website updates within a few seconds (revalidate works)
+- [ ] Submit the Contact form on the website; a lead appears in CRM and the notification mail arrives
+- [ ] `php artisan schedule:list` shows `crm:remind`; `sudo supervisorctl status` shows worker RUNNING; `pm2 status` shows `residential-web` online
+- [ ] `storage/logs/laravel-*.log` has no new errors
+- [ ] `APP_DEBUG=false`, admin default password changed
+
+---
+
+## Admin panel (Filament) hardening
 
 1. **Change the admin password** immediately after the first login (profile is in the sidebar). The seeder default is `change-me`.
 2. `User::canAccessPanel()` currently returns **true for every user**. That is fine while only staff have accounts. Never create public/customer users in the `users` table, or restrict it:
@@ -295,52 +542,37 @@ Then in `/admin` -> Site Settings: logo (light/dark), loader image, social links
 4. Login is rate limited by Filament. For extra safety put `/admin` behind an IP allow-list in nginx or Cloudflare Access, and/or add 2FA (Filament MFA: `->multiFactorAuthentication(AppAuthentication::make())` in `AdminPanelProvider`).
 5. Keep `APP_DEBUG=false`, otherwise error pages leak `.env` values.
 6. Activity log (spatie/activitylog) records who changed what; check it from the admin.
+7. Never paste `.env` contents (DB password, `ADMIN_PASSWORD`, `REVALIDATE_SECRET`) into chats or tickets. If you did, change them.
 
 ---
 
-## 11. Connect the frontend
-
-Frontend env (`frontend/.env.production`):
-
-```dotenv
-API_URL=https://admin.example.com/api/v1
-NEXT_PUBLIC_SITE_URL=https://example.com
-REVALIDATE_SECRET=<same as backend>
-NEXT_PUBLIC_TURNSTILE_SITE_KEY=
-```
-
-- Next.js calls the API **server-side only** (forms go through Next route handlers), so no CORS setup is needed.
-- When an admin saves content, Laravel POSTs `FRONTEND_URL/api/revalidate` with header `x-revalidate-secret`. If `FRONTEND_URL` or the secret is wrong, the website will not update after admin edits (stale pages). Test: edit a page in admin, reload the website.
-- `next/image` only loads images from the host in `API_URL` under `/storage/**`. API domain must be public over HTTPS.
-- Copy `frontend/.env.production.example` to `frontend/.env.production` and fill it in.
-- Build with a fresh cache and run with PM2 (`frontend/ecosystem.config.js`):
-  ```bash
-  cd frontend && rm -rf .next && npm ci && npm run build
-  pm2 start ecosystem.config.js && pm2 save && pm2 startup
-  ```
-- Nginx for the website: `proxy_pass http://127.0.0.1:3000;` with `proxy_set_header Host $host; proxy_set_header X-Forwarded-Proto $scheme;`, then certbot for `example.com`.
-
----
-
-## 12. Backups
+## Backups
 
 ```bash
-# nightly DB dump + uploads (cron, as root)
+sudo crontab -e
+```
+
+```cron
+# nightly DB dump + uploads (as root)
 0 2 * * * mysqldump residential | gzip > /backup/residential-$(date +\%F).sql.gz
 0 3 * * * rsync -a /var/www/residential/backend/storage/app/public/ /backup/storage/
 ```
 
-Keep 7–30 days, copy off the server (S3 / another VPS). Test a restore once. `.env` backup stored separately and privately.
+(`mkdir -p /backup` first. If `mysqldump` asks for a password, put the credentials in `/root/.my.cnf`.)
+
+Keep 7–30 days, copy off the server (S3 / another VPS). Test a restore once. Store the `.env` backup separately and privately.
 
 ---
 
-## 13. Update procedure (every release)
+## Update procedure (every release)
 
 ```bash
 cd /var/www/residential
-php backend/artisan down --retry=60          # optional maintenance page
 git pull
+
+# backend
 cd backend
+php artisan down --retry=60                  # optional maintenance page
 composer install --no-dev --optimize-autoloader
 php artisan migrate --force
 php artisan filament:upgrade                 # republish Filament assets after package updates
@@ -348,36 +580,49 @@ php artisan filament:optimize
 php artisan optimize
 php artisan queue:restart
 php artisan up
+
+# frontend (only when frontend/ changed)
+cd ../frontend
+npm ci && rm -rf .next && npm run build
+pm2 restart residential-web
 ```
 
-Rollback: `git checkout <previous-tag>`, `composer install`, restore DB backup if a migration must be undone.
+Rollback: `git checkout <previous-tag>`, `composer install`, rebuild the frontend, restore the DB backup if a migration must be undone.
 
 ---
 
-## 14. Verify after deploy
+## Test server notes (no real domain, plain HTTP, e.g. `test.residential.lan`)
 
-- [ ] `https://admin.example.com/up` returns 200
-- [ ] `https://admin.example.com/api/v1/ping` returns JSON, `/api/v1/layout` returns menu + settings
-- [ ] `/admin` login works over HTTPS, no mixed-content warnings, dashboard widgets load
-- [ ] Upload an image in admin; it opens at `https://admin.example.com/storage/...`
-- [ ] Edit a page in admin; the website updates within a few seconds (revalidate works)
-- [ ] Submit the Contact form on the website; a lead appears in CRM and the notification mail arrives
-- [ ] `php artisan schedule:list` shows `crm:remind`; `supervisorctl status` shows worker RUNNING
-- [ ] `storage/logs/laravel-*.log` has no new errors
-- [ ] `APP_DEBUG=false`, admin default password changed
+- Use `http://` in every URL: `APP_URL=http://test.residential.lan`, `FRONTEND_URL=http://<frontend-host>`, `API_URL=http://test.residential.lan/api/v1`.
+- `SESSION_SECURE_COOKIE=false`, otherwise admin login loops (419) on HTTP.
+- Skip certbot. Add the two host names to the `hosts` file of every computer that opens the site (server IP -> name).
+- **Images blocked on the website:** production `next/image` refuses private / LAN IPs. Start the frontend with `NEXT_IMAGE_ALLOW_LOCAL=1` (add to `env` in `frontend/ecosystem.config.js`, or the `.env.production`), rebuild, `pm2 restart residential-web`. Do not use this on the real public server.
+- Backend and frontend on the same machine: `FRONTEND_URL=http://127.0.0.1:3000` also works for the revalidate call.
+- Database on another machine (e.g. `192.168.100.216`): put that IP in `DB_HOST`, and the MySQL user must be allowed from the web server's IP.
 
 ---
 
-## 15. Common problems
+## Common problems
 
 | Symptom | Cause / fix |
 |---|---|
+| `composer install`: "your php version (8.1.2) does not satisfy" | PHP too old. Do Step 2 (PHP 8.3), then `php -v` |
+| `composer install`: "requires ext-dom / ext-intl missing" | `sudo apt install php8.3-xml php8.3-intl`, check `php -m` |
+| `composer install` fails at the end with Redis / DB "Connection refused" | the post-install hooks boot Laravel. Use `--no-scripts` (Step 7.1), fix `.env`, then run Step 7.4 |
+| "Do not run Composer as root" | use a normal user, or `COMPOSER_ALLOW_SUPERUSER=1 composer ...` |
+| `.env` values ignored, DB errors although `.env` looks right | a space before `DB_HOST=` etc., or cached config: remove spaces, `php artisan optimize:clear` then `optimize` |
+| 502 Bad Gateway | `fastcgi_pass` socket name does not match `ls /run/php/`, or php-fpm not running: `sudo systemctl status php8.3-fpm` |
 | 500 error, blank page | check `storage/logs/laravel.log`; usually permissions on `storage` / `bootstrap/cache` or missing `APP_KEY` |
-| Admin CSS / JS missing (unstyled) | run `php artisan filament:upgrade`; check nginx serves `/css`, `/js` from `public` |
+| Admin CSS / JS missing (unstyled) | run `php artisan filament:upgrade`; check nginx root is `public` |
 | Images 404 | `php artisan storage:link` not run, or nginx root not `public` |
-| Upload fails | `upload_max_filesize` / `post_max_size` / nginx `client_max_body_size` too small |
-| Login loops / 419 expired | `APP_URL` wrong, `SESSION_SECURE_COOKIE=true` on plain HTTP, or missing `trustProxies` behind a proxy |
+| Upload fails | `upload_max_filesize` / `post_max_size` (php.ini, restart php-fpm) or nginx `client_max_body_size` too small |
+| Login loops / 419 expired | `APP_URL` wrong (must not contain `/api/v1`), `SESSION_SECURE_COOKIE=true` on plain HTTP, or missing `TRUSTED_PROXIES` behind a proxy |
 | Config change ignored | cached config, run `php artisan optimize:clear` then `optimize` |
-| Emails not sent | `MAIL_MAILER` still `log`, or queue worker not running |
+| Emails not sent | `MAIL_MAILER` still `log`, or queue worker not running (`supervisorctl status`) |
 | Website not updating after admin save | `FRONTEND_URL` / `REVALIDATE_SECRET` mismatch, or frontend `/api/revalidate` unreachable |
-| Dashboard widgets error `Class "Redis"` | php-redis extension missing, or Redis down |
+| Website images broken, API on LAN / private IP | `next/image` blocks private IPs in production, see Test server notes |
+| `npm run build`: `SyntaxError: Unexpected token '?'` | Node is too old (apt gives v12). Remove it and install Node 22 (Step 4), `hash -r`, `node -v`, then `rm -rf node_modules .next && npm ci` |
+| `npm run build`: `fetch failed` / `ENOTFOUND <host>` / `Failed to collect page data` | server cannot reach the API. Add the host to `/etc/hosts` (Step 10), make sure `curl <API_URL>/ping` works first |
+| Website shows old env values | `.env.production` is read at build time: `npm run build` again, `pm2 restart residential-web` |
+| Dashboard widgets error `Class "Redis"` / connection refused | Redis down (`sudo systemctl status redis-server`) or `php8.3-redis` / predis missing |
+| `pm2` app gone after reboot | run `pm2 save` and the `pm2 startup` command from Step 10 |
