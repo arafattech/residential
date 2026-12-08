@@ -30,6 +30,11 @@ const avenir = localFont({
   fallback: ["sans-serif"],
 });
 
+function iconType(url: string): string | undefined {
+  const ext = url.split("?")[0].split(".").pop()?.toLowerCase();
+  return ({ png: "image/png", ico: "image/x-icon", svg: "image/svg+xml", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp" } as Record<string, string>)[ext ?? ""];
+}
+
 export async function generateMetadata(): Promise<Metadata> {
   const { site, theme } = await getLayout();
   const suffix = (site.title_suffix ?? "").trim();
@@ -40,7 +45,10 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: title, template: suffix ? `%s ${suffix}` : "%s" },
     description: site.meta_description || undefined,
     applicationName: site.site_name,
-    icons: theme.favicon ? { icon: theme.favicon } : undefined,
+    // Favicon from Admin > Site settings > Theme. Without one, the browser asks for /favicon.ico (public/favicon.ico).
+    icons: theme.favicon
+      ? { icon: [{ url: theme.favicon, type: iconType(theme.favicon) }], shortcut: theme.favicon, apple: theme.favicon }
+      : undefined,
     verification: {
       google: site.search_console_tag || undefined,
       other: site.bing_verification ? { "msvalidate.01": site.bing_verification } : undefined,

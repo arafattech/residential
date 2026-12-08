@@ -57,7 +57,7 @@ function Dropdown({
         </button>
       )}
       {open && (
-        <ul className="pf-menu" role="listbox" aria-label={label}>
+        <ul className="pf-menu" role="listbox" data-lenis-prevent aria-label={label}>
           {options.map((o) => (
             <li key={o.value} role="option" aria-selected={o.value === value}>
               <button
