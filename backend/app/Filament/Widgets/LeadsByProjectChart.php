@@ -2,13 +2,17 @@
 
 namespace App\Filament\Widgets;
 
+use App\Filament\Support\DashboardRange;
 use App\Models\Lead;
 use App\Support\Crm;
 use Filament\Widgets\ChartWidget;
+use Filament\Widgets\Concerns\InteractsWithPageFilters;
 
 class LeadsByProjectChart extends ChartWidget
 {
-    protected static ?int $sort = 4;
+    use InteractsWithPageFilters;
+
+    protected static ?int $sort = 6;
 
     protected ?string $heading = 'Top projects by leads';
 
@@ -28,7 +32,8 @@ class LeadsByProjectChart extends ChartWidget
 
     protected function getData(): array
     {
-        $rows = Lead::query()->visibleTo(auth()->user())->whereNotNull('project_id')->join('projects', 'projects.id', '=', 'leads.project_id')
+        $r = DashboardRange::resolve($this->pageFilters);
+        $rows = Lead::query()->visibleTo(auth()->user())->whereBetween('leads.created_at', [$r['from'], $r['to']])->whereNotNull('project_id')->join('projects', 'projects.id', '=', 'leads.project_id')
             ->selectRaw('projects.name as name, count(*) n')->groupBy('projects.name')->orderByDesc('n')->limit(8)->get();
 
         return [

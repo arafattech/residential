@@ -2,13 +2,17 @@
 
 namespace App\Filament\Widgets;
 
+use App\Filament\Support\DashboardRange;
 use App\Models\Lead;
 use App\Support\Crm;
 use Filament\Widgets\ChartWidget;
+use Filament\Widgets\Concerns\InteractsWithPageFilters;
 
 class LeadsByStatusChart extends ChartWidget
 {
-    protected static ?int $sort = 2;
+    use InteractsWithPageFilters;
+
+    protected static ?int $sort = 4;
 
     protected ?string $heading = 'Pipeline (by status)';
 
@@ -28,7 +32,8 @@ class LeadsByStatusChart extends ChartWidget
 
     protected function getData(): array
     {
-        $counts = Lead::query()->visibleTo(auth()->user())->selectRaw('status, count(*) n')->groupBy('status')->pluck('n', 'status');
+        $r = DashboardRange::resolve($this->pageFilters);
+        $counts = Lead::query()->visibleTo(auth()->user())->whereBetween('leads.created_at', [$r['from'], $r['to']])->selectRaw('status, count(*) n')->groupBy('status')->pluck('n', 'status');
 
         return [
             'datasets' => [['label' => 'Leads', 'data' => collect(Crm::STATUSES)->keys()->map(fn ($k) => (int) ($counts[$k] ?? 0))->all(), 'backgroundColor' => '#8e8a1f']],

@@ -2,13 +2,17 @@
 
 namespace App\Filament\Widgets;
 
+use App\Filament\Support\DashboardRange;
 use App\Models\Lead;
 use App\Support\Crm;
 use Filament\Widgets\ChartWidget;
+use Filament\Widgets\Concerns\InteractsWithPageFilters;
 
 class LeadsBySourceChart extends ChartWidget
 {
-    protected static ?int $sort = 3;
+    use InteractsWithPageFilters;
+
+    protected static ?int $sort = 5;
 
     protected ?string $heading = 'By type';
 
@@ -28,7 +32,8 @@ class LeadsBySourceChart extends ChartWidget
 
     protected function getData(): array
     {
-        $counts = Lead::query()->visibleTo(auth()->user())->selectRaw('type, count(*) n')->groupBy('type')->pluck('n', 'type');
+        $r = DashboardRange::resolve($this->pageFilters);
+        $counts = Lead::query()->visibleTo(auth()->user())->whereBetween('leads.created_at', [$r['from'], $r['to']])->selectRaw('type, count(*) n')->groupBy('type')->pluck('n', 'type');
 
         return [
             'datasets' => [['data' => $counts->values()->map(fn ($n) => (int) $n)->all(), 'backgroundColor' => ['#8e8a1f', '#827466', '#3c3c3b', '#c9b458', '#b8b3a7']]],

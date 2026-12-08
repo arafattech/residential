@@ -12,7 +12,7 @@ use Filament\Widgets\TableWidget;
 
 class DueFollowUps extends TableWidget
 {
-    protected static ?int $sort = 5;
+    protected static ?int $sort = 9;
 
     protected int|string|array $columnSpan = 'full';
 
