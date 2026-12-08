@@ -6,6 +6,15 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3
 
 export type SeoImage = { url: string; width?: number | null; height?: number | null; alt?: string } | null | undefined;
 
+/** One line, at most ~160 characters (search results cut longer ones), cut at a word boundary. */
+function shortDescription(text: string | null | undefined): string | undefined {
+  const s = (text ?? "").replace(/\s+/g, " ").trim();
+  if (!s) return undefined;
+  if (s.length <= 160) return s;
+  const cut = s.slice(0, 157);
+  return cut.slice(0, Math.max(cut.lastIndexOf(" "), 100)).replace(/[\s,;:.\-–]+$/, "") + "…";
+}
+
 /**
  * Metadata for one page: title, description, canonical, Open Graph and Twitter card in one place.
  * An image falls back to the default share image from Site settings.
@@ -22,7 +31,7 @@ export async function pageMeta(o: {
   const { site } = await getLayout();
   const image = o.image ?? (site.og_default_image ? { url: site.og_default_image } : null);
   const title = o.title || site.site_title || site.site_name;
-  const description = o.description || site.meta_description || undefined;
+  const description = shortDescription(o.description || site.meta_description);
   return {
     // a title that already names the site is not given the ending again
     title: o.title ? (o.title.toLowerCase().includes(site.site_name.toLowerCase()) ? { absolute: o.title } : o.title) : undefined,

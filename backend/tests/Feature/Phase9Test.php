@@ -153,12 +153,13 @@ class Phase9Test extends TestCase
         $old = $this->lead(['name' => 'Old']);
         $old->forceFill(['created_at' => now()->subWeeks(3)])->saveQuietly();
 
-        Livewire::test(LeadStats::class)->assertSee('New today')->assertSee('Open leads');
+        Livewire::test(LeadStats::class)->assertSee('New leads')->assertSee('Open leads');
         $stats = (new \ReflectionMethod(LeadStats::class, 'getStats'));
         $stats->setAccessible(true);
         $values = collect($stats->invoke(new LeadStats))->map(fn ($s) => $s->getValue())->all();
-        $this->assertSame(Lead::where('created_at', '>=', now()->startOfDay())->count(), $values[0]);
-        $this->assertSame(Lead::whereNotIn('status', ['won', 'lost'])->count(), $values[2]);
+        $range = \App\Filament\Support\DashboardRange::resolve([]);
+        $this->assertSame(Lead::whereBetween('created_at', [$range['from'], $range['to']])->count(), $values[0]);
+        $this->assertSame(Lead::whereNotIn('status', ['won', 'lost'])->count(), $values[4]);
     }
 
     public function test_due_follow_up_is_reminded_once(): void
