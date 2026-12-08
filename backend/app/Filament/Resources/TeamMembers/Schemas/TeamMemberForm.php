@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\TeamMembers\Schemas;
 
+use App\Filament\Support\Slug;
 use App\Filament\Support\ImageFields;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
@@ -9,7 +10,6 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
-use Illuminate\Support\Str;
 
 class TeamMemberForm
 {
@@ -17,9 +17,8 @@ class TeamMemberForm
     {
         return $schema->components([
             Section::make('Person')->columns(2)->schema([
-                TextInput::make('name')->required()->maxLength(160)->live(onBlur: true)
-                    ->afterStateUpdated(fn ($state, $set, $get) => $get('slug') ? null : $set('slug', Str::slug((string) $state))),
-                TextInput::make('slug')->required()->alphaDash()->unique(ignoreRecord: true)->maxLength(160),
+                Slug::from(TextInput::make('name')->required()->maxLength(160)),
+                Slug::field(160),
                 TextInput::make('designation')->label('Title')->maxLength(160)->helperText('For example DIRECTOR, shown in olive under the name.'),
                 Select::make('group')->required()->default('board')
                     ->options(['board' => 'Board of Directors', 'senior' => 'Senior Management Team'])

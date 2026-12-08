@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\NewsPosts\Schemas;
 
+use App\Filament\Support\Slug;
 use App\Filament\Support\ImageFields;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\RichEditor;
@@ -11,7 +12,6 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
-use Illuminate\Support\Str;
 
 class NewsPostForm
 {
@@ -19,14 +19,8 @@ class NewsPostForm
     {
         return $schema->components([
             Section::make('Post')->columns(2)->schema([
-                TextInput::make('title')->required()->maxLength(500)->columnSpanFull()->live(onBlur: true)
-                    ->afterStateUpdated(function ($state, $set, $get, string $operation) {
-                        if ($operation === 'create' && blank($get('slug'))) {
-                            $set('slug', Str::slug((string) $state));
-                        }
-                    }),
-                TextInput::make('slug')->required()->alphaDash()->unique(ignoreRecord: true)->maxLength(190)
-                    ->helperText('Web address: /news-events/your-slug'),
+                Slug::from(TextInput::make('title')->required()->maxLength(500)->columnSpanFull()),
+                Slug::field(190, 'Web address: /news-events/your-slug. If you change it later the old address is redirected automatically.'),
                 Select::make('kind')->label('Type')->required()->default('news')
                     ->options(['news' => 'News', 'event' => 'Event', 'blog' => 'Blog (not in the News & Events list)']),
                 DateTimePicker::make('published_at')->label('Date shown on the post')->default(now())->seconds(false)

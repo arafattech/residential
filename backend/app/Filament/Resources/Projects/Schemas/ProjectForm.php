@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Projects\Schemas;
 
+use App\Filament\Support\Slug;
 use App\Filament\Support\ImageFields;
 use App\Models\Icon;
 use Filament\Forms\Components\Builder;
@@ -16,9 +17,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Utilities\Get;
-use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
-use Illuminate\Support\Str;
 
 class ProjectForm
 {
@@ -28,14 +27,8 @@ class ProjectForm
             Tabs::make('project')->persistTabInQueryString()->columnSpanFull()->tabs([
                 Tab::make('Basics')->schema([
                     Section::make()->columns(2)->schema([
-                        TextInput::make('name')->required()->maxLength(160)->live(onBlur: true)
-                            ->afterStateUpdated(function (Set $set, Get $get, ?string $state, string $operation) {
-                                if ($operation === 'create' && blank($get('slug'))) {
-                                    $set('slug', Str::slug((string) $state));
-                                }
-                            }),
-                        TextInput::make('slug')->required()->maxLength(160)->alphaDash()->unique(ignoreRecord: true)
-                            ->helperText('Web address: /projects/your-slug'),
+                        Slug::from(TextInput::make('name')->required()->maxLength(160)),
+                        Slug::field(160, 'Web address: /projects/your-slug. If you change it later the old address is redirected automatically.'),
                         Select::make('status_id')->label('Status')->relationship('status', 'name')->required()->preload(),
                         Select::make('location_id')->label('Location')->relationship('location', 'name')->required()->searchable()->preload(),
                         Select::make('project_type')->label('Project type')->required()

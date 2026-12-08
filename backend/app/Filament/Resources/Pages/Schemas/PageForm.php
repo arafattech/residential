@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Pages\Schemas;
 
+use App\Filament\Support\Slug;
 use App\Filament\Support\ImageFields;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -27,9 +28,8 @@ class PageForm
     {
         return $schema->components([
             Section::make('Page')->columns(2)->schema([
-                TextInput::make('title')->required()->maxLength(255),
-                TextInput::make('slug')->required()->alphaDash()->unique(ignoreRecord: true)
-                    ->helperText('Web address of the page. Changing it breaks existing links.'),
+                Slug::from(TextInput::make('title')->required()->maxLength(255)),
+                Slug::field(190, 'Web address of the page. Changing it later breaks existing links.'),
                 Toggle::make('is_published')->label('Published')->default(true),
                 TextInput::make('type')->disabled()->dehydrated(false),
             ]),
