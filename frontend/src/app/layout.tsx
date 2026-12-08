@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { preload } from "react-dom";
 import localFont from "next/font/local";
 import { Noto_Sans_Bengali } from "next/font/google";
 import { FloatingButtons } from "@/components/FloatingButtons";
@@ -56,6 +57,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   const layout = await getLayout();
   const { theme, site } = layout;
   const loaderSrc = theme.loader ?? "/img/loader.gif";
+  preload(loaderSrc, { as: "image" }); // the loader must be on screen the moment it is needed, not after it has downloaded
 
   // Theme colours chosen in the admin become CSS variables (--site-bg, --site-accent ...).
   const vars = Object.entries(theme.css_variables)

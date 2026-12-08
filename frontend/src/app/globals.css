@@ -101,15 +101,20 @@ a {
   animation: loader-out 0.5s ease 0.7s forwards;
   pointer-events: none;
 }
-.site-loader img { width: 100px; height: 100px; }
+.site-loader img { width: 100px; height: 100px; object-fit: contain; }
 @keyframes loader-out { to { opacity: 0; visibility: hidden; } }
 
 /* shown while the next page loads (the logo that fills with olive); sits above the header and menu */
 .route-loader { position: fixed; inset: 0; z-index: 9999999; display: flex; align-items: center; justify-content: center; background: var(--background); user-select: none; }
-.route-loader img { width: 100px; height: 100px; }
+.route-loader img { width: 100px; height: 100px; object-fit: contain; }
 /* the same loader image inside buttons and lists (size from --ls) */
 .loader-img { display: inline-block; flex: none; width: var(--ls, 24px); height: var(--ls, 24px); vertical-align: middle; background: var(--loader-image) center / contain no-repeat; }
 .loader-img--lg { --ls: 60px; }
+/* What a page shows while its content is still loading: full screen height (so the footer never jumps to the top) and the very same cover
+   as .route-loader (same colour, same 100 x 100 box in the middle of the screen), so going from the route loader to this one does not move or resize anything. */
+.page-fallback, .pd-loading { min-height: 100vh; }
+.page-fallback::after, .pd-loading::after { content: ""; position: fixed; inset: 0; z-index: 9999999; background: var(--background); pointer-events: none; }
+.page-fallback::before, .pd-loading::before { content: ""; position: fixed; left: 50%; top: 50%; width: 100px; height: 100px; margin: -50px 0 0 -50px; z-index: 10000000; background: var(--loader-image) center / contain no-repeat; pointer-events: none; }
 button .loader-img, .btn-outline .loader-img { --ls: 22px; }
 
 /* ------------------------------------------------------------------ page transition */

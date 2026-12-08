@@ -426,8 +426,16 @@ function Related({ items }: { items: ProjectCardData[] }) {
 
 export function ProjectPage({ project, pageUrl }: { project: ProjectDetail; pageUrl: string }) {
   const layout = ["platinum", "residential", "commercial"].includes(project.layout) ? project.layout : "platinum";
+  const p = { ...project, layout };
+  // A project that has no "Hero banner" or "At a glance" section yet (just created in the admin) still gets a
+  // proper top: the name, the card picture, the area, the status and the description.
+  const hasHero = project.sections.some((s) => s.type === "banner");
+  const hasOverview = project.sections.some((s) => s.type === "overview");
+  const plain = (project.description ?? "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
   return (
     <article className={`pd pd--${layout}`}>
+      {!hasHero && <Hero project={p} data={{ title: project.name, subtitle: project.location?.name, brief: project.location?.name, image: project.thumbnail ?? undefined }} />}
+      {!hasHero && !hasOverview && <Overview project={p} data={{ title: "At A Glance", text: plain || undefined }} />}
       {project.sections.map((s) => {
         switch (s.type) {
           case "banner":

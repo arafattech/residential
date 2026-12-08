@@ -73,6 +73,11 @@ class ProjectForm
                         ->label('Sections (in page order)')
                         ->helperText('Add, remove and drag sections. Empty values are hidden on the website.')
                         ->addActionLabel('Add section')
+                        // a new project starts with a hero and an "at a glance" section, so its page is never empty
+                        ->default(fn (string $operation) => $operation === 'create' ? [
+                            ['type' => 'banner', 'data' => []],
+                            ['type' => 'overview', 'data' => ['title' => 'At A Glance']],
+                        ] : null)
                         ->collapsible()->collapsed()->cloneable()->blockNumbers(false)
                         ->blocks(self::blocks())
                         ->columnSpanFull(),

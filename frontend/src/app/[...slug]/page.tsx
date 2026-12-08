@@ -64,7 +64,7 @@ async function contactLd(): Promise<Record<string, unknown>> {
 
 export default function Page({ params }: PageProps<"/[...slug]">) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<div className="page-fallback" aria-busy />}>
       <Content params={params} />
     </Suspense>
   );

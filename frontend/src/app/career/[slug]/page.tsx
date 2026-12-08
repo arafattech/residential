@@ -65,7 +65,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
 
 export default function JobPage({ params }: PageProps<"/career/[slug]">) {
   return (
-    <Suspense fallback={<div className="cj-skeleton" />}>
+    <Suspense fallback={<div className="page-fallback" aria-busy />}>
       <Content params={params} />
     </Suspense>
   );

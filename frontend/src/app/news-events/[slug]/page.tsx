@@ -74,7 +74,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
 
 export default function NewsDetailPage({ params }: PageProps<"/news-events/[slug]">) {
   return (
-    <Suspense fallback={<div className="nl-skeleton" />}>
+    <Suspense fallback={<div className="page-fallback" aria-busy />}>
       <Content params={params} />
     </Suspense>
   );

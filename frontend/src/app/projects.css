@@ -87,7 +87,6 @@ html[data-filtering] .pgrid-wrap::after { content: ""; position: absolute; left:
 
 /* ------------------------------------------------------------------ project detail */
 .pd { --pd-pad: clamp(64px, 9vw, 150px); }
-.pd-loading { min-height: 100vh; background: var(--loader-image) no-repeat center 40vh / 100px; }
 .pd-h2 { margin: 0 0 28px; font-size: clamp(30px, 3.4vw, 56px); font-weight: 500; line-height: 1.1; text-transform: uppercase; letter-spacing: 0.01em; }
 .pd-h2--caps { letter-spacing: 0.04em; }
 .pd-sub { margin: -10px 0 28px; font-size: 18px; opacity: 0.8; }

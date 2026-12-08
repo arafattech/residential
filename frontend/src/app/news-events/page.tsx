@@ -51,7 +51,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/news-events
 export default function NewsPage({ searchParams }: PageProps<"/news-events">) {
   return (
     <div className="nl">
-      <Suspense fallback={null}>
+      <Suspense fallback={<div className="page-fallback" aria-busy />}>
         <Header />
       </Suspense>
       <Suspense fallback={<div className="nl-skeleton" />}>

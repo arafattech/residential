@@ -56,7 +56,7 @@ async function Openings({ searchParams }: { searchParams: PageProps<"/career">["
 export default function CareerPage({ searchParams }: PageProps<"/career">) {
   return (
     <>
-      <Suspense fallback={null}>
+      <Suspense fallback={<div className="page-fallback" aria-busy />}>
         <Top />
       </Suspense>
       <Suspense fallback={<div className="cj-skeleton" />}>
