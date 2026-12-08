@@ -598,6 +598,8 @@ Rollback: `git checkout <previous-tag>`, `composer install`, rebuild the fronten
 - Skip certbot. Add the two host names to the `hosts` file of every computer that opens the site (server IP -> name).
 - **Images blocked on the website:** production `next/image` refuses private / LAN IPs. Start the frontend with `NEXT_IMAGE_ALLOW_LOCAL=1` (add to `env` in `frontend/ecosystem.config.js`, or the `.env.production`), rebuild, `pm2 restart residential-web`. Do not use this on the real public server.
 - Backend and frontend on the same machine: `FRONTEND_URL=http://127.0.0.1:3000` also works for the revalidate call.
+- **Both on ONE host name** (e.g. only `test.residential.lan`, no separate `admin.` name): `location /` goes to Next.js, so every backend path must be listed before it in nginx, otherwise admin shows an unstyled login form and login does not work. Backend paths: `/api/`, `/storage/`, `/admin`, `/livewire`, `/up`, plus the static folders `/css/filament/`, `/js/filament/`, `/fonts/filament/` (serve these with `root /var/www/html/residential/backend/public; try_files $uri =404;`). Two host names (Step 11) avoid all of this and are the better setup.
+- `APP_URL` is the plain host (`http://test.residential.lan`), never with `/api/v1`. Otherwise image URLs become `/api/v1/storage/...` and Next.js refuses them (it only allows `/storage/**`).
 - Database on another machine (e.g. `192.168.100.216`): put that IP in `DB_HOST`, and the MySQL user must be allowed from the web server's IP.
 
 ---
@@ -613,7 +615,9 @@ Rollback: `git checkout <previous-tag>`, `composer install`, rebuild the fronten
 | `.env` values ignored, DB errors although `.env` looks right | a space before `DB_HOST=` etc., or cached config: remove spaces, `php artisan optimize:clear` then `optimize` |
 | 502 Bad Gateway | `fastcgi_pass` socket name does not match `ls /run/php/`, or php-fpm not running: `sudo systemctl status php8.3-fpm` |
 | 500 error, blank page | check `storage/logs/laravel.log`; usually permissions on `storage` / `bootstrap/cache` or missing `APP_KEY` |
-| Admin CSS / JS missing (unstyled) | run `php artisan filament:upgrade`; check nginx root is `public` |
+| Admin shows only "Dashboard" with the stock "Welcome / filament v5" cards, no sidebar menu, no date filter | `app/Providers/Filament/AdminPanelProvider.php` was overwritten by Filament's stock file (someone ran `php artisan filament:install --panels` or `make:filament-panel`). Never run those here, the panel already exists. Restore: `git checkout -- backend/app/Providers/Filament/AdminPanelProvider.php backend/bootstrap/providers.php`, then `php artisan filament:optimize-clear && php artisan optimize:clear && rm -rf bootstrap/cache/filament && php artisan filament:optimize && php artisan optimize`, restart php-fpm, log in again. Check with `git status --short` (no `M` lines) |
+| Sidebar empty even though the right provider is in place | the user has no role. Sidebar items and dashboard widgets are role based: `php artisan tinker`, `User::where('email', '...')->first()->assignRole('Super Admin')`, then `php artisan permission:cache-reset`, log in again |
+| Admin CSS / JS missing (unstyled login form) | run `php artisan filament:assets`; `curl -I <host>/css/filament/filament/app.css` must be `200 text/css`. If it is `404` with `X-Powered-By: Next.js`, nginx sends `/css/` to the website: add the Filament static + `/livewire` locations (Test server notes), or use two host names |
 | Images 404 | `php artisan storage:link` not run, or nginx root not `public` |
 | Upload fails | `upload_max_filesize` / `post_max_size` (php.ini, restart php-fpm) or nginx `client_max_body_size` too small |
 | Login loops / 419 expired | `APP_URL` wrong (must not contain `/api/v1`), `SESSION_SECURE_COOKIE=true` on plain HTTP, or missing `TRUSTED_PROXIES` behind a proxy |
