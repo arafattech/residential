@@ -252,15 +252,13 @@ sudo nginx -t && sudo systemctl reload nginx
 sudo certbot --nginx -d admin.example.com
 ```
 
-If a proxy / Cloudflare / load balancer sits in front of nginx (HTTPS ends there), Laravel must trust it or Filament generates `http://` URLs and login/redirects break. Add to `bootstrap/app.php`:
+If a proxy / Cloudflare / load balancer sits in front of nginx (HTTPS ends there), Laravel must trust it or Filament generates `http://` URLs and login/redirects break. `bootstrap/app.php` already supports this, just set in `.env`:
 
-```php
-->withMiddleware(function (Middleware $middleware): void {
-    $middleware->trustProxies(at: '*');   // or the proxy IPs only
-})
+```dotenv
+TRUSTED_PROXIES=*          # or a comma list of proxy IPs: 10.0.0.5,10.0.0.6
 ```
 
-(Not needed when nginx itself terminates HTTPS on the same server.)
+then `php artisan optimize`. Leave it empty when nginx itself ends HTTPS on the same server.
 
 Never expose `.env`, `storage/` (except `public/storage`) or `vendor/` — document root is `public` only.
 
@@ -314,7 +312,13 @@ NEXT_PUBLIC_TURNSTILE_SITE_KEY=
 - Next.js calls the API **server-side only** (forms go through Next route handlers), so no CORS setup is needed.
 - When an admin saves content, Laravel POSTs `FRONTEND_URL/api/revalidate` with header `x-revalidate-secret`. If `FRONTEND_URL` or the secret is wrong, the website will not update after admin edits (stale pages). Test: edit a page in admin, reload the website.
 - `next/image` only loads images from the host in `API_URL` under `/storage/**`. API domain must be public over HTTPS.
-- Build the frontend with a fresh `.next` cache, then run `npm run build && npm start` (or PM2 / Vercel).
+- Copy `frontend/.env.production.example` to `frontend/.env.production` and fill it in.
+- Build with a fresh cache and run with PM2 (`frontend/ecosystem.config.js`):
+  ```bash
+  cd frontend && rm -rf .next && npm ci && npm run build
+  pm2 start ecosystem.config.js && pm2 save && pm2 startup
+  ```
+- Nginx for the website: `proxy_pass http://127.0.0.1:3000;` with `proxy_set_header Host $host; proxy_set_header X-Forwarded-Proto $scheme;`, then certbot for `example.com`.
 
 ---
 

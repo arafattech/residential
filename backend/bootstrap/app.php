@@ -12,7 +12,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Behind Cloudflare / a load balancer that ends HTTPS, Laravel must trust the forwarded headers, otherwise
+        // Filament builds http:// URLs and login / redirects break. Set TRUSTED_PROXIES to "*" or a comma list of IPs.
+        $proxies = env('TRUSTED_PROXIES');
+        if ($proxies) {
+            $middleware->trustProxies(at: $proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
+        }
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // A signed-in admin user who opens an admin page they have no access to (for example an old bookmark or the

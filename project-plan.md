@@ -795,6 +795,8 @@ The reference site is a client-rendered Nuxt SPA; crawlers see an empty body unt
 
 **Backend deploy guide:** written in `backend/server-diploy.md` (server needs, `.env` production values, migrate + seed, `storage:link`, Filament optimize, queue worker under Supervisor, scheduler cron, Nginx + HTTPS, admin hardening, frontend link, backups, update steps, after-deploy check list, common problems).
 
+**Deploy files added:** `TRUSTED_PROXIES` setting in `backend/bootstrap/app.php` + `backend/.env.example` (needed when HTTPS ends at Cloudflare / a load balancer); `frontend/.env.production.example`; `frontend/ecosystem.config.js` (PM2 start file). Nothing is deployed yet, these are ready for the server day.
+
 ---
 
 ### Phase 12: Later (out of scope now)
