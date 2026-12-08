@@ -1,0 +1,466 @@
+@import "tailwindcss";
+@import "lenis/dist/lenis.css";
+@import "./projects.css";
+@import "./home.css";
+@import "./cms.css";
+@import "./news.css";
+@import "./career.css";
+@import "./contact.css";
+
+
+/* ------------------------------------------------------------------
+   Design tokens. The real values come from the Laravel admin (Site Settings > Theme)
+   through GET /api/v1/layout; <ThemeStyle/> writes them as --site-* variables.
+   The fallbacks below are Shanta's measured values (project-plan.md 1.1).
+   ------------------------------------------------------------------ */
+:root {
+  --background: var(--site-bg, #fffaf4);
+  --foreground: var(--site-text, #3c3c3b);
+  --accent: var(--site-accent, #8e8a1f);
+  --accent-alt: var(--site-accent-alt, #978c21);
+  --footer-bg: var(--site-footer, #f3ebdd);
+  --filter-bar: var(--site-filter-bar, #827466);
+  --sage: var(--site-amenities, #d5ded4);
+  --panel: var(--site-menu, #15171b);
+  --grey: var(--site-grey, #d7d2ce);
+  --gutter: clamp(20px, 7.5vw, 139px);
+  --header-h: 100px;
+  /* beige of the news cards: list page / "next news" slider */
+  --news-card: color-mix(in srgb, var(--footer-bg) 45%, var(--background));
+  --news-slide: #ece5da;
+}
+
+[data-theme="dark"] {
+  --background: var(--site-bg-dark, #212121);
+  --foreground: var(--site-text-dark, #ffffff);
+  --footer-bg: var(--site-footer-dark, #5f613a);
+  --news-card: var(--footer-bg);
+  --news-slide: var(--footer-bg);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-accent: var(--accent);
+  --color-accent-alt: var(--accent-alt);
+  --color-footer: var(--footer-bg);
+  --color-filter: var(--filter-bar);
+  --color-sage: var(--sage);
+  --color-panel: var(--panel);
+  --color-grey: var(--grey);
+  --font-sans: var(--font-avenir);
+}
+
+html {
+  scrollbar-gutter: stable;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-avenir), var(--font-bengali), sans-serif;
+  font-size: 16px;
+  font-weight: 400;
+  transition: background-color 0.4s ease, color 0.4s ease;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* Visually hidden but readable by crawlers and screen readers */
+.sr-only-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ logo / theme swap */
+.logo-light { display: block; }
+.logo-dark { display: none; }
+[data-theme="dark"] .logo-light { display: none; }
+[data-theme="dark"] .logo-dark { display: block; }
+
+/* ------------------------------------------------------------------ loader */
+.site-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 9999999;
+  display: grid;
+  place-items: center;
+  background: var(--background);
+  animation: loader-out 0.5s ease 0.7s forwards;
+  pointer-events: none;
+}
+.site-loader img { width: 100px; height: 100px; object-fit: contain; }
+@keyframes loader-out { to { opacity: 0; visibility: hidden; } }
+
+/* shown while the next page loads (the logo that fills with olive); sits above the header and menu */
+.route-loader { position: fixed; inset: 0; z-index: 9999999; display: flex; align-items: center; justify-content: center; background: var(--background); user-select: none; }
+.route-loader img { width: 100px; height: 100px; object-fit: contain; }
+/* the same loader image inside buttons and lists (size from --ls) */
+.loader-img { display: inline-block; flex: none; width: var(--ls, 24px); height: var(--ls, 24px); vertical-align: middle; background: var(--loader-image) center / contain no-repeat; }
+.loader-img--lg { --ls: 60px; }
+/* What a page shows while its content is still loading: full screen height (so the footer never jumps to the top) and the very same cover
+   as .route-loader (same colour, same 100 x 100 box in the middle of the screen), so going from the route loader to this one does not move or resize anything. */
+.page-fallback, .pd-loading { min-height: 100vh; }
+.page-fallback::after, .pd-loading::after { content: ""; position: fixed; inset: 0; z-index: 9999999; background: var(--background); pointer-events: none; }
+.page-fallback::before, .pd-loading::before { content: ""; position: fixed; left: 50%; top: 50%; width: 100px; height: 100px; margin: -50px 0 0 -50px; z-index: 10000000; background: var(--loader-image) center / contain no-repeat; pointer-events: none; }
+button .loader-img, .btn-outline .loader-img { --ls: 22px; }
+
+/* ------------------------------------------------------------------ page transition */
+.page-fade { animation: page-fade 0.6s ease both; }
+@keyframes page-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* ------------------------------------------------------------------ header */
+.site-header {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 50;
+  height: var(--header-h);
+  padding-inline: var(--gutter);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease;
+}
+.site-header[data-scrolled="true"] { background: var(--background); }
+.site-header[data-hidden="true"] { transform: translateY(-100%); }
+.site-header .brand { display: block; flex-shrink: 0; }
+.site-header .brand img { width: 190px; height: auto; }
+@media (max-width: 767px) {
+  :root { --header-h: 76px; }
+  .site-header .brand img { width: 130px; }
+  .header-actions { gap: 18px; font-size: 14px; }
+  .theme-toggle, .menu-button { gap: 8px; }
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.theme-toggle,
+.menu-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+.toggle-track {
+  position: relative;
+  width: 34px;
+  height: 16px;
+  border-radius: 999px;
+  background: rgba(60, 60, 59, 0.12);
+  transition: background-color 0.3s;
+}
+[data-theme="dark"] .toggle-track { background: rgba(255, 255, 255, 0.2); }
+.toggle-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-theme="dark"] .toggle-knob { transform: translateX(18px); }
+
+.burger { display: grid; gap: 6px; width: 26px; }
+.burger i { display: block; height: 2px; background: var(--accent); }
+.burger i:first-child { width: 100%; }
+.burger i:last-child { width: 100%; }
+
+/* ------------------------------------------------------------------ slide-in menu */
+/* Copied from the original: the panel slides in from the right (about 0.8 s, ease out), the page is NOT dimmed,
+   the lists do not stagger, and "Follow Us" with the icons rises last. Sub menus slide sideways (0.5 s). */
+.menu-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: transparent;
+  visibility: hidden;
+}
+.menu-overlay[data-open="true"] { visibility: visible; }
+
+.menu-panel {
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 70;
+  width: min(520px, 100%);
+  background: var(--panel);
+  color: #fff;
+  padding: 40px 60px;
+  display: flex;
+  flex-direction: column;
+  transform: translateX(100%);
+  visibility: hidden;
+  transition: transform 0.45s cubic-bezier(0.65, 0, 0.35, 1) 0.05s, visibility 0s linear 0.5s; /* closing: ease in and out */
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+}
+.menu-panel[data-open="true"] { transform: none; visibility: visible; transition: transform 0.8s cubic-bezier(0.5, 1, 0.89, 1), visibility 0s; }
+@media (max-width: 576.98px) {
+  .menu-panel { padding: 28px 35px 20px; }
+}
+
+.menu-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 19px;
+  margin-top: 3px;
+  font-size: 14px;
+  font-weight: 500;
+  text-transform: uppercase;
+}
+.menu-top button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: #fff;
+  font: inherit;
+  text-transform: inherit;
+  line-height: 19px;
+  cursor: pointer;
+  transition: color 0.25s ease;
+}
+.menu-top button:hover { color: var(--accent-alt); }
+.menu-top button:last-child { gap: 8px; }
+@media (max-width: 576.98px) {
+  .menu-top button:last-child { font-size: 0; }
+}
+
+.menu-views { position: relative; flex: 1; min-height: 600px; margin-top: 32.4px; }
+.menu-panel::-webkit-scrollbar { display: none; }
+.menu-view {
+  position: absolute;
+  inset: 0 0 auto 0;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(-100%);
+  transition: opacity 0.5s ease, transform 0.5s ease, visibility 0s linear 0.5s;
+}
+.menu-view--main { transform: translateX(100%); }
+.menu-view[data-active="true"] { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+
+.menu-search { position: relative; margin-bottom: 32px; }
+.menu-search svg { position: absolute; left: 0; top: 52%; transform: translateY(-50%); width: 24px; height: 24px; color: #fff; pointer-events: none; }
+.menu-search input {
+  display: block;
+  width: 100%;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  outline: 0;
+  height: 59px;
+  box-sizing: border-box;
+  padding: 16px 16px 16px 32px;
+  color: #fff;
+  font: inherit;
+  font-size: 19.2px;
+}
+.menu-search input::placeholder { color: #757575; opacity: 1; }
+.menu-search input:focus { border-bottom-color: #fffaf4; }
+
+.menu-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 32px; }
+.menu-list li { display: flex; }
+.menu-list a,
+.menu-list button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: #fff;
+  font: inherit;
+  font-size: 25px;
+  font-weight: 500;
+  line-height: 34px;
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.25s ease;
+}
+.menu-list a:hover,
+.menu-list button:hover { color: var(--accent-alt); }
+.menu-list svg { transition: stroke 0.25s ease; }
+.menu-list button:hover svg { stroke: var(--accent-alt); }
+.menu-list.is-sub { gap: 30px; padding-left: 16px; margin-top: 29px; }
+.menu-list.is-sub a { font-size: 21px; font-weight: 500; line-height: 29px; }
+.menu-view-title { margin: 0; font-size: 25px; font-weight: 500; line-height: 34px; color: var(--accent-alt); }
+.menu-view-title a { color: inherit; }
+
+/* main list: every line starts 250 px to the right and slides left (0.98 s, ease out); each line starts 50 ms after the one above */
+.menu-panel[data-open="true"] .menu-view--main .menu-list li {
+  animation: menu-item-in 0.98s cubic-bezier(0.5, 1, 0.89, 1) both;
+  animation-delay: calc((var(--i, 1) - 1) * 50ms);
+}
+@keyframes menu-item-in { from { transform: translateX(250px); } to { transform: none; } }
+
+.menu-social { padding-top: 16px; }
+.menu-social h2 { margin: 0 0 20px; font-size: 18px; font-weight: 500; line-height: 25px; }
+.menu-panel[data-open="true"] .menu-social { animation: menu-social-in 0.9s cubic-bezier(0.5, 1, 0.89, 1) 0.72s both; }
+@keyframes menu-social-in { from { transform: translateY(50px); } to { transform: none; } }
+
+/* ------------------------------------------------------------------ social icons */
+.social-icons { display: flex; gap: 14px; list-style: none; margin: 0; padding: 0; }
+.social-icons a {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  transition: background-color 0.25s, color 0.25s, border-color 0.25s;
+}
+.social-icons svg { width: 16px; height: 16px; }
+.menu-social .social-icons { gap: 20px; height: 42px; align-items: flex-start; }
+.menu-social .social-icons a { color: #fff; border-color: rgba(255, 255, 255, 0.4); }
+.menu-social .social-icons a:hover { background: var(--accent-alt); border-color: var(--accent-alt); }
+
+/* ------------------------------------------------------------------ footer */
+.site-footer {
+  --u: calc(100vw / 1839);
+  background: var(--footer-bg);
+  padding: calc(24 * var(--u)) var(--gutter) calc(16 * var(--u));
+  transition: background-color 0.4s ease;
+}
+.footer-grid { display: grid; gap: 36px; grid-template-columns: 1fr; }
+@media (min-width: 900px) {
+  .footer-grid { grid-template-columns: 1fr 1fr; gap: 60px; }
+  .footer-right { text-align: right; justify-items: end; }
+}
+.footer-contacts { display: grid; gap: calc(8 * var(--u)); justify-items: start; font-size: clamp(17px, calc(20.6 * var(--u)), 24px); font-weight: 500; line-height: 1.41; }
+.ft-link { display: inline-flex; align-items: center; gap: 12.8px; transition: color .25s; }
+.ft-link svg { flex: none; }
+.ft-link:hover { color: var(--accent); }
+.footer-right { display: grid; gap: 0; align-content: start; padding-bottom: calc(8 * var(--u)); }
+.footer-right h2 { margin: 0; font-size: clamp(17px, calc(20.6 * var(--u)), 24px); font-weight: 400; line-height: 1.41; }
+.footer-right address { margin-top: calc(8 * var(--u)); font-style: normal; font-size: 16px; line-height: 22px; max-width: 480px; }
+.footer-right .footer-social { margin-top: calc(32 * var(--u)); gap: 16px; }
+.footer-social a { width: 40px; height: 40px; color: var(--accent-alt); border-color: var(--accent-alt); }
+.footer-social svg { width: 18px; height: 18px; }
+.footer-social a:hover { background: var(--accent-alt); color: #fff; }
+[data-theme="dark"] .footer-social a { color: #fff; border-color: rgba(255, 255, 255, 0.5); }
+[data-theme="dark"] .footer-social a:hover { background: var(--accent-alt); border-color: var(--accent-alt); }
+.footer-bottom { display: flex; align-items: center; flex-wrap: wrap; gap: 0 16px; margin-top: calc(24 * var(--u)); font-size: 16px; line-height: 34px; }
+.footer-bottom p { margin: 0; }
+
+/* round label that follows the mouse over project cards (data-cursor="...") */
+.cursor-circle { position: fixed; left: 0; top: 0; z-index: 2147483000; width: 110px; height: 110px; margin: -55px 0 0 -55px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: color-mix(in srgb, var(--accent) 66.3%, transparent); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); color: #fff; font-size: 16px; line-height: 1.2; text-align: center; pointer-events: none; opacity: 0; transform: scale(.5); transition: opacity .3s, transform .3s; }
+.cursor-circle.is-on { opacity: 1; transform: scale(1); }
+@media (hover: none), (pointer: coarse) { .cursor-circle { display: none; } }
+@media (prefers-reduced-motion: reduce) { .cursor-circle { transition: opacity .2s; transform: none; } }
+
+/* ------------------------------------------------------------------ floating buttons + small-screen / reduced-motion rules */
+.fab {
+  z-index: 40;
+  border: 1px solid var(--foreground);
+  background: var(--background);
+  width: 52px;
+  height: 52px;
+  color: var(--foreground);
+  cursor: pointer;
+  border-radius: 50%;
+  place-items: center;
+  transition: bottom .4s cubic-bezier(.22, 1, .36, 1), opacity .3s, transform .3s, background-color .25s, color .25s;
+  display: grid;
+  position: fixed;
+  right: 30px;
+}
+
+.fab:hover {
+  background: var(--foreground);
+  color: var(--background);
+}
+
+.fab svg {
+  width: 24px;
+  height: 24px;
+}
+
+.fab-whatsapp {
+  bottom: 30px;
+}
+
+.fab-whatsapp[data-raised="true"] {
+  bottom: 96px;
+}
+
+.fab-top {
+  opacity: 0;
+  pointer-events: none;
+  bottom: 30px;
+  transform: translateY(12px);
+}
+
+.fab-top[data-show="true"] {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+
+@media (max-width: 767px) {
+  .fab {
+    width: 46px;
+    height: 46px;
+    right: 16px;
+  }
+
+  .fab-whatsapp[data-raised="true"] {
+    bottom: 88px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, :before, :after {
+    transition-duration: .01ms !important;
+    transition-delay: 0s !important;
+    animation-duration: .01ms !important;
+    animation-delay: 0s !important;
+  }
+
+  .site-loader {
+    display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .site-header .brand img {
+    width: 112px;
+  }
+
+  .header-actions {
+    gap: 12px;
+    font-size: 13px;
+  }
+}

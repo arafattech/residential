@@ -58,7 +58,7 @@ Social links (menu panel): Facebook, Instagram, YouTube, LinkedIn, TikTok. Whats
 | Text on dark / hero | `#FFFFFF` |
 | **Accent (olive)** | `#8E8A1F` (counters, links, status text, section arrows); alt `#978C21` |
 | Footer bg | `#F3EBDD` (light mode); `#5F613A` seen in dark mode |
-| Filter bar bg (projects) | `#75716D` (taupe), overlay on hero |
+| Filter bar bg (projects) | `#827466` (taupe, measured 2026-12-09), overlay on hero |
 | Amenities section bg | `#D5DED4` (sage green) |
 | Menu panel bg | `#111111`, overlay `rgba(0,0,0,0.7)` |
 | Light grey UI | `#D7D2CE` |
@@ -382,6 +382,22 @@ The reference site is a client-rendered Nuxt SPA; crawlers see an empty body unt
 
 ### Phase 0: Setup
 
+**Status: COMPLETED (2026-12-07), waiting for owner check. One item pending: MySQL (see below).**
+
+**What was built**
+- `backend/`: Laravel 12.75, Filament 5.12 admin panel at `/admin`, Sanctum, Spatie Permission, Media Library, Activitylog. User model wired for roles and API tokens. Seeder creates 5 roles and the Super Admin user. `GET /api/v1/ping` works.
+- `frontend/`: Next.js 16.5, React 19, Tailwind 4, TypeScript. Avenir (Roman 400, Medium 500, Black 900) self-hosted via `next/font/local`. Colour tokens from section 1.1 in `globals.css`. Home page calls the API and shows "API connected".
+- Redis 7 for cache and queue (via predis); cache read/write tested.
+- `README.md` with run commands, `.gitignore` covers `.env` files.
+- Checked: API returns 200, admin redirects to login, site shows "API connected: Residential (ok)", admin user password and role verified, lint and typecheck clean.
+
+**Pending**
+- ~~MySQL~~ Resolved in Phase 1: owner set MySQL credentials in `backend/.env`; database `residential` is in use.
+
+**Notes**
+- Empty `backend-crm/` folder is gone (owner removed it). `backend/` serves both API and CRM.
+- Admin login email and password are in `backend/.env` (`ADMIN_EMAIL`, `ADMIN_PASSWORD`).
+
 **Goal:** both apps exist, run, and talk to each other.
 
 **Tasks**
@@ -404,6 +420,26 @@ The reference site is a client-rendered Nuxt SPA; crawlers see an empty body unt
 
 ### Phase 1: Data core and import
 
+**Status: COMPLETED (2026-12-07), waiting for owner check.**
+
+**What was built**
+- MySQL 8 now in use (db `residential`). Migrations + models: locations, project_statuses, media_assets, icons, settings, projects, pages, team_members, news_posts, job_departments, job_types, jobs_listings, leads, lead_activities, lead_tasks.
+- `php artisan shanta:import [--skip-images] [--fresh]`: reads Shanta's public Wagtail CMS API (`cms.shantaholdings.com/api/v2`), so no HTML scraping was needed. Caches raw JSON, downloads every image, fills all tables, prints a report. Safe to re-run (resumable).
+- `php artisan shanta:import-icons`: rebuilds the 57 amenity SVG icons from Shanta's JS chunks.
+- Imported and verified in DB: **95 projects** (23 ongoing / 8 upcoming / 64 completed), 15 locations, 3 statuses, 8 team, 73 news/event/blog, 9 job departments, 20 jobs, 21 pages, **57 icons (57 with SVG)**, **2,133 images (1.4 GB, 0 failed)**, 18 settings (contacts + social links; analytics IDs left empty on purpose).
+- Images are plain files in `backend/storage/app/public/cms/images/` (served at `/storage/cms/images/...`, needs `php artisan storage:link`). Next.js `next/image` does resizing, so no Media Library conversions yet.
+- Admin (Filament) has a read-only list for every table. Projects list shows status/location names, filters (status, location, type), sorted in Shanta's order. Leads list is empty (CRM comes later).
+- Viewed in browser: all lists load with correct totals; sample image URL serves; Feroza imported correctly (platinum layout, Ongoing, Baridhara, 20 amenities).
+
+**Notes / risks**
+- Real count is 95 projects, not the 48 first seen on the live site (the site list loads 20 per status).
+- Three project layouts exist (residential / platinum / commercial); stored in `projects.layout`. Phase 4 must handle all three.
+- Videos (mp4/Vimeo) stay as remote URLs, not downloaded.
+- Blog and news can share a slug, so `news_posts.slug` is not unique; uniqueness is `(kind, slug)`.
+- Shanta's analytics/tracking IDs were NOT imported.
+- Admin tables are read-only for now; editing forms arrive in Phase 2 onward.
+- Some admin lists (Pages, Settings, Media Assets) still show raw columns; they get proper forms later.
+
 **Goal:** all Shanta content and images live in our database, so every later phase has real data to show.
 
 **Tasks**
@@ -414,7 +450,7 @@ The reference site is a client-rendered Nuxt SPA; crawlers see an empty body unt
 - Import report: counts of what was imported and a list of anything missing.
 
 **Owner check**
-- Open admin database pages (basic Filament list for each table is enough here) and confirm counts: **48 projects** (20 ongoing, 8 upcoming, 20 completed), **15 locations**, **8 team people**, **9 Firsts slides**, **7 business categories**, **6 stats**, **news posts**, **9 job departments**.
+- Open admin database pages (basic Filament list for each table is enough here) and confirm counts: **95 projects** (23 ongoing, 8 upcoming, 64 completed; the live site list loads 20 at a time, the CMS holds all 95), **15 locations**, **3 statuses**, **8 team people**, **73 news/event/blog posts** (45 news, 24 events, 4 blog), **9 job departments**, **20 jobs**, **21 pages** (home, about pages, indexes), **57 amenity icons with SVG**, and about **2,133 images** on disk.
 - Open 3 random projects (for example Feroza, Dhaka Tower, Skymark): name, address, facts, amenities, hero and gallery images are present.
 - Open the team list: all 8 names, titles, bios, photos.
 - Check the import report: no unexpected "missing" items.
@@ -424,6 +460,26 @@ The reference site is a client-rendered Nuxt SPA; crawlers see an empty body unt
 ---
 
 ### Phase 2: Admin foundation (settings, theme, menu, sliders)
+
+**Status: COMPLETED (2026-12-07), waiting for owner check.**
+
+**What was built**
+- **Site Settings** screen (admin sidebar, tabs): Contact (hotline, sales phone, WhatsApp, emails, address), Social (5 links), Footer (copyright, extra text), Analytics & SEO (GTM, GA4, Meta Pixel, Clarity IDs, default title/description, Search Console code, map key; all empty by default), Theme (12 colours from section 1.1, font name, light/dark logo, favicon). Values live in the `settings` table.
+- **Menu**: full Shanta menu seeded (21 items, 3 sub-menus). Edit, add, delete, parent select, "Shown" toggle per item, drag-to-reorder (also keyboard reorder).
+- **Sliders**: generic slider with slides (title, subtitle, text, image, alt text, button text/link, show toggle, drag order, clone).
+- **Users**: create/edit users and assign roles. Only Super Admin / Admin can open Users and Site Settings; Content Editor sees Menu and Sliders plus content lists but not Settings or Users. Only a Super Admin can see or give the Super Admin role.
+- **API:** `GET /api/v1/layout` (site, contact, social, footer, analytics, theme colours + ready CSS variables, font, logo URLs, nested active menu) and `GET /api/v1/sliders/{key}` (active slides in order). Layout is cached in Redis and cleared automatically on any change.
+- Shanta logo (leaf + wordmark) copied as SVG, light and dark versions, in `backend/storage/app/public/branding/`.
+- Seeder `SiteDefaultsSeeder` fills theme, logos, SEO keys and the menu (safe to re-run; run `php artisan db:seed --class=SiteDefaultsSeeder` on a new machine).
+- Tests: `php artisan test --filter=Phase2Test` (6 tests: API contents, setting change reflected, hide + reorder menu, Content Editor blocked from Settings/Users, settings save, slider API). All pass. Tests use in-memory SQLite, never the real MySQL.
+
+**Checked in the browser:** changed hotline and accent colour in Site Settings, `/api/v1/layout` returned the new values (then reverted); hid a menu item, it disappeared from the API (then restored); created a slider with 3 slides through the admin form, `/api/v1/sliders/{key}` returned 3 slides (then deleted it); Users page lists roles.
+
+**Notes**
+- Drag-and-drop reorder was verified through the same server call the drag uses (automated test); the browser tool could not simulate a mouse drag, so please try the drag once.
+- Dark logo is the light logo with the wordmark recoloured white; replace it in Theme if Shanta's own dark logo differs.
+- Home page sliders (hero, featured, etc.) will use their own structure in Phase 5; the generic slider is for extra banners.
+
 
 **Goal:** the owner can control the global parts of the site from the admin.
 
@@ -448,6 +504,30 @@ The reference site is a client-rendered Nuxt SPA; crawlers see an empty body unt
 
 ### Phase 3: Frontend shell
 
+**Status: COMPLETED (2026-12-07), waiting for owner check.**
+
+**What was built (all data comes from `GET /api/v1/layout`)**
+- **Header:** Shanta logo (light and dark version switch with the theme), LIGHT/DARK pill toggle, MENU + two-line burger. Header hides when scrolling down and returns on scroll up, gets a solid background once scrolled.
+- **Slide-in menu panel** (520px, from the right, `#15171B`, dim overlay): Search Projects box (goes to `/projects?q=...`), top-level links, sub-menus for About Shanta / Projects / Contact Us with BACK, CLOSE, Follow Us icons. Items animate in one by one. Escape closes, page scroll is locked, focus moves into the panel. Full-width on phones. All links are real `<a href>` in the HTML (crawlable); sub-menus are in the HTML too.
+- **Footer:** Hotline, Sales, Email, copyright (left); Address and social icons (right). Stacks on phones. Dark mode uses `#5F613A`.
+- **WhatsApp float button** (wa.me link from the admin number) and **scroll-to-top** button.
+- **Theme:** LIGHT/DARK saved in the browser (no flash on reload). Colours are CSS variables written from the admin Theme settings.
+- **Smooth scroll** (Lenis), **loader** (logo fade at first load), **page fade** on every navigation, reduced-motion respected.
+- **Block renderer skeleton** (`components/blocks/BlockRenderer.tsx`, register one component per CMS block type in later phases), **404 page**, skip-to-content link, one `<main>` landmark.
+- **SEO base:** page title, description, Search Console tag, favicon, `metadataBase` come from the admin. 404 and placeholder pages are `noindex`.
+- **Instant updates:** Laravel calls `POST /api/revalidate` (secret header) whenever settings or the menu are saved, so the site shows the change on the next reload. Without it the site refreshes itself within 60 seconds. Secret is `REVALIDATE_SECRET` in both `.env` files.
+- API CSS variables renamed `--site-*` (avoids a clash with Tailwind).
+
+**Checked in the browser:** menu opens, About Shanta / Back / link navigation / close all work (same layout as shantaholdings.com); LIGHT/DARK turns the page `#212121` and back, footer becomes `#5F613A`, choice survives reload; footer matches the reference; phone width (390px) header and menu work; browser console has no errors; `next build` passes (home is prerendered); lint and type check clean. Changing the hotline in Laravel shows in the site footer immediately.
+
+**Notes**
+- **Temporary:** `app/[...slug]/page.tsx` shows "This page is built in a later phase" for menu links whose pages do not exist yet (marked noindex). It is deleted as real pages are added in Phases 4 to 9.
+- The home page is a placeholder until Phase 5.
+- Not copied on purpose: the small "Made By" credit logo in the Shanta footer (third-party credit). The admin "Extra footer text" field can hold any credit line.
+- Production note: `next build` needs the Laravel API running (menu and theme are fetched at build time and then refreshed).
+- Analytics scripts (GTM/GA4/Pixel/Clarity) were added in Phase 10; the IDs are in Site Settings.
+
+
 **Goal:** the frame of every page looks and behaves like Shanta.
 
 **Tasks**
@@ -469,6 +549,24 @@ The reference site is a client-rendered Nuxt SPA; crawlers see an empty body unt
 ---
 
 ### Phase 4: Projects (first full vertical slice)
+
+**Status: COMPLETED (2026-12-07), waiting for owner check.**
+
+**What was built**
+- **Admin (Filament):** Projects resource with tabs Basics (name, slug, status, location, type, layout, address, microsite link, published, order), Card & SEO (thumbnail, SEO title/description, share image) and Page content (a block builder: Banner, Overview with big numbers and facts, Text highlight, Amenities with icon picker and slider photos, Gallery, Video, VR, Location, Contact form). Drag rows in the list to set the order shown on the site. Icons resource (SVG paste, live preview, scripts stripped on save), Locations, Statuses, and the Pages resource (edit title, SEO, and the /projects hero heading and image) are editable. Content Editors can edit; Settings/Users stay Admin only.
+- **API:** `GET /projects` (status, location, type, q, page, per_page), `/projects/filters`, `/projects-slugs`, `/projects/{slug}` (sections with resolved images and amenity SVGs, SEO, 4 related), `POST /projects/{slug}/inquiry` (creates a Lead, honeypot, 6 per minute), `GET /pages/{slug}`. Imported project content converted once to one clean block shape (`php artisan projects:canonicalize`). Admin saves tell the site to refresh instantly.
+- **Site:** `/projects` (hero from admin, taupe filter bar with Location / Status (x) / Project Type dropdowns and live search, 2-column staggered grid, Clear, Load more as real `?page=N` links), landing pages `/projects/ongoing|upcoming|completed`, `/projects/[slug]` in three layouts (platinum 31, residential 53, commercial 11 projects) following the block order set in admin; slider with arrows and counter, Reveal animations, Interested form (Next proxies to Laravel `/api/inquiry`), related projects slider, white header over photo heroes.
+- **SEO:** title/description/Open Graph from the admin SEO tab (falls back to name and address), canonical URL, Breadcrumb and Residence JSON-LD, all 95 projects prerendered, filtered/paged list views are `noindex,follow`.
+- Menu items Ongoing/Upcoming/Completed now point to `/projects/ongoing` etc.
+
+**Checked:** list, filters, live search ("mir" shows Mirage and Zenith), Clear, Feroza / Nawratan / Pinnacle in the browser; inquiry via the site makes a lead; editing a project in the admin shows on the site on the next load, a new published project appears on `/projects`; 13 PHP tests pass; lint, type check and `next build` clean.
+
+**Notes**
+- Reference shows the first 20 per status; ours shows all (23 ongoing, 8 upcoming, 64 completed) with Load more.
+- An unknown project address returns the 404 page with `noindex` (HTTP status is 200 while streaming; fine for search engines because of noindex).
+- Imported project `lat/lng` were unusable and are not used; the map is the area-outline image plus "View on Map" link.
+- Amenity photos uploaded in admin get their size read from the file automatically.
+- Gallery has no zoom/lightbox yet (can be added in Phase 10 polish).
 
 **Goal:** projects work end to end: admin, API, public pages.
 
@@ -493,6 +591,28 @@ The reference site is a client-rendered Nuxt SPA; crawlers see an empty body unt
 
 ### Phase 5: Home page
 
+**Status: COMPLETED (2026-12-07), waiting for owner check.**
+
+**What was built**
+- **Hero:** huge thin "setting standards" headline, framed picture that widens to full width as you scroll, 10 slides on a timer (about 5.6 s) with a vertical-slice wipe drawn on a canvas (no WebGL needed). First slide is plain HTML for fast load; pauses off-screen; reduced-motion shows a still image.
+- **Intro** paragraph and small image, **scrolling words strip** over a looping **video** (Vimeo background player, or an uploaded mp4).
+- **Featured Projects:** full-screen slider (crossfade, arrows, dashes, auto 8 s, pauses on hover), picked projects in admin, small video box bottom right, separate phone image.
+- **Numbers band:** mixed-weight heading (`**bold**` markers), six count-up numbers around the building image.
+- **Projects map:** outlined PROJECTS word, map with olive pins (90 projects), filter bar (All Locations / Project Status / Project Type), popup card with link to the project, full-screen button; grey in light mode, dark in dark mode.
+- **Explore:** centred panel slider (video plays on the active panel), **Businesses:** card carousel with "+" showing the group's companies, **Let's Connect.**
+- Organization + WebSite JSON-LD, canonical, SEO title/description from admin.
+- **Admin:** Pages > Home has a builder: hero slides (add/remove/reorder), intro, featured projects (pick from published projects), numbers, map, explore, businesses, connect. Delete a section to hide it. Project form got Map position (latitude/longitude). Saves refresh the site at once.
+- **Data:** home content converted to one clean block shape (`php artisan home:canonicalize`, 11 videos, about 20 MB, saved to `storage/app/public/cms/videos`); map coordinates fixed from the map links (`php artisan projects:fix-coords`, 5 projects have no position and are not on the map).
+- API: `GET /api/v1/home`, `GET /api/v1/projects-pins`.
+
+**Checked in the browser:** every section scrolled top to bottom (light, dark, 390px phone width), slides advance, pin popup, Businesses "+", Explore and Featured arrows, video plays; hiding Businesses / changing a number / reversing hero slides in admin data changed the site; 14 PHP tests, lint, type check and `next build` pass.
+
+**Notes**
+- **Map uses OpenStreetMap tiles (Leaflet), not Google Maps**, because Google needs an API key with billing. The tiles are coloured grey/dark with CSS. For heavy production traffic use a hosted provider or Google (the key field exists in Site Settings).
+- Reference hero uses WebGL distortion; ours is a slice wipe on canvas that looks similar and is lighter.
+- Not copied: the faint building line-art behind the map and the decorative arcs around Explore.
+- Explore/Featured videos are local files now (not hot-linked from shantaholdings.com).
+
 **Goal:** the most complex page, matching the reference.
 
 **Tasks**
@@ -515,6 +635,26 @@ The reference site is a client-rendered Nuxt SPA; crawlers see an empty body unt
 
 ### Phase 6: About pages
 
+**Status: COMPLETED (2026-12-07), waiting for owner check.**
+
+**What was built**
+- All 7 About pages from the menu, plus **Policy & Activities**, are rendered from admin content (`/about-us/our-story`, `our-teams`, `why-shanta`, `our-businesses`, `our-clients`, `ehs`, `csr`, `policy-activities`). `/about-us` goes to Our Story.
+- **Our Story:** banner with title overlapping the picture, Foundation with READ MORE (full text is in the page for search engines), Who We Are, logo rationale, Vision / Mission, 6 Values accordion.
+- **Our Team:** featured Managing Director row, Board grid, Senior Management row. SHOW MORE / SHOW BIO opens a full-screen overlay (photo + full bio, long bios scroll, close with ×, Esc or click outside, page does not scroll behind it).
+- **Why Shanta:** 6 pillar cards with "+" text, **Firsts of Shanta** slider (1 / 9, arrows, click a side slide, wraps around, floating small images and big name).
+- **Our Businesses:** collage banner + 4-column tiles, "+" shows the group companies as links. **Our Clients:** logo wall. **EHS:** image collage, text blocks, floating picture. **CSR:** animated heading that lights up word by word + 3-column tiles with "+".
+- **Admin:** Pages > pick a page > Content builder (19 section types: banner, story, columns, vision/mission, values, cards, firsts slider, tiles, logos, ...). Add / remove / reorder; text boxes are rich text and are cleaned (only safe tags kept). People are edited in **Team Members** (name, role, group, photo, bio, order by drag, published). Saving refreshes the site at once.
+- **Data:** imported about-page blocks converted to one clean shape (`php artisan pages:canonicalize`, safe to run again). API: `GET /api/v1/pages/{path}` (blocks resolved, SEO title like "Our Story | About Shanta") and `/api/v1/pages-paths`.
+- SEO: server-rendered HTML, canonical, title/description/share image per page (from admin SEO tab or page banner), pages pre-built for speed.
+
+**Checked in the browser:** all 8 pages scrolled top to bottom against the reference (light, dark on Our Team, 390px phone width on Our Story / Our Team / Why Shanta); all 8 team overlays open and close; Firsts slider moves and counter changes; "+" tiles open; changing a team bio and a Firsts headline in the data changed the site within seconds (then reverted); 15 PHP tests, lint, type check and `next build` pass.
+
+**Notes**
+- Pages still holding old unconverted blocks (Life at Shanta, Contact pages) keep the "built in a later phase" notice until their phase.
+- Banner picture starts framed and opens to full width during the first 250px of scroll (same as reference). Why Shanta cards and Businesses/CSR tiles show their text on mouse hover (dark panel); on touch screens the "+" button does it.
+- Title overlap on banners uses a colour split instead of a blend mode, so it looks the same in every browser.
+- Small differences from reference: card labels on Why Shanta are uppercase, EHS images are placed by position (first image is the small LEED badge).
+
 **Tasks:** Our Story (logo rationale, vision, mission, 6 values, READ MORE), Our Team (rows, SHOW BIO full-screen overlay), Why Shanta (6 pillar cards, Firsts of Shanta slider 1/9), Our Businesses (mosaic), Our Clients (logo wall), EHS, CSR.
 
 **Owner check**
@@ -526,6 +666,27 @@ The reference site is a client-rendered Nuxt SPA; crawlers see an empty body unt
 ---
 
 ### Phase 7: News, Life at Shanta, Careers, Privacy
+
+**Status: COMPLETED (2026-12-08), waiting for owner check.**
+
+**What was built**
+- **News & Events** `/news-events`: big heading + "Stay updated with us" (editable), pill tabs All / News / Event (plain links, `?type=`), 3-column cards with the huge date number half over the image, month/year, small type tag, title. Cards load as you scroll (first 12 are in the page HTML). Bangla titles show in a Bangla font (Noto Sans Bengali; Avenir has no Bangla letters). 73 imported posts (45 news, 24 events, 4 blog; blog posts are not in the list but have their page).
+- **News detail** `/news-events/{slug}`: Back, "News & Event", title, date, cover image, text, photo slider with arrows, SHARE bar (Facebook, LinkedIn, X as plain links, no tracking). NewsArticle structured data, canonical, share image.
+- **Life at Shanta** `/life-at-shanta`: banner, animated heading, text with "Current openings" link, testimonial slider (3 people) with big names over the photos.
+- **Careers** `/career`: banner, "Filter by Department" dropdown (9 departments, also works as links), job list or "No Jobs Available". **Job page** `/career/{slug}`: title, department / type / level / location, apply-by date, description, **Apply form** (name, email, phone, note, CV as PDF/Word up to 5 MB). JobPosting structured data.
+- **Privacy Policy** `/privacy-policy`: comes from the page content, same text as the reference.
+- **Admin:** News & Events (add / edit / delete: title, type, date, cover, text, more photos, SEO), Jobs (title, department, type, level, location, deadline, open on/off, description), Job departments (drag to reorder), **Job applications** (list, status New / Shortlisted / Interview / Rejected / Hired, CV download only for signed-in admins). Each application also creates a CRM lead of type "career". Pages > News & Events has the "Stay updated" line; Pages > Life at Shanta has a Testimonial slider section.
+- **Safety:** CVs are stored privately (never a public link), only PDF/DOC/DOCX up to 5 MB, spam trap field, 5 applications per minute per visitor. A job disappears from the site after its deadline or when switched off.
+- **API:** `GET /api/v1/news`, `/news/{slug}`, `/news-slugs`, `/jobs`, `/jobs/{slug}`, `/jobs-slugs`, `POST /api/v1/jobs/{slug}/apply`. New commands: `php artisan news:canonicalize` (moves old photo-slider data into "More photos"), `pages:canonicalize` now also converts Life at Shanta.
+
+**Checked in the browser:** news list (light, dark, 390px), tabs, scroll loading (12 to 24 to 36), Bangla card, detail page with slider and share, career list, department filter, job page and form, Life at Shanta slider, Privacy page; an application sent through the website landed in admin data with a private CV and a lead (then removed); a test news post added in the database showed on the list, in the Event tab and not in the News tab (then removed); 23 PHP tests (8 new), lint, type check and `next build` pass.
+
+**Notes**
+- All 20 imported jobs are closed or past their deadline (same as the reference, which shows "No Jobs Available"). Add a job in admin to see the list.
+- A missing news / job page shows "not found" with a noindex tag (real 404 status added in Phase 10).
+- Life at Shanta slider does not loop (reference loops); arrows stop at the first and last person.
+- Share links go to the public site address set in `NEXT_PUBLIC_SITE_URL`.
+- Deleting many posts with one database command does not refresh the site at once (admin delete does); the site catches up within a minute.
 
 **Tasks:** News list (All/News/Event tabs, big date cards), news detail, Life at Shanta (testimonial slider, current openings link), Careers (department filter, job list, job detail, apply form with CV upload), Privacy Policy.
 
@@ -539,6 +700,15 @@ The reference site is a client-rendered Nuxt SPA; crawlers see an empty body unt
 
 ### Phase 8: Contact pages and lead capture
 
+**Status: COMPLETED (2026-12-08), waiting for owner check.**
+- Admin **Forms** (new menu item): name, short name, lead type (contact / client / landowner), look (underline or two-column boxes), submit label, success message, email to notify, on/off, and a drag-to-reorder list of fields (label, type, required, where it goes in the lead, placeholder, hint, column). 3 forms are installed: Contact, Landowners, Clients (`php artisan forms:install`, safe to run again).
+- Site: Contact Us (big title and image, Landowners/Clients rows, Get in Touch with hotline/sales/email/address from Site Settings, Find Us map with a pin), Landowners and Clients pages with the boxed form. Pages use the CMS blocks `contact_hero`, `form`, `map` (editable in Pages).
+- Spam protection: hidden honeypot field, 5 submits per minute per IP (6th gets 429), optional Cloudflare Turnstile (set `TURNSTILE_SECRET` in backend/.env and `NEXT_PUBLIC_TURNSTILE_SITE_KEY` in frontend/.env.local; off by default, widget not yet tried against the live service).
+- Each submit creates a Lead (right type, land address/size, UTM and page URL), a form submission record, and an email to the notify address (landowners use the land email; mail goes to `storage/logs/laravel.log` while `MAIL_MAILER=log`). The project "Interested?" form on project pages now also sends the email.
+- Leads list in admin: newest first, type badge, type filter.
+- Tests: 33 pass (10 new in Phase8Test).
+- Not done on purpose: the lead detail/CRM views are Phase 9; the map uses OpenStreetMap, not Google.
+
 **Tasks:** Contact Us (cards, Get in Touch form, hotline/email, Find Us map), Landowners form (land address, land size), Clients form, shared form component driven by the admin form builder, spam protection (captcha + throttle), email notification, success message.
 
 **Owner check**
@@ -550,6 +720,17 @@ The reference site is a client-rendered Nuxt SPA; crawlers see an empty body unt
 ---
 
 ### Phase 9: CRM
+
+**Status: COMPLETED (2026-12-09), waiting for owner check.**
+- **Leads** (admin): list newest first with filters (type, status, project, source, assignee, not assigned, date range), search, column picker, bulk **Assign to...** and **Change status...** (managers), **Export CSV** of what the list shows (managers; Excel-safe). A lead opens in one page: contact, pipeline (status, owner, project, budget), land details for landowners, where it came from, a **Timeline** (notes, calls, emails, visits; status and owner changes are added automatically) and **Follow-up tasks** (due date, Mark done, overdue in red).
+- **Round-robin**: every new lead (website forms, project inquiry, added in admin) goes to the Sales Agent who got a lead longest ago. Career leads are not assigned (HR). The agent gets a bell notification and an email (log mail for now).
+- **Convert to customer** button on a lead: makes a Customer, marks the lead Won, adds a timeline line. **Customers** list in the menu.
+- **Roles**: Super Admin / Admin / Sales Manager see all leads; Sales Agent sees only own leads (a direct link to someone else's lead gives 404) and cannot assign, export or delete. Only Super Admin / Admin can delete. Content Editor has no access to leads.
+- **Dashboard**: New today / this week, Open leads, Won this month, Follow-ups due; charts by pipeline status, type and top projects; table of follow-ups due (agents see their own). Numbers follow the same role rule as the list.
+- **Reminders**: `php artisan crm:remind` (scheduled every 5 minutes; needs the scheduler: `* * * * * php artisan schedule:run`) tells the task owner once when a follow-up is due.
+- **Audit log** (Admins only): who changed what on leads and customers, when.
+- Tests: 46 pass (13 new in Phase9Test).
+- Not done on purpose: SMS (only bell + email), units/bookings (later), per-user "mine only" switch for managers.
 
 **Tasks:** Lead list (filters, search, bulk assign, CSV export), lead detail timeline (notes, calls, tasks, status changes), pipeline statuses, round-robin assignment, notifications to assignee, convert to customer, dashboard (by source, project, status, due follow-ups), roles (Sales Manager sees all, Sales Agent sees own), audit log.
 
@@ -563,6 +744,45 @@ The reference site is a client-rendered Nuxt SPA; crawlers see an empty body unt
 ---
 
 ### Phase 10: SEO, performance, polish
+
+**Status: COMPLETED (2026-12-10), waiting for owner check.**
+- **Sitemap**: `/sitemap.xml` is an index of `/sitemaps/pages.xml`, `projects.xml`, `news.xml`, `jobs.xml` (only when a job is open) and `locations.xml`, each with `lastmod`; projects, news and pages also carry an image entry (image sitemap). Only published, already-visible content is listed. Data comes from `GET /api/v1/seo/sitemap`.
+- **robots.txt**: default blocks `/admin`, `/api/` and `/preview`; editable in Admin > Site settings > Analytics & SEO. The `Sitemap:` line is always added.
+- **Redirect manager**: Admin > Redirects (old address, new address or full link, 301 / 302, active, note). Runs in `frontend/src/proxy.ts` from an in-memory list that refreshes within a second of saving. Changing the slug of a project, news post or job adds a 301 from the old address automatically (no chains; going back removes the loop).
+- **Real 404 status**: addresses that do not exist (wrong project, news, job, location or page) now return HTTP 404 with the 404 page. The proxy checks them against `GET /api/v1/seo/paths`; new content is visible at once. Closed jobs, unpublished and future-dated items also give 404.
+- **SEO settings** (Site settings): title ending (for example `| Shanta Holdings`, not doubled when the title already has the name), default meta description, default share image, X handle, Google and Bing verification, robots.txt. Every page uses one helper (`pageMeta`) for title, description, canonical, Open Graph and Twitter card; pages without a share image use the default one.
+- **JSON-LD**: Organization + WebSite with SearchAction (site-wide); BreadcrumbList on all inner pages; ApartmentComplex / Place with geo on projects; NewsArticle; JobPosting; CollectionPage + ItemList on location pages; RealEstateAgent / LocalBusiness on Contact (from Site settings).
+- **Location landing pages**: `/projects/location/{slug}` ("Projects in Gulshan"), indexable, in the sitemap.
+- **Analytics**: GTM, GA4, Meta Pixel and Clarity load only when an ID is set in Site settings (format checked; `afterInteractive`, Clarity `lazyOnload`). Events `form_submit` (form key) and `whatsapp_click` go to dataLayer / gtag; Meta gets `Lead` on form submit.
+- **Error pages**: styled 404, 500 (`error.tsx`) and a last-resort `global-error.tsx`.
+- **Performance and accessibility**: Home explore videos are requested only when near the screen (mobile Home 52 to 85); the Projects list keeps its height while loading (layout shift 0.29 to 0); a few greys darkened for contrast; the home marquee uses a valid ARIA role; descriptions built from rich text keep a space between paragraphs; alt text that is only a file name is ignored (decorative images have empty alt).
+- **Lighthouse (desktop, local production build)**: Home 94 / SEO 100 / A11y 97; Project 99 / 100 / 97; News 100 / 100 / 95; Projects list 99 / 100 / 96. Mobile: Home 85, Project 83. `frontend/lighthouserc.json` + `npm run lighthouse` run it again with Lighthouse CI.
+- **Design match pass (hero)**: home headline is now the same vector lettering as the reference (as wide as the picture, words fade in one after the other); the slide change is a WebGL "glass slat" refraction (120 slats, about 1 s, every 4.5 s) instead of the old wide strips; the marquee text is outline-only at the reference size; on page load the words fade in, then the header slides down and the picture opens from the middle to both sides (no logo overlay on the home page). Still to compare in a later pass: featured-projects wipe, explore slider, video caption + mute button, project-page sliders.
+- **Design match pass (stats)**: "Witness, As We Transform Your Land to a Landmark" now has the reference layout (left numbers right-aligned, right numbers left-aligned, big centre building picture) and the picture rises into place while the section scrolls past, cut off by the section bottom, so it looks like it grows from small to big. The numbers show without thousand commas (1500+), as on the reference. The heading text appears letter by letter in random order while scrolling (starts when the heading is near the bottom of the screen, done when it is about 40% up), same as the reference; heading size 70px at 1854px width like the reference.
+- **Design match pass (businesses)**: business cards now react to the mouse like the reference: on hover the dark panel grows over the whole picture, the "+" fades out and the company links (with a small arrow) slide in (Financial Services shows Shanta Securities, Shanta Asset Management, Shanta Equity). Touch and keyboard still work through the "+" button. BUSINESSES title is two layers like the original: solid letters behind the pictures, white outline in front. The row now moves one card per arrow click (0.3 s) and goes round and round without an end, can also be swiped or dragged, and starts with Financial Services, same as the original. The title slides in from the left the first time it comes into view. Card shape 400 x 492 and arrow spacing match the original.
+- **Design match pass (intro, word line, video)**: the long line "Prime Locations . Leading Consultants . ..." is now two layers centred on the top edge of the video (dark letters behind the video, thin white outline in front) and it slides left with the scroll, 0.525 px per px, not on a timer. The small night picture floats up faster than the page after it passes the middle of the screen, and the video rises into place (slowing as it arrives) with the word line riding on it. All three stay still when the visitor asks for reduced motion. Sizes and gaps of the intro block (text column, 21.5%-wide picture overlapping the video corner, video 72.8% wide straight under the text) were measured on the original and match it to the pixel at 1854px width; an earlier version had them too far apart.
+- **Design match pass (featured projects slider)**: rebuilt from measurements on the original. Height 80% of the screen, even 40% dark layer (no side gradient), text block and controls at the original positions and sizes (they scale with the page width). Slide change: the new picture rises from below while it slowly zooms out, the old one slides up and is cut off from the bottom (1.3 s); the words fade out, change, fade in; the small video box (500 x 300, inside the section, bottom right) slides sideways to the next one. The dashes are short bars; the active one fills over 8 s and then the next project comes. No pause on hover (the original does not pause). Still to check against the original: what the "View Project" dot does on hover.
+- **Design match pass (explore slider)**: rebuilt as the original's 3D-style row: the middle card is 895 x 553 (at 1839px wide), the cards on each side get 8% smaller and move closer together with every step, and the row goes round without an end. It moves by itself every 3 seconds (0.85 s slide, only while the section is on screen) and on arrow click; clicking a side card brings it to the middle. The card name sits on the bottom edge of the picture (solid letters behind, thin outline in front). The whole row rises into place while the section scrolls into view. Sizes of title, gaps and arrows match the original.
+- **Design match pass (video sound button)**: the home video block now has the original's round 64 px sound button at the bottom right (47 px from the right edge, 35 px from the bottom, thin white outline, slash over the speaker while muted). Click turns the sound on or off (works for a local mp4 and for the Vimeo fallback), a light fill shows on hover, and it has a keyboard focus ring and a spoken label. The caption ("Some places transcend...") and the Shanta logo are part of the video itself, as in the original, so nothing else was needed.
+- **Design match pass (news sliders)**: the news post page now has the original's two sliders. (1) Photo row under the text: 3.5 pictures at a time, all cropped to the same 351 x 198 shape with 40 px gaps, one picture per click, 48 px round arrows underneath (20 px below the pictures), arrows turn half-faded at the two ends, moves by itself every 5 seconds until the visitor clicks, swipes or tabs into it. (2) New "NEXT NEWS & EVENTS" slider at the bottom (under the share bar): bold 20 px heading with the arrows on the right and a thin line under, three cards at a time on wide screens (two on laptops, one on phones, 40/30/20 px gaps), each card has the picture with a dark film (gets darker on hover), a small plus circle, the big date number half over the picture (solid dark behind, white outline in front), month, and the title on a beige card. It shows the posts just newer than this one first, then older ones. Also fixed: the main picture of a post is now cropped to the original's 1329 x 749 shape (before it showed the full tall photo), the share bar has the line below it like the original, and September now reads Sep (was Sept).
+- **Design match pass (project page sliders, Platinum layout such as Magnus)**: three sliders rebuilt like the original. (1) Features & Amenities: one 946 x 534 picture at a time (no peeking neighbour), slides sideways with a 2 second glide, goes round without an end, moves by itself every 5 seconds until the visitor uses it; "1 / 4" counter and two 48 px round arrows sit to the right of the picture. The heading is 70 px with solid dark letters behind the picture and a white outline in front of it, half over the top edge of the picture. The sage band now starts 174 px below the top of the picture. (2) Gallery: full-width pictures (1854 x 1059 shape) that swap instantly (no slide), loops, round 64 px arrows on the picture 37 px from each side, "MAGNUS" 80 px title centred on the top edge of the picture (solid behind, outline in front). Only the shown picture and its two neighbours are loaded, so 30 photos do not all download. (3) Explore More Projects: three square cards at a time (30 px gaps), the row runs to the right edge of the screen, card text sits bottom left (30 px bold name, 16 px address) over a dark fade that covers the whole card, bare 41 x 22 arrows under the row at the left, 1 second slide, moves every 10 seconds, heading 50 px. Other layouts (Residential, Commercial) still use the older slider; not checked against the original yet.
+- **Design match pass ("View Project" hover circle)**: moving the mouse over a project card now shows the original's round olive label that follows the mouse: 110 px circle, the site's olive colour at about two thirds strength with a 5 px blur behind it, white 16 px text, centred on the mouse and trailing it a little, grows in and fades in over 0.3 s (starts at half size). The text is "View Details" on the project list pages and "View Project" on the Explore More Projects cards (same as the original). One shared component (CursorCircle) in the layout; any element with a data-cursor attribute shows the circle with that text. Mouse only: nothing on touch screens, and no trailing/zoom when the visitor asked for less motion. The home page has no such circle in the original, so none is added there.
+- **Design match pass (news list cards and header)**: the News & Events list now matches the original. Cards: 3 per row, 48 px between columns and 49 px between rows, picture in 16:9 shape with the dark film (darker on hover), big date number half over the picture (solid behind, white outline in front), month and a small round-edged "News / Event" tag on the same line, title 20 px medium on a light beige card (rows stretch to the tallest card, so a 3-line title makes the whole row taller, same as the original). Before, the picture was 3:2, the number was thinner and the card colour/spacing were different. Header: title 101 px medium at 200 px from the top, "Stay updated with us" 25 px on the right, filter pills 54 px high with 20 px gaps (active pill dark with beige text). The list card and the "next news" slider card now share the same drawing code.
+- **Design match pass (news post page: header, text, share bar)**: positions now match the original to the pixel (measured at 1839 px wide): Back link at 148 px (16 px text), "News & Event" label at 210, title 30 px medium at 242, date line at 307 with a thin line under it, the main picture at 410. Text under the picture: 18 px with 1.5 line height (was 16 px / 1.75), headings (the Source / Date / title lines) 30 px medium, paragraphs have no extra gap (the original spaces them with its own blank lines; an empty paragraph made in the admin editor shows as one blank line), links in the lighter olive, the divider line is the browser-style grey rule, 50 px of space and a thin line between picture and text. Share bar: 116 px tall, "Share:" label and three 52 px round icons 15 px apart, lines above and below, 236 px below the photo row; the Next News heading follows 98 px under it and the cards start 50 px under the heading line. Known difference: our footer is taller (255 px, the original 201 px); not touched here.
+- **Design match pass (footer)**: footer is now 201 px tall like the original (it was 255 px): contact lines 20.6 px medium, 37 px apart, each ending with a small up-right arrow and the whole line is a phone / mail link; copyright line at the bottom left (the admin footer text, if any, follows after a thin "|"); right side: "Address" 20.6 px regular, address 16 px in two lines, five 40 px round social icons 16 px apart in the lighter olive. All sizes scale with the page width. Not copied on purpose: the original's "Made By" logo of its web agency; put your own credit in Admin > Site settings > Footer text if wanted.
+- **Design match pass (MENU toggle and slide-in menu)**: copied from the original. The right panel (520 px wide, full width under 577 px) slides in from the right in 0.8 s (fast start, soft stop) and slides out in 0.45 s; the page behind is no longer dimmed (it was 70% black); clicking outside still closes it. The main list lines (Home, About Shanta, Projects, Life At Shanta, Careers, News & Events, Contact Us, Privacy Policy) start 250 px to the right and slide left into place over about 1 s, each one 50 ms after the one above (the search bar stays still), exactly measured from the original; then "Follow Us" and the five round social icons rise 50 px into place last (starts 0.7 s, takes 0.9 s). Sizes copied: search bar 59 px high with the magnifier inside, grey placeholder and a line that shows only on focus; menu items 25 px medium, 66 px apart, hover only turns olive (no nudge); sub menu (About / Projects / Contact): title 25 px olive, links 21 px medium indented 16 px, 59 px apart; going in, the main list slides out to the right and the sub list comes from the left (0.5 s), Back does the reverse. "BACK" and "CLOSE x" are 14 px capitals (small 6 px arrow, 16 px x); on phones only the x shows. Social icons 20 px apart, bottom of the panel 40 px from the edge. If the screen is short the panel scrolls instead of overlapping.
+- **Design match pass (About Shanta pages, first image, loaders)**: checked all 7 About pages against the original: every page has the same sections in the same order (Our Story 6, Our Team 5, Why Shanta 4, Our Businesses 2, Our Clients 2, EHS 5, CSR 3 including the top picture), nothing missing. Top picture copied: page opens with the big capital title half over the picture (solid copy behind the picture, thin white outline copy in front), picture has a light 30% dark film; on arrival the picture opens from the middle to both sides (0.7 s, after a short 0.4 s wait); while scrolling, the title lifts away faster than the page and the picture opens from the 7% side cuts to full width (numbers measured from the original); the header fades in with it. Loaders: the original shows a full screen cover (page background + a small 100 px logo that fills with olive) every time a visitor goes to another page, for as long as the page takes to load; we now do the same (RouteLoader, appears when a link is clicked, goes when the new page is there) and the first loader (when the site is opened or refreshed) uses the same image. The loader image is set in Admin > Site settings > Theme > "Loader image" (GIF, PNG, WebP, SVG; shown at 100 x 100 px); if empty, the default olive-fill GIF (public/img/loader.gif) is used. The same loader image is also used inside buttons and lists (the original has a small olive spinner there): the Submit / Apply buttons of all forms show it while sending, the news list shows it (60 px) while more news loads, the projects "Load more" link shows it while the next projects come, the project filters show it over the dimmed grid, and the project page placeholder shows it while loading. Change the image once in the admin and all of these change. The home page keeps its headline as its loader.
+- **Admin dashboard (date range and more numbers)**: at the top right of the Dashboard there is now a date range button (Today, Yesterday, Last 7 / 30 days, This month, Last month, This quarter, This year, All time, or a custom From - To). Every number, chart and list on the page follows it. Number cards now compare with the period right before (up / down %, green or red) and show a small graph. Sales / admins see: New leads, Won, Lost, Win rate, Open leads, Follow-ups due; a Leads over time line chart (day / week / month steps by period length); Pipeline by status, Lead types, Top projects by leads; Sales team table (leads received, won, lost, win rate, open per person; managers and admins only); Latest leads table; Follow-ups due. Admins also see: Form submissions, Job applications, New customers, Projects on the website (sold out / featured), News published, Open jobs; Job applications table; Projects by status chart. Sales agents still see only their own leads. Welcome box removed; profile menu is in the sidebar; sidebar can collapse to icons; admin pages use the full width.
+- **Phase 10 re-check (2026-12-10)**: production build run again. Home, project, news, list, About, Contact and Careers pages each have one `<h1>`, title, canonical, Open Graph, Twitter card and the right JSON-LD; images all have an alt attribute (empty = decorative); sitemap index + 5 sitemaps open (pages 20, projects 95, news 69, locations 15 links, jobs empty until a job is open); robots.txt correct; wrong addresses give real 404; a redirect added in the database answered 301 and went away when deleted; Lighthouse desktop Home 95 / 97 / 100 / 100, Project 99 / 97 / 96 / 100, News 99 / 95 / 100 / 100 (performance / accessibility / best practices / SEO). Fixed one thing: some imported project and news meta descriptions were very long (up to about 1,000 characters with line breaks, 10 posts were over 170); the meta and share descriptions are now one line, at most about 160 characters, cut at a word.
+- **Admin web addresses (slugs)**: in every form that has one (project, news post, job, job department, page, team member, location, project status) the address is now made from the name / title automatically while a new record is created, and keeps following the name until the person types in the address field by hand; after that it is left alone. The address field is tidied when you leave it ("My Page!" becomes "my-page"). Editing an existing record never changes its address by itself. Shared code: `backend/app/Filament/Support/Slug.php`.
+- **Project status and Location edits now reach the website**: saving or deleting a Project status or a Location clears the website cache (before, the old name stayed in the filters and on cards until the cache expired). A new Project status is added to the site menu under Projects automatically (a status other than Ongoing / Upcoming / Completed opens `/projects?status=its-slug`, the project list filtered by that status); renaming a status renames its menu link (a label you edited by hand in Admin > Menu is left alone); deleting a status removes its menu link. Code: `backend/app/Models/ProjectStatus.php`, `Location.php`.
+- **New project page is never empty**: a project made in the admin has no sections yet, and its page used to show nothing but the footer. Now (1) a new project in Admin starts with a Hero banner and an "At a glance" section already added (fill them in or remove them), and (2) the website shows a default top for any project with no hero or no at-a-glance section: the name, the card picture, the area, the status and the description. Code: `ProjectPage.tsx`, `ProjectForm.php` (Page content builder default).
+- **Footer no longer jumps to the top while a page loads**: going from one page to another (for example About Shanta > Our Story to Our Team) showed an empty page for about 0.3 s with the footer at the top, then the content pushed it down. Cause: the page content loads a moment after the address changes, and the stand-in shown meanwhile was empty (About pages, Careers and News headers) or too short (job and news detail). Measured in the browser before: footer at 0 px for about 320 ms. Now every such page shows a full-screen-height stand-in with the loader image (`.page-fallback` in `globals.css`), so the footer stays below the screen (871 px) and the same loader image keeps spinning until the content is there.
+- **Loader image: no more jump or squashing**: with a custom Loader image (checked with a 900 x 512 PNG) the loader sat in a different place and shape at each step: first loader and route loader squeezed the picture into a 100 x 100 square, and the stand-in shown while a page loads (a background at 40% height) was a few pixels higher, so the picture jumped. Now every loader shows the picture inside a 100 x 100 box without stretching (`object-fit: contain`), and the page stand-in uses the same full-screen cover and the same box in the middle of the screen as the route loader (measured in the browser: centre 920, 452 at every step, 100 x 100, no movement). The loader picture is also preloaded in the page head so it is on screen the moment it is needed. A square image still looks best.
+- **Favicon from the admin now shows**: the project still had the default Next.js icon file (`src/app/favicon.ico`) which the browser picked before the admin favicon (the page had two icon links, the default one first). The default file moved to `public/favicon.ico` (only used when no favicon is set in Admin > Site settings > Theme), and the admin favicon is now written as the icon, shortcut icon and Apple touch icon with its file type. Browsers keep favicons in a strong cache: after changing it, close the tab and open again, or hard refresh (Ctrl+Shift+R). A square PNG of 192 x 192 px or more (or an SVG / ICO) is best.
+- **Jobs: why a job does not show, and the Careers filter**: a job is on the website only when Open is on AND its deadline has not passed AND its publish date has come. All 7 imported jobs have deadlines in 2025 or early 2026 (today is 8 Dec 2026), so switching Open on changed nothing and the page said "No Jobs Available". Admin > Jobs now has an "On website" badge (Visible / Hidden / Deadline passed / Scheduled, with the reason on hover), a deadline that has passed is shown in red, switching Open on for a job whose deadline passed shows a warning that it is still hidden and why, and the job form shows "On the website now" live and says that the deadline hides the job even when Open is on. Careers "Filter by Department" list: thin dark scroll bar in the list colour instead of the browser's white one (also on the Projects filters), mouse wheel scrolls the list and not the page, and near the bottom of the screen the list opens upwards instead of running off the screen.
+- Tests: 62 pass (15 new in Phase10Test).
+- Left for later: per-image alt text editing in admin (alt now comes from the page, project or news title); the white MENU / LIGHT labels over a hero image are flagged by Lighthouse for contrast (they sit on the photo); accent colour text on cream is 3.5:1 (brand colour, change it in Site settings if the owner wants); heading levels inside imported news bodies. In production the image host must be public (the local `NEXT_IMAGE_ALLOW_LOCAL=1` switch is for testing only).
 
 **Tasks:** everything in section 8.1: per-page meta and OG, JSON-LD, sitemap, robots, redirect manager, canonical URLs, image alt text, Lighthouse CI, Core Web Vitals tuning, accessibility pass, analytics events, 404/500 pages.
 
@@ -580,6 +800,10 @@ The reference site is a client-rendered Nuxt SPA; crawlers see an empty body unt
 **Tasks:** server setup (Nginx, PHP-FPM, Node/PM2 or Vercel), domain, SSL, production `.env`, queue worker, scheduler, backups, error monitoring, final smoke test.
 
 **Owner check:** open the live domain, click through every menu item, submit one test lead, log in to admin, confirm a backup file exists.
+
+**Backend deploy guide:** written in `backend/server-diploy.md` (server needs, `.env` production values, migrate + seed, `storage:link`, Filament optimize, queue worker under Supervisor, scheduler cron, Nginx + HTTPS, admin hardening, frontend link, backups, update steps, after-deploy check list, common problems).
+
+**Deploy files added:** `TRUSTED_PROXIES` setting in `backend/bootstrap/app.php` + `backend/.env.example` (needed when HTTPS ends at Cloudflare / a load balancer); `frontend/.env.production.example`; `frontend/ecosystem.config.js` (PM2 start file). Nothing is deployed yet, these are ready for the server day.
 
 ---
 
