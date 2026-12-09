@@ -7,7 +7,7 @@ import { ProjectCard } from "./ProjectCard";
 import { LoadMoreLabel } from "./LoadMoreLabel";
 import { ProjectFilters } from "./ProjectFilters";
 
-export const DEFAULT_STATUS = "ongoing";
+export const DEFAULT_STATUS = "all";
 
 type SP = { [key: string]: string | string[] | undefined };
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";

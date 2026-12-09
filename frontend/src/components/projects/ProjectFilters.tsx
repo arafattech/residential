@@ -97,8 +97,8 @@ export function ProjectFilters({ statuses, locations, types, current, defaultSta
   const navigate = (next: Partial<typeof current>) => {
     const merged = { ...current, ...next };
     const params = new URLSearchParams();
-    // /projects shows Ongoing when no status is in the URL, so only that one can be left out
-    if (merged.status && merged.status !== "ongoing") params.set("status", merged.status);
+    // /projects shows all statuses when no status is in the URL, so "all" is left out
+    if (merged.status && merged.status !== "all") params.set("status", merged.status);
     if (merged.location) params.set("location", merged.location);
     if (merged.type) params.set("type", merged.type);
     if (merged.q.trim()) params.set("q", merged.q.trim());
