@@ -1,0 +1,575 @@
+<?php
+
+namespace Tests\Feature\Admin;
+
+use App\Models\Page;
+use App\Models\Project;
+use App\Support\CmsBlocks;
+use App\Support\HomeBlocks;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Tests\Concerns\AdminTesting;
+use Tests\Concerns\SubmitsRenderedForms;
+use Tests\TestCase;
+
+/** The pages resource: edit only (no create, no delete), and what the edit form shows depends on the type of the page. */
+class PagesTest extends TestCase
+{
+    use AdminTesting;
+    use RefreshDatabase;
+    use SubmitsRenderedForms;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seedAdmin(); // the forms the "form" section can point to
+    }
+
+    /** The inside of every <template> of a rendered form (the blank sections the browser adds). @return list<string> */
+    private function templatesOf(string $html): array
+    {
+        preg_match_all('#<template.*?</template>#s', $html, $m);
+
+        return $m[0];
+    }
+
+    private function page(array $attributes = []): Page
+    {
+        static $n = 0;
+        $n++;
+
+        return Page::create($attributes + ['slug' => "page-{$n}", 'path' => "page-{$n}", 'type' => 'basic', 'title' => "Page {$n}"]);
+    }
+
+    /** One section of every type of the home page, in the shape the form saves. */
+    private function homeBlocks(): array
+    {
+        $h = ['is_hidden' => false];
+
+        return [
+            ['id' => 'b-hero', 'type' => 'hero', 'data' => $h + ['title' => 'setting standards', 'slides' => [['image' => ['path' => 'home/one.jpg']], ['image' => ['path' => 'home/two.jpg']]]]],
+            ['id' => 'b-intro', 'type' => 'intro', 'data' => $h + ['text' => 'Our real estate portfolio.', 'image' => ['path' => 'home/intro.jpg'], 'marquee' => ['Prime Locations', 'On-time Delivery'], 'video_file' => 'videos/intro.mp4', 'vimeo_id' => '1236949895']],
+            ['id' => 'b-featured', 'type' => 'featured_projects', 'data' => $h + ['title' => 'Featured Projects', 'items' => [['project' => 'helix', 'background_image' => ['path' => 'home/bg.jpg'], 'mobile_image' => ['path' => 'home/m.jpg'], 'video_file' => 'videos/h.mp4', 'video_poster' => ['path' => 'home/p.jpg']]]]],
+            ['id' => 'b-stats', 'type' => 'stats', 'data' => $h + ['heading' => "Witness, As We\n**Transform Your** Land", 'image' => ['path' => 'home/s.png'], 'items' => [['label' => 'Years', 'value' => 21, 'prefix' => null, 'suffix' => '+'], ['label' => 'Projects', 'value' => 115, 'prefix' => null, 'suffix' => '+']]]],
+            ['id' => 'b-map', 'type' => 'projects_map', 'data' => $h + ['title' => 'Projects']],
+            ['id' => 'b-explore', 'type' => 'explore', 'data' => $h + ['title' => 'Explore', 'items' => [['title' => 'Dhaka Tower', 'url' => 'https://dhaka-tower.com/', 'image' => null, 'video_file' => 'videos/dt.mp4', 'vimeo_id' => '949577866']]]],
+            ['id' => 'b-biz', 'type' => 'businesses', 'data' => $h + ['title' => 'Businesses', 'items' => [['name' => 'Retail', 'image' => ['path' => 'home/r.png'], 'companies' => [['label' => 'Shanta Lifestyle', 'url' => 'https://shantalifestyle.com/']]]]]],
+            ['id' => 'b-connect', 'type' => 'connect', 'data' => $h + ['title' => "Let's Connect", 'image' => ['path' => 'home/c.png'], 'links' => [['title' => 'Clients', 'brief' => 'Discover.', 'url' => '/contact/clients']]]],
+        ];
+    }
+
+    /** One section of every type of an ordinary page, in the shape the form saves. */
+    private function cmsBlocks(): array
+    {
+        $h = ['is_hidden' => false];
+
+        return [
+            ['id' => 'c01', 'type' => 'banner', 'data' => $h + ['title' => 'Our Story', 'image' => ['path' => 'pages/banner.jpg']]],
+            ['id' => 'c02', 'type' => 'story', 'data' => $h + ['title' => 'Foundation', 'image' => ['path' => 'pages/story.jpg'], 'text' => '<p>Long text</p>']],
+            ['id' => 'c03', 'type' => 'columns', 'data' => $h + ['title' => 'Two columns', 'left' => '<p>Left</p>', 'right' => '<p>Right</p>']],
+            ['id' => 'c04', 'type' => 'logo_rationale', 'data' => $h + ['image' => ['path' => 'pages/logo.png'], 'text' => '<h2>Our Logo</h2><p>Because.</p>']],
+            ['id' => 'c05', 'type' => 'vision_mission', 'data' => $h + ['items' => [['title' => 'Vision', 'text' => 'To be the best.', 'image' => ['path' => 'pages/v.png']], ['title' => 'Mission', 'text' => 'To build.', 'image' => null]]]],
+            ['id' => 'c06', 'type' => 'values', 'data' => $h + ['title' => 'Values', 'image' => ['path' => 'pages/val.jpg'], 'text' => '<p>Under</p>', 'items' => [['title' => 'Integrity', 'text' => 'We are honest.']]]],
+            ['id' => 'c07', 'type' => 'intro', 'data' => $h + ['title' => 'Why Shanta?', 'text' => '<p>Because.</p>']],
+            ['id' => 'c08', 'type' => 'cards', 'data' => $h + ['items' => [['title' => 'Quality', 'text' => 'Best.', 'image' => ['path' => 'pages/q.png']]]]],
+            ['id' => 'c09', 'type' => 'firsts', 'data' => $h + ['title' => 'Firsts', 'slides' => [['name' => 'Pinnacle', 'headline' => 'First', 'place' => 'Gulshan', 'image' => ['path' => 'pages/p1.jpg'], 'left_image' => ['path' => 'pages/p2.jpg'], 'right_image' => null]]]],
+            ['id' => 'c10', 'type' => 'tiles', 'data' => $h + ['title' => 'Businesses', 'columns' => 4, 'items' => [['title' => 'Retail', 'text' => null, 'image' => ['path' => 'pages/r.jpg'], 'links' => [['label' => 'Shop', 'url' => 'https://x.test']]]]]],
+            ['id' => 'c11', 'type' => 'logos', 'data' => $h + ['title' => 'Clients', 'text' => 'Trusted by.', 'images' => [['path' => 'pages/l1.png'], ['path' => 'pages/l2.png']]]],
+            ['id' => 'c12', 'type' => 'statement', 'data' => $h + ['text' => 'We build.', 'cta_label' => 'Current openings', 'cta_url' => '/career']],
+            ['id' => 'c13', 'type' => 'contact_hero', 'data' => $h + ['title' => 'Contact', 'image' => ['path' => 'pages/c.jpg'], 'links' => [['title' => 'Landowners', 'brief' => 'Share land.', 'url' => '/contact/landowners']]]],
+            ['id' => 'c14', 'type' => 'form', 'data' => $h + ['title' => 'GET IN TOUCH', 'form' => 'contact', 'show_details' => true]],
+            ['id' => 'c15', 'type' => 'map', 'data' => $h + ['title' => 'FIND US', 'lat' => 23.8, 'lng' => 90.4]],
+            ['id' => 'c16', 'type' => 'testimonials', 'data' => $h + ['items' => [['name' => 'Rahim', 'image' => ['path' => 'pages/t.jpg'], 'quote' => '<p>Great.</p>']]]],
+            ['id' => 'c17', 'type' => 'grid_text', 'data' => $h + ['images' => [['path' => 'pages/g1.jpg']], 'text' => '<p>Collage</p>']],
+            ['id' => 'c18', 'type' => 'text_image', 'data' => $h + ['text' => '<p>Text</p>', 'image' => ['path' => 'pages/ti.jpg'], 'image_right' => true]],
+            ['id' => 'c19', 'type' => 'text_float', 'data' => $h + ['text' => '<p>Float</p>', 'image' => ['path' => 'pages/tf1.jpg'], 'floating_image' => ['path' => 'pages/tf2.jpg']]],
+            ['id' => 'c20', 'type' => 'richtext', 'data' => $h + ['text' => '<p>Plain</p>']],
+            ['id' => 'c21', 'type' => 'heading', 'data' => $h + ['text' => "Line one\n**Two** stars"]],
+            ['id' => 'c22', 'type' => 'team', 'data' => $h + ['title' => 'Board', 'group' => 'board', 'dimmed' => false]],
+            ['id' => 'c23', 'type' => 'full_image', 'data' => $h + ['title' => 'Wide', 'image' => ['path' => 'pages/w.jpg']]],
+        ];
+    }
+
+    private function homePage(?array $blocks = null): Page
+    {
+        Project::create(['slug' => 'helix', 'name' => 'Helix', 'is_published' => true]);
+
+        return $this->page(['slug' => 'home', 'path' => 'home', 'type' => 'home', 'title' => 'Home', 'blocks' => $blocks ?? $this->homeBlocks()]);
+    }
+
+    // ---- list and access ---------------------------------------------------------------------------------------------
+
+    public function test_the_list_shows_the_pages_oldest_first_and_has_no_new_page_button(): void
+    {
+        $this->signInAs('Content Editor');
+        $this->page(['title' => 'Alpha Page', 'slug' => 'alpha', 'path' => 'alpha']);
+        $this->page(['title' => 'Beta Page', 'slug' => 'beta', 'path' => 'beta', 'type' => 'news_index', 'seo_title' => 'Beta SEO']);
+
+        $this->get('/admin/pages')->assertOk()
+            ->assertSeeInOrder(['Alpha Page', 'Beta Page'])
+            ->assertSee('news_index')->assertSee('Beta SEO')
+            ->assertDontSee('New page')
+            ->assertDontSee('data-select-all', false); // nothing can be deleted, so there is nothing to tick
+
+        $this->get('/admin/pages?sort=title&dir=desc')->assertSeeInOrder(['Beta Page', 'Alpha Page']);
+        $this->get('/admin/pages?search=beta')->assertSee('Beta Page')->assertDontSee('Alpha Page');
+    }
+
+    public function test_pages_can_not_be_created_or_deleted(): void
+    {
+        $this->signInAs('Super Admin');
+        $page = $this->page();
+
+        $this->get('/admin/pages/create')->assertRedirect(route('admin.dashboard'));
+        $this->post('/admin/pages', ['title' => 'New', 'slug' => 'new', 'is_published' => '1'])->assertForbidden();
+        $this->assertSame(1, Page::count());
+
+        $this->delete("/admin/pages/{$page->id}")->assertForbidden();
+        $this->post('/admin/pages/bulk-delete', ['ids' => [$page->id]])->assertForbidden();
+        $this->assertNotNull(Page::find($page->id));
+
+        $this->get("/admin/pages/{$page->id}/edit")->assertOk()->assertDontSee('Delete page?');
+    }
+
+    public function test_only_the_content_team_may_open_pages(): void
+    {
+        $page = $this->page();
+        foreach (['Super Admin', 'Admin', 'Content Editor'] as $role) {
+            $this->signInAs($role);
+            $this->get('/admin/pages')->assertOk();
+            $this->get("/admin/pages/{$page->id}/edit")->assertOk();
+        }
+
+        foreach (['Sales Manager', 'Sales Agent'] as $role) {
+            $this->signInAs($role);
+            $this->get('/admin/pages')->assertRedirect(route('admin.dashboard'));
+            $this->get("/admin/pages/{$page->id}/edit")->assertRedirect(route('admin.dashboard'));
+            $this->put("/admin/pages/{$page->id}", ['title' => 'Hacked', 'slug' => 'hacked'])->assertForbidden();
+        }
+        $this->assertSame($page->title, $page->fresh()->title);
+    }
+
+    public function test_the_published_switch_in_the_list_saves_at_once(): void
+    {
+        $this->signInAs('Content Editor');
+        $page = $this->page();
+
+        $this->postJson("/admin/pages/{$page->id}/toggle", ['field' => 'is_published', 'value' => 0])->assertOk()->assertJsonPath('ok', true);
+        $this->assertFalse($page->fresh()->is_published);
+
+        $this->postJson("/admin/pages/{$page->id}/toggle", ['field' => 'title', 'value' => 0])->assertForbidden(); // only switches
+    }
+
+    // ---- what the edit form shows ----------------------------------------------------------------------------------
+
+    public function test_the_edit_form_follows_the_type_of_the_page(): void
+    {
+        $this->signInAs('Admin');
+
+        $home = $this->homePage();
+        $this->get("/admin/pages/{$home->id}/edit")->assertOk()
+            ->assertSee('Home page sections (in page order)')->assertDontSee('Page sections (in page order)');
+
+        $about = $this->page(['blocks' => $this->cmsBlocks()]);
+        $this->get("/admin/pages/{$about->id}/edit")->assertOk()
+            ->assertSee('Page sections (in page order)')->assertDontSee('Home page sections (in page order)');
+
+        foreach (['team_index', 'jobs_index'] as $type) {
+            $this->get('/admin/pages/'.$this->page(['type' => $type, 'blocks' => [['id' => 'x', 'type' => 'banner', 'data' => ['title' => 'T']]]])->id.'/edit')
+                ->assertOk()->assertSee('Page sections (in page order)');
+        }
+
+        $projects = $this->page(['type' => 'projects_index', 'data' => ['header_title' => 'Exclusive']]);
+        $this->get("/admin/pages/{$projects->id}/edit")->assertOk()
+            ->assertSee('Header image')->assertSee('name="data[header_title]"', false)->assertSee('Exclusive')
+            ->assertDontSee('Line on the right of the heading')->assertDontSee('sections (in page order)');
+
+        $news = $this->page(['type' => 'news_index', 'data' => ['subtitle' => 'Stay updated']]);
+        $this->get("/admin/pages/{$news->id}/edit")->assertOk()
+            ->assertSee('Line on the right of the heading')->assertSee('For example Stay updated with us.')
+            ->assertDontSee('Header image');
+
+        $blog = $this->page(['type' => 'blog_index', 'data' => ['subtitle' => 'x']]);
+        $this->get("/admin/pages/{$blog->id}/edit")->assertOk()
+            ->assertDontSee('Line on the right of the heading')->assertDontSee('Header image')->assertDontSee('sections (in page order)');
+
+        // an ordinary page without sections, or with sections still in the imported shape, has no Content part
+        foreach ([[], [['type' => 'basicpage_banner', 'value' => ['title' => 'Imported']]]] as $blocks) {
+            $plain = $this->page(['blocks' => $blocks]);
+            $this->get("/admin/pages/{$plain->id}/edit")->assertOk()->assertDontSee('sections (in page order)')->assertDontSee('<h3>Content</h3>', false);
+        }
+
+        $this->get("/admin/pages/{$home->id}/edit")->assertSee('Web address of the page. Changing it later breaks existing links.');
+    }
+
+    public function test_the_home_form_lists_every_section_and_each_can_be_added_only_once(): void
+    {
+        $this->signInAs('Admin');
+        $home = $this->homePage();
+
+        $html = $this->get("/admin/pages/{$home->id}/edit")->assertOk()->getContent();
+
+        // the sections that exist start folded (the field says collapsed()); the blank form of a new section starts open
+        $this->assertSame(8, substr_count(preg_replace('#<template.*?</template>#s', '', $html), 'class="item block is-collapsed" data-item data-block-type='));
+        $this->assertStringNotContainsString('is-collapsed', implode('', $this->templatesOf($html)));
+        $this->assertStringNotContainsString('class="item is-collapsed"', $html); // the rows inside a folded section are not folded with it
+        foreach (HomeBlocks::TYPES as $type) {
+            $this->assertMatchesRegularExpression('/data-add-block="'.$type.'"\s+data-block-max="1"/', $html, "{$type} has no limit of one");
+        }
+        $this->assertStringContainsString('name="blocks[i0][data][is_hidden]"', $html);
+        $this->assertStringContainsString('MP4, up to 50 MB.', $html); // the old help text of the video fields
+    }
+
+    public function test_every_cms_section_type_has_its_form(): void
+    {
+        $this->signInAs('Admin');
+        $about = $this->page(['blocks' => $this->cmsBlocks()]);
+
+        $html = $this->get("/admin/pages/{$about->id}/edit")->assertOk()->getContent();
+
+        $types = array_column($this->cmsBlocks(), 'type');
+        $this->assertCount(23, $types);
+        foreach ($types as $type) {
+            $this->assertStringContainsString('<template data-template data-type="'.$type.'">', $html, "no blank form for {$type}");
+            $this->assertStringContainsString('data-add-block="'.$type.'"', $html);
+        }
+        $this->assertStringNotContainsString('data-block-max', $html); // only the home page limits its sections
+        $this->assertSame(23, substr_count(preg_replace('#<template.*?</template>#s', '', $html), 'class="item block is-collapsed" data-item data-block-type='));
+    }
+
+    // ---- saving ------------------------------------------------------------------------------------------------------
+
+    public function test_saving_an_untouched_home_page_keeps_every_section_as_it_was(): void
+    {
+        $this->signInAs('Content Editor');
+        $blocks = $this->homeBlocks();
+        $home = $this->homePage($blocks);
+
+        $this->submitEditForm('pages', $home->id)->assertRedirect('/admin/pages')->assertSessionHasNoErrors();
+        $this->assertEquals($blocks, $home->fresh()->blocks);
+
+        $saved = $home->fresh()->blocks;
+        $this->submitEditForm('pages', $home->id)->assertRedirect('/admin/pages');
+        $this->assertSame($saved, $home->fresh()->blocks); // and saving again changes nothing at all
+    }
+
+    public function test_saving_an_untouched_ordinary_page_keeps_all_23_section_types_as_they_were(): void
+    {
+        $this->signInAs('Content Editor');
+        $blocks = $this->cmsBlocks();
+        $page = $this->page(['blocks' => $blocks, 'seo_title' => 'SEO title', 'seo_description' => 'About it', 'og_image' => ['path' => 'seo/og.png']]);
+
+        $this->submitEditForm('pages', $page->id)->assertRedirect('/admin/pages')->assertSessionHasNoErrors();
+        $page->refresh();
+        $this->assertEquals($blocks, $page->blocks);
+        $this->assertSame('SEO title', $page->seo_title);
+        $this->assertSame(['path' => 'seo/og.png'], $page->og_image);
+        $this->assertSame('basic', $page->type);
+
+        $saved = $page->blocks;
+        $this->submitEditForm('pages', $page->id)->assertRedirect('/admin/pages');
+        $this->assertSame($saved, $page->fresh()->blocks);
+    }
+
+    public function test_imported_sections_are_edited_and_saved_like_the_old_admin_did(): void
+    {
+        $this->signInAs('Super Admin');
+        Project::create(['slug' => 'helix', 'name' => 'Helix', 'is_published' => true]);
+
+        $blocks = HomeBlocks::canonicalize([
+            ['type' => 'statistics', 'value' => ['title' => '<p>Hi <b>there</b></p>', 'stats' => [['title' => 'Years', 'value' => 21, 'prefix' => '', 'suffix' => '+']], 'image' => null]],
+            ['type' => 'connect', 'value' => ['title' => 'Connect', 'page_links' => [['title' => 'Clients', 'brief' => 'b', 'detail_url' => '/contact/clients/']]]],
+        ]);
+        $home = $this->page(['slug' => 'home', 'path' => 'home', 'type' => 'home', 'title' => 'Home', 'blocks' => $blocks]);
+
+        $this->submitEditForm('pages', $home->id)->assertRedirect('/admin/pages')->assertSessionHasNoErrors();
+        $home->refresh();
+        $this->assertTrue(array_is_list($home->blocks));
+        $this->assertSame(['stats', 'connect'], array_column($home->blocks, 'type'));
+        $this->assertSame('Hi **there**', $home->blocks[0]['data']['heading']);
+        $this->assertSame(21, (int) $home->blocks[0]['data']['items'][0]['value']);
+        $this->assertSame('/contact/clients', $home->blocks[1]['data']['links'][0]['url']);
+        $this->getJson('/api/v1/home')->assertOk()->assertJsonPath('blocks.0.type', 'stats');
+
+        $about = CmsBlocks::canonicalize([
+            ['type' => 'basicpage_banner', 'value' => ['title' => 'Our   Story', 'image' => null]],
+            ['type' => 'richtext_block', 'value' => ['text' => '<p data-block-key="x">Hello <script>alert(1)</script><b>world</b></p>']],
+            ['type' => 'business_list', 'value' => ['items' => [['title' => 'Retail', 'description' => '', 'image' => null, 'cta' => [['label' => 'Shop', 'link' => ['link' => 'https://x.test']]]]], 'settings' => ['column' => '4']]],
+        ]);
+        $this->page(['slug' => 'about-us', 'path' => 'about-us', 'type' => 'basic', 'title' => 'About Shanta']);
+        $ourStory = $this->page(['slug' => 'our-story', 'path' => 'about-us/our-story', 'type' => 'basic', 'title' => 'Our Story', 'blocks' => $about]);
+
+        $this->submitEditForm('pages', $ourStory->id)->assertRedirect('/admin/pages')->assertSessionHasNoErrors();
+        $ourStory->refresh();
+        $this->assertSame(['banner', 'richtext', 'tiles'], array_column($ourStory->blocks, 'type'));
+        $this->assertSame('Our Story', $ourStory->blocks[0]['data']['title']);
+        $this->assertStringNotContainsString('script', $ourStory->blocks[1]['data']['text']);
+        $this->assertStringNotContainsString('data-block-key', $ourStory->blocks[1]['data']['text']);
+
+        $json = $this->getJson('/api/v1/pages/about-us/our-story')->assertOk()->json();
+        $this->assertSame('Our Story | About Shanta', $json['seo']['title']);
+        $this->assertSame('Shop', $json['blocks'][2]['data']['items'][0]['links'][0]['label']);
+    }
+
+    public function test_editing_a_section_page_changes_only_what_was_edited(): void
+    {
+        $this->signInAs('Content Editor');
+        $page = $this->page(['blocks' => $this->cmsBlocks()]);
+
+        $this->submitEditForm('pages', $page->id, function (array $input) {
+            $input['title'] = 'Renamed page';
+            $input['is_published'] = '0';
+            $input['blocks']['i0']['data']['title'] = 'A new banner title';
+            $input['blocks']['i1']['data']['is_hidden'] = '1';
+            $input['blocks']['i9']['data']['items'] = array_reverse($input['blocks']['i9']['data']['items'] ?? []); // tiles: nothing to reverse is fine
+            // remove the "map" section and swap the first two sections
+            unset($input['blocks']['i14']);
+            $input['blocks'] = ['i1' => $input['blocks']['i1'], 'i0' => $input['blocks']['i0']] + $input['blocks'];
+
+            return $input;
+        })->assertRedirect('/admin/pages')->assertSessionHasNoErrors();
+
+        $page->refresh();
+        $this->assertSame('Renamed page', $page->title);
+        $this->assertFalse($page->is_published);
+        $this->assertCount(22, $page->blocks);
+        $this->assertSame(['story', 'banner'], array_slice(array_column($page->blocks, 'type'), 0, 2));
+        $this->assertTrue($page->blocks[0]['data']['is_hidden']);
+        $this->assertSame('A new banner title', $page->blocks[1]['data']['title']);
+        $this->assertNotContains('map', array_column($page->blocks, 'type'));
+        $this->assertSame(['c02', 'c01'], array_slice(array_column($page->blocks, 'id'), 0, 2)); // the ids go with their sections
+    }
+
+    public function test_a_section_added_in_the_form_gets_an_id_and_its_defaults(): void
+    {
+        $this->signInAs('Content Editor');
+        $page = $this->page(['blocks' => [['id' => 'c01', 'type' => 'banner', 'data' => ['is_hidden' => false, 'title' => 'Banner', 'image' => null]]]]);
+
+        $this->submitEditForm('pages', $page->id, function (array $input) {
+            $input['blocks']['n1abc'] = ['type' => 'map', 'id' => '', 'data' => ['is_hidden' => '0', 'title' => 'FIND US', 'lat' => '23.81', 'lng' => '90.41']];
+            $input['blocks']['n2abc'] = ['type' => 'text_image', 'id' => '', 'data' => ['is_hidden' => '0', 'text' => '<p>Hi</p><script>x()</script>', 'image' => '', 'image_right' => '1']];
+            $input['blocks']['n3abc'] = ['type' => 'not_a_section', 'id' => '', 'data' => ['title' => 'x']];
+
+            return $input;
+        })->assertRedirect('/admin/pages')->assertSessionHasNoErrors();
+
+        $blocks = $page->fresh()->blocks;
+        $this->assertSame(['banner', 'map', 'text_image'], array_column($blocks, 'type')); // the unknown type is dropped
+        $this->assertSame('c01', $blocks[0]['id']);
+        $this->assertMatchesRegularExpression('/^[0-9a-f-]{36}$/', $blocks[1]['id']);
+        $this->assertSame(23.81, $blocks[1]['data']['lat']);
+        $this->assertStringStartsWith('<p>Hi</p>', $blocks[2]['data']['text']); // rich text is cleaned: the tag of the script is gone
+        $this->assertStringNotContainsString('<script', $blocks[2]['data']['text']);
+        $this->assertNull($blocks[2]['data']['image']);
+        $this->assertTrue($blocks[2]['data']['image_right']);
+    }
+
+    public function test_the_type_of_a_page_can_not_be_changed(): void
+    {
+        $this->signInAs('Admin');
+        $page = $this->page(['type' => 'news_index', 'data' => ['subtitle' => 'x']]);
+
+        $this->submitEditForm('pages', $page->id, fn (array $input) => ['type' => 'home'] + $input)->assertRedirect('/admin/pages');
+        $this->assertSame('news_index', $page->fresh()->type);
+    }
+
+    public function test_the_header_keys_are_saved_one_by_one_and_the_other_data_is_kept(): void
+    {
+        $this->signInAs('Content Editor');
+        $filters = ['status' => [['id' => 1, 'name' => 'Ongoing']]];
+        $page = $this->page(['slug' => 'projects', 'path' => 'projects', 'type' => 'projects_index', 'title' => 'Projects',
+            'data' => ['header_title' => 'Old', 'header_image' => ['id' => 7, 'path' => 'cms/images/old.png', 'width' => 10], 'filter_criteria' => $filters, 'extra' => 'keep']]);
+
+        $this->submitEditForm('pages', $page->id, function (array $input) {
+            $input['data']['header_title'] = 'New heading';
+            $input['data']['header_image'] = 'pages/new.png';
+
+            return $input;
+        })->assertRedirect('/admin/pages')->assertSessionHasNoErrors();
+
+        $data = $page->fresh()->data;
+        $this->assertSame('New heading', $data['header_title']);
+        $this->assertSame(['path' => 'pages/new.png'], $data['header_image']);
+        $this->assertSame($filters, $data['filter_criteria']);
+        $this->assertSame('keep', $data['extra']);
+
+        // as in the old admin, an emptied header field is not written: the stored value stays (its save hook dropped null values)
+        $this->submitEditForm('pages', $page->id, function (array $input) {
+            $input['data']['header_title'] = '';
+            $input['data']['header_image'] = '';
+
+            return $input;
+        })->assertRedirect('/admin/pages');
+        $data = $page->fresh()->data;
+        $this->assertSame('New heading', $data['header_title']);
+        $this->assertSame(['path' => 'pages/new.png'], $data['header_image']);
+        $this->assertSame('keep', $data['extra']);
+    }
+
+    public function test_saving_never_adds_empty_header_keys_to_the_data_of_a_page(): void
+    {
+        $this->signInAs('Content Editor');
+        $page = $this->page(['type' => 'projects_index', 'data' => ['filter_criteria' => ['a' => 1]]]);
+        $news = $this->page(['slug' => 'news', 'path' => 'news', 'type' => 'news_index', 'data' => null]);
+
+        $this->submitEditForm('pages', $page->id)->assertRedirect('/admin/pages')->assertSessionHasNoErrors();
+        $this->submitEditForm('pages', $news->id)->assertRedirect('/admin/pages')->assertSessionHasNoErrors();
+
+        $this->assertSame(['filter_criteria' => ['a' => 1]], $page->fresh()->data);
+        $this->assertNull($news->fresh()->data);
+    }
+
+    public function test_the_news_page_subtitle_is_saved_and_other_data_is_kept(): void
+    {
+        $this->signInAs('Content Editor');
+        $page = $this->page(['type' => 'news_index', 'data' => ['subtitle' => 'Stay updated with us', 'other' => ['a' => 1]]]);
+
+        $this->submitEditForm('pages', $page->id, fn (array $input) => ['data' => ['subtitle' => 'Fresh news']] + $input)->assertRedirect('/admin/pages');
+
+        $this->assertSame(['subtitle' => 'Fresh news', 'other' => ['a' => 1]], $page->fresh()->data);
+    }
+
+    public function test_pages_without_header_or_sections_keep_their_data_untouched(): void
+    {
+        $this->signInAs('Content Editor');
+        $team = $this->page(['type' => 'team_index', 'data' => null, 'blocks' => null]);
+        $imported = $this->page(['blocks' => [['type' => 'basicpage_banner', 'value' => ['title' => 'Imported']]], 'data' => ['page_brief' => 'Brief']]);
+
+        $this->submitEditForm('pages', $team->id)->assertRedirect('/admin/pages');
+        $this->assertNull($team->fresh()->data);
+        $this->assertNull($team->fresh()->blocks);
+
+        // sections that are still in the imported shape are not part of the form: even a hand-made post cannot replace them
+        $this->submitEditForm('pages', $imported->id, fn (array $input) => $input + ['blocks' => [['type' => 'banner', 'data' => ['title' => 'Injected']]]])->assertRedirect('/admin/pages');
+        $this->assertSame([['type' => 'basicpage_banner', 'value' => ['title' => 'Imported']]], $imported->fresh()->blocks);
+        $this->assertSame(['page_brief' => 'Brief'], $imported->fresh()->data);
+    }
+
+    // ---- validation --------------------------------------------------------------------------------------------------
+
+    public function test_the_page_fields_are_checked(): void
+    {
+        $this->signInAs('Admin');
+        $taken = $this->page(['slug' => 'taken', 'path' => 'taken']);
+        $page = $this->page();
+
+        $this->submitEditForm('pages', $page->id, fn (array $input) => ['title' => '', 'slug' => 'taken', 'seo_title' => str_repeat('a', 71), 'seo_description' => str_repeat('b', 201), 'og_image' => '../secret.png'] + $input)
+            ->assertSessionHasErrors(['title', 'slug', 'seo_title', 'seo_description', 'og_image']);
+
+        $this->submitEditForm('pages', $page->id, fn (array $input) => ['slug' => 'not a slug!'] + $input)->assertSessionHasErrors('slug');
+        $this->submitEditForm('pages', $page->id, fn (array $input) => ['slug' => $page->slug] + $input)->assertSessionHasNoErrors(); // its own address is fine
+        $this->assertSame('taken', $taken->fresh()->slug);
+        $this->assertSame($page->title, $page->fresh()->title);
+    }
+
+    public function test_errors_land_on_the_section_and_the_row_they_belong_to(): void
+    {
+        $this->signInAs('Admin');
+        $page = $this->page(['blocks' => $this->cmsBlocks()]);
+
+        $this->submitEditForm('pages', $page->id, function (array $input) {
+            $input['blocks']['i0']['data']['title'] = '';           // banner: title is required
+            $input['blocks']['i4']['data']['items']['i1']['title'] = ''; // vision_mission: second card needs a title
+            $input['blocks']['i9']['data']['items']['i0']['links']['i0']['url'] = 'not a web address'; // tiles > links
+            $input['blocks']['i13']['data']['form'] = 'nope';       // form: not one of the forms
+            $input['blocks']['i14']['data']['lat'] = '';            // map: latitude is required
+            $input['blocks']['i21']['data']['group'] = 'other';     // team: not one of the groups
+            $input['blocks']['i9']['data']['columns'] = '5';        // tiles: 3 or 4 per row
+
+            return $input;
+        })->assertRedirect()->assertSessionHasErrors([
+            'blocks.i0.data.title', 'blocks.i4.data.items.i1.title', 'blocks.i9.data.items.i0.links.i0.url',
+            'blocks.i13.data.form', 'blocks.i14.data.lat', 'blocks.i21.data.group', 'blocks.i9.data.columns',
+        ]);
+
+        $this->assertEquals($this->cmsBlocks(), $page->fresh()->blocks); // nothing was saved
+    }
+
+    public function test_the_error_notice_and_the_message_show_on_the_form_again(): void
+    {
+        $this->signInAs('Admin');
+        $page = $this->page(['blocks' => $this->cmsBlocks()]);
+
+        $this->submitEditForm('pages', $page->id, function (array $input) {
+            $input['blocks']['i0']['data']['title'] = '';
+
+            return $input;
+        });
+
+        $this->get("/admin/pages/{$page->id}/edit")->assertOk()->assertSee('Please fix the highlighted fields.');
+    }
+
+    public function test_every_home_section_can_be_on_the_page_only_once(): void
+    {
+        $this->signInAs('Admin');
+        $blocks = $this->homeBlocks();
+        $home = $this->homePage($blocks);
+
+        $this->submitEditForm('pages', $home->id, function (array $input) {
+            $input['blocks']['n1abc'] = ['type' => 'hero', 'id' => '', 'data' => ['is_hidden' => '0', 'title' => 'Second hero', 'slides' => ['i0' => ['image' => 'home/x.jpg']]]];
+
+            return $input;
+        })->assertRedirect()->assertSessionHasErrors('blocks');
+
+        $this->assertEquals($blocks, $home->fresh()->blocks);
+
+        // deleting one makes room for it again
+        $this->submitEditForm('pages', $home->id, function (array $input) {
+            unset($input['blocks']['i0']);
+            $input['blocks']['n1abc'] = ['type' => 'hero', 'id' => '', 'data' => ['is_hidden' => '0', 'title' => 'New hero', 'slides' => ['i0' => ['image' => 'home/x.jpg']]]];
+
+            return $input;
+        })->assertRedirect('/admin/pages')->assertSessionHasNoErrors();
+        $types = array_column($home->fresh()->blocks, 'type');
+        $this->assertSame(1, count(array_keys($types, 'hero')));
+        $this->assertCount(8, $types);
+    }
+
+    public function test_the_home_form_needs_a_project_picture_and_a_listed_project(): void
+    {
+        $this->signInAs('Admin');
+        Project::create(['slug' => 'hidden-one', 'name' => 'Hidden', 'is_published' => false]);
+        $home = $this->homePage();
+
+        $this->submitEditForm('pages', $home->id, function (array $input) {
+            $input['blocks']['i0']['data']['slides']['i0']['image'] = '';                  // hero slide: image is required
+            $input['blocks']['i2']['data']['items']['i0']['project'] = 'hidden-one';       // only published projects can be featured
+            $input['blocks']['i3']['data']['items']['i0']['value'] = 'many';               // numbers must be numbers
+            $input['blocks']['i6']['data']['items']['i0']['companies']['i0']['url'] = 'x'; // company link must be a web address
+            $input['blocks']['i1']['data']['vimeo_id'] = str_repeat('1', 21);              // at most 20 characters
+            $input['blocks']['i3']['data']['items']['i0']['suffix'] = str_repeat('x', 11); // at most 10 characters
+
+            return $input;
+        })->assertSessionHasErrors([
+            'blocks.i0.data.slides.i0.image', 'blocks.i2.data.items.i0.project', 'blocks.i3.data.items.i0.value',
+            'blocks.i6.data.items.i0.companies.i0.url', 'blocks.i1.data.vimeo_id', 'blocks.i3.data.items.i0.suffix',
+        ]);
+    }
+
+    public function test_a_stored_file_path_must_stay_inside_the_public_folder(): void
+    {
+        $this->signInAs('Admin');
+        $home = $this->homePage();
+
+        $this->submitEditForm('pages', $home->id, function (array $input) {
+            $input['blocks']['i0']['data']['slides']['i0']['image'] = '../../.env';
+            $input['blocks']['i1']['data']['video_file'] = '/etc/passwd';
+
+            return $input;
+        })->assertSessionHasErrors(['blocks.i0.data.slides.i0.image', 'blocks.i1.data.video_file']);
+    }
+
+    // ---- the site is told ----------------------------------------------------------------------------------------------
+
+    public function test_saving_a_page_forgets_the_cached_list_of_pages(): void
+    {
+        $this->signInAs('Admin');
+        $page = $this->page();
+        Cache::put('site.paths', ['old']);
+
+        $this->submitEditForm('pages', $page->id)->assertRedirect('/admin/pages');
+
+        $this->assertNull(Cache::get('site.paths'));
+        $this->get('/admin/pages')->assertSee('Page saved.');
+    }
+}

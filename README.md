@@ -1,12 +1,15 @@
 # Residential: Real Estate Website + CRM
 
-Public site (Next.js) + Laravel API, admin and CRM (Filament). Full plan: [project-plan.md](project-plan.md).
+Public site (Next.js) + Laravel API, admin and CRM (custom Laravel admin, no Filament). Full plan: [project-plan.md](project-plan.md).
 
 | Part | Folder | URL |
 |---|---|---|
 | Public site | `frontend/` (Next.js 16, Tailwind 4) | http://localhost:3000 |
-| Admin / CRM | `backend/` (Laravel 12, Filament 5) | http://localhost:8000/admin |
+| Admin / CRM | `backend/` (Laravel 12, PHP 8.2, custom admin) | http://localhost:8000/admin |
 | API | `backend/` | http://localhost:8000/api/v1/ping, /api/v1/layout |
+| Old admin (Filament 5) | `backend-old/` | kept for reference, same database and same API; not needed to run the site |
+
+How the backend is built (one place per job, how to add a resource, tests): [backend/README.md](backend/README.md). Server setup: [backend/server-diploy.md](backend/server-diploy.md).
 
 ## Run locally
 

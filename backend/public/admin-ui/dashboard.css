@@ -1,0 +1,145 @@
+/* ==========================================================================================================
+   Dashboard (/admin): the grid, the number cards, the charts and the small tables.
+   Loaded only by resources/views/admin/dashboard.blade.php. It uses the variables and classes of admin.css.
+   No chart library: the charts are SVG and HTML made on the server (app/Admin/Dashboard).
+   ========================================================================================================== */
+
+.dash {
+    /* Chart colours, one per kind of thing, in this order. Checked with the data-viz palette validator: neighbours stay
+       apart for colour-blind readers too and every colour is readable on white. 1 and 2 are also the two lines of
+       "Leads over time" (olive = leads, the admin brand colour a little brighter; blue = the info colour). */
+    --viz-1: #5f7f1f;
+    --viz-2: var(--info);
+    --viz-3: var(--warning);
+    --viz-4: #7c3aed;
+    --viz-5: #be185d;
+    --viz-other: #9ca3af;
+    --viz-grid: #e8eaee;
+    --viz-base: #c4c9d2;
+}
+
+
+/* ---------- head and period picker ---------- */
+.dash-head .dash-updated { margin-top: 2px; font-size: 13px; }
+.dash-period { margin: 0; }
+.period-menu > summary { max-width: 100%; }
+.period-menu > summary > span { overflow: hidden; text-overflow: ellipsis; }
+.period-panel { width: min(340px, calc(100vw - 32px)); gap: 14px; padding: 16px; }
+.period-title { font-size: 15px; font-weight: 600; margin-bottom: 2px; }
+.period-custom { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.period-actions { display: flex; justify-content: flex-end; }
+
+/* ---------- grid: the width of the grid itself decides, so the menu being open or closed does not matter ---------- */
+.dash-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 20px; container-type: inline-size; }
+.dash-cell { grid-column: span 6; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.dash-cell > .dash-card { flex: 1; }
+@container (min-width: 720px) {
+    .dash-half { grid-column: span 3; }
+}
+@container (min-width: 980px) {
+    .dash-third { grid-column: span 2; }
+    .dash-twothirds { grid-column: span 4; }
+}
+
+/* ---------- cards ---------- */
+.dash-card { overflow: hidden; }
+.dash-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; padding: 14px 18px; border-bottom: 1px solid var(--border); }
+.dash-card-title { font-size: 15px; font-weight: 600; }
+.dash-card-body { padding: 16px 18px 18px; }
+.dash-card .empty { padding: 36px 20px; }
+.dash-card .empty .icon { width: 32px; height: 32px; }
+.dash-card .table-wrap .table th:first-child, .dash-card .table-wrap .table td:first-child { padding-left: 18px; }
+.dash-card .table-wrap .table th:last-child, .dash-card .table-wrap .table td:last-child { padding-right: 18px; }
+.dash-nowrap { white-space: nowrap; }
+.dash-wrap { min-width: 180px; }
+.table .dash-num { text-align: right; font-variant-numeric: tabular-nums; } /* .table th is left aligned: this must win, so a number sits under its heading */
+.dash-search { margin: 0; flex: 1 1 220px; display: flex; justify-content: flex-end; }
+.dash-search .search { flex: 0 1 280px; }
+.dash-foot .pager { gap: 8px; }
+.dash-pager-text { font-size: 13px; }
+.dash-card .table tbody tr.is-link:hover { background: var(--primary-soft); }
+
+/* ---------- number cards ---------- */
+.dash-heading { font-size: 15px; font-weight: 600; }
+.dash-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+@container (max-width: 760px) {
+    .dash-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (max-width: 480px) {
+    .dash-stats { grid-template-columns: minmax(0, 1fr); }
+}
+.dash-stat { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 16px 18px 14px; }
+.dash-stat-label { color: var(--muted); font-size: 13px; font-weight: 500; }
+.dash-stat-value { font-size: 28px; font-weight: 650; letter-spacing: -.02em; line-height: 1.15; }
+.dash-stat-desc { display: flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--muted); }
+.dash-stat-desc .icon { width: 15px; height: 15px; }
+.dash-stat-desc.is-success { color: var(--success); }
+.dash-stat-desc.is-danger { color: var(--danger); }
+.dash-spark { --c: var(--muted); display: block; width: 100%; height: 36px; margin-top: 8px; overflow: visible; }
+.dash-spark.is-success { --c: var(--success); }
+.dash-spark.is-danger { --c: var(--danger); }
+.dash-spark-line { fill: none; stroke: var(--c); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.dash-spark-area { fill: var(--c); opacity: .1; stroke: none; }
+
+/* ---------- charts ---------- */
+.viz { margin: 0; }
+.viz-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.viz-legend li { display: inline-flex; align-items: center; gap: 7px; }
+.viz-key { display: inline-block; flex: none; width: 12px; height: 12px; border-radius: 3px; background: var(--c); }
+.viz-key.is-line { width: 16px; height: 3px; border-radius: 2px; }
+
+/* line chart: the lines are SVG stretched to the plot, the numbers and dates are HTML laid over it so they stay sharp */
+.viz-plot { display: grid; grid-template-columns: 40px minmax(0, 1fr); grid-template-rows: 240px 28px; padding-right: 6px; }
+.viz-yaxis, .viz-xaxis { position: relative; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.viz-yaxis span { position: absolute; right: 10px; transform: translateY(-50%); }
+.viz-xaxis { grid-column: 2; }
+.viz-xaxis span { position: absolute; top: 9px; transform: translateX(-50%); white-space: nowrap; }
+.viz-xaxis span.is-first { transform: none; }
+.viz-xaxis span.is-last { transform: translateX(-100%); }
+.viz-canvas { position: relative; touch-action: pan-y; }
+.viz-canvas:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; border-radius: 4px; }
+.viz-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.viz-grid { stroke: var(--viz-grid); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.viz-grid.is-base { stroke: var(--viz-base); }
+.viz-path { fill: none; stroke: var(--c); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.viz-area { fill: var(--c); opacity: .1; stroke: none; }
+.viz-dot { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px var(--surface); pointer-events: none; }
+.viz-cross { position: absolute; top: 0; bottom: 0; width: 1px; margin-left: -.5px; background: var(--viz-base); pointer-events: none; }
+.viz-tip { position: absolute; z-index: 5; top: 4px; min-width: 140px; padding: 8px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--shadow-lg); font-size: 12.5px; pointer-events: none; white-space: nowrap; }
+.viz-tip-title { margin-bottom: 4px; color: var(--muted); }
+.viz-tip-row { display: flex; align-items: center; gap: 8px; }
+.viz-tip-row strong { min-width: 1.5em; font-variant-numeric: tabular-nums; }
+.viz-data { margin-top: 12px; }
+.viz-data > summary { width: max-content; cursor: pointer; color: var(--primary); font-size: 13px; }
+.viz-data[open] > summary { margin-bottom: 8px; }
+.viz-data .table-wrap { max-height: 280px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.viz-data .table th { position: sticky; top: 0; border-top: 0; }
+.viz-data .table tfoot td { font-weight: 600; border-top: 1px solid var(--border); border-bottom: 0; background: var(--surface-2); }
+
+/* ranked bars */
+.hbars { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.hbar { display: grid; grid-template-columns: minmax(70px, 34%) minmax(0, 1fr); align-items: center; gap: 10px; font-size: 13px; }
+.hbar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hbar-track { display: flex; align-items: center; gap: 8px; min-width: 0; height: 18px; }
+.hbar-fill { flex: none; width: calc((100% - 44px) * var(--p, 0)); min-width: 3px; height: 12px; border-radius: 0 4px 4px 0; background: var(--viz-1); }
+.hbar-fill.is-zero { display: none; }
+.hbar-value { font-weight: 600; font-variant-numeric: tabular-nums; }
+.hbar:hover .hbar-fill { filter: brightness(1.12); }
+
+/* donut */
+.donut { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 20px; }
+.donut-ring { flex: none; width: 140px; height: 140px; }
+.donut-slice { stroke: var(--c); }
+.donut-slice:hover { filter: brightness(1.12); }
+.donut-total { font-size: 24px; font-weight: 650; fill: var(--text); }
+.donut-unit { font-size: 10px; fill: var(--muted); }
+.donut-legend { display: grid; flex: 1 1 160px; gap: 8px; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.donut-legend li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto auto; align-items: center; gap: 8px; font-size: 13px; }
+.donut-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.donut-value { font-weight: 600; font-variant-numeric: tabular-nums; }
+.donut-share { min-width: 38px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 600px) {
+    .viz-plot { grid-template-rows: 200px 28px; }
+    .dash-card-head, .dash-card-body { padding-left: 14px; padding-right: 14px; }
+}

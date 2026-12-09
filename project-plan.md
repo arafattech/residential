@@ -12,6 +12,8 @@ Stack: public site in **Next.js**, backend + admin + CRM in **Laravel**.
 - No "template placeholder" rule. Seed the database with Shanta's real content and images so the first build looks identical.
 - Anything not needed will simply be edited or hidden by the owner in the CRM/admin. We do not decide that now.
 
+**Update (2026-12-09):** the admin and CRM no longer use Filament. `backend/` is a new Laravel 12 / PHP 8.2 app with a custom admin (same admin URLs, roles, database and API answers as before; no Filament, no Livewire). The Filament version is kept in `backend-old/` for reference. Wherever this plan says "Filament", read "the custom admin". How it is built (one place per job: toasts, delete confirm, uploads, validation): `backend/README.md`.
+
 > Source: every menu item, sub-menu, page, project list (Ongoing, Upcoming, Completed), news page, project detail, dark mode, fonts and colours of the reference site were opened and recorded on 2026-12-07 (sections 1 to 3).
 
 ---
