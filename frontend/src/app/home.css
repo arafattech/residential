@@ -1,13 +1,15 @@
 /* ------------------------------------------------------------------ hero */
 .hh { padding-top: 0; overflow: clip; }
-/* same geometry as the reference: title top at 8.1vw, as wide as the picture, 50px gap to the picture */
-.hh-title { margin: 0; padding: 8.1vw var(--gutter) clamp(24px, 2.7vw, 50px); font-size: clamp(34px, 5.7vw, 106px); font-weight: 400; line-height: 1.1; letter-spacing: 0.5em; text-align: center; white-space: nowrap; text-transform: lowercase; margin-right: -0.5em; }
-.hh-title:has(.hh-svg) { margin-right: 0; letter-spacing: 0; font-size: inherit; line-height: 0; }
+/* same geometry as the reference: title 150px from the top (100px on phones), 50px (30px) gap to the picture, as wide as the picture */
+.hh-title { display: flex; justify-content: center; container-type: inline-size; margin: 0; padding: 150px var(--gutter) 50px; text-align: center; text-transform: lowercase; }
+/* plain-text headline: Avenir Roman is heavier than the reference's thin lettering, so each word is thinned with a stroke in the page colour */
+.hh-text { font-size: 6.6vw; font-size: calc(8.186cqw * var(--k, 1)); line-height: 0.953; letter-spacing: calc(var(--ls, 0.22) * 1em); margin-right: calc(var(--ls, 0.22) * -1em); white-space: nowrap; }
+.hh-text > span { -webkit-text-stroke: 0.03em var(--background); }
 .hh-svg { display: block; width: 100%; height: auto; color: var(--foreground); overflow: visible; }
 .hh-w1 { animation: hh-word 0.9s ease 0.1s both; }
 .hh-w2 { animation: hh-word 1.2s ease 0.5s both; }
 @keyframes hh-word { from { opacity: 0; } to { opacity: 1; } }
-@media (max-width: 767px) { .hh-title { letter-spacing: 0.28em; font-size: clamp(26px, 8vw, 40px); white-space: normal; padding-top: calc(var(--header-h) + 16px); } .hh-title:has(.hh-svg) { letter-spacing: 0; padding-top: calc(var(--header-h) + 24px); } }
+@media (max-width: 576px) { .hh-title { padding-top: 100px; padding-bottom: 30px; } }
 .hh-frame { --p: 0; position: relative; height: 100svh; clip-path: inset(0 calc(var(--gutter) * (1 - var(--p)))); }
 .hh-first { object-fit: cover; }
 /* page-load: the picture opens from the middle to both sides, after the words have faded in (same as the reference) */
@@ -24,24 +26,53 @@ body:has(.hh) .site-header { animation: hh-header 0.7s ease 0.7s backwards; }
 /* sizes below are the original site's, written as parts of the page width so they scale (measured at 1839 px) */
 .hi { position: relative; display: grid; grid-template-columns: 39.2% 60.8%; margin-top: 4.9vw; padding: 2.2vw var(--gutter) 2.6vw; }
 .hi-text { grid-column: 2; grid-row: 1; }
-.hi-text p { margin: 0; font-size: clamp(16px, 1.343vw, 36px); line-height: 1.5; }
+/* the paragraph fades in and rises from half its height while the page scrolls (HomeIntroMotion sets --e) */
+.hi-text p { margin: 0; font-size: clamp(16px, 1.343vw, 36px); line-height: 1.5; opacity: var(--e, 1); transform: translateY(calc(50% * (1 - var(--e, 1)))); }
 /* the picture hangs below the text and overlaps the top-left corner of the video */
-.hi-img { translate: 0 var(--hi-y, 0px); position: absolute; z-index: 8; left: var(--gutter); top: 11.4vw; width: 21.5vw; aspect-ratio: 395 / 263; }
-.hm { position: relative; overflow-x: clip; padding: 0 0 clamp(60px, 8vw, 140px); }
-.hm-marquee { --mq-x: 0px; position: absolute; z-index: auto; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
-.hm-line { position: absolute; left: 0; top: 0; white-space: nowrap; font-size: clamp(24px, 2.7vw, 50px); line-height: 1.36; font-weight: 500; text-transform: uppercase; transform: translate(var(--mq-x), calc(-50% + var(--hm-y, 0px))); }
+/* The picture floats up to 2.2 times its own height while the page scrolls (HomeIntroMotion sets --pe, 0 to 1), but only
+   inside this block: .hi-clip starts at the bottom edge of the hero (the section above) and cuts the picture off there. */
+.hi-clip { position: absolute; z-index: 8; left: var(--gutter); top: -4.9vw; width: 21.5vw; height: calc(4.9vw + 11.4vw + 21.5vw * 263 / 395); clip-path: inset(0 -2px -2px -2px); pointer-events: none; }
+.hi-img { translate: 0 calc(-220% * var(--pe, 0)); position: absolute; left: 0; top: calc(4.9vw + 11.4vw); width: 100%; aspect-ratio: 395 / 263; }
+/* Video block, same as the original. The area (word line + video) fades in and rises from half its own height while the
+   page scrolls, and the video grows from 80% to 100% of the area: HomeIntroMotion writes --e and --q. Without scripts both
+   stay at 1 (fully shown). The section cuts the area off at its bottom edge, so the rising video does not cover the next block. */
+.hm { position: relative; overflow-x: clip; clip-path: inset(-100px 0 0 0); }
+.hm-area { --e: 1; --q: 1; position: relative; display: flex; justify-content: center; width: 85%; margin: 0 auto; padding-bottom: 3rem; opacity: var(--e); transform: translateY(calc(50% * (1 - var(--e)))); will-change: transform, opacity; }
+.hm-video { position: relative; width: calc(80% + 20% * var(--q)); aspect-ratio: 16 / 9; }
+/* word line: its middle sits on the video's top edge. Dark copy behind the video, thin white outline copy in front.
+   It runs on its own: one lap (its own width) every 50 seconds. */
+.hm-marquee { position: absolute; left: 50%; top: 0; width: 0; height: 0; pointer-events: none; }
+.hm-line { position: absolute; left: 0; top: 0; margin: 0; white-space: nowrap; font-size: 30px; line-height: 1.36; font-weight: 500; text-transform: uppercase; transform: translate(0, -50%); animation: hm-run 50s linear infinite; will-change: transform; }
 .hm-line--fill { z-index: 0; color: var(--foreground); }
-.hm-line--outline { z-index: 3; color: transparent; -webkit-text-stroke: 0.5px #fff; }
-.hm-video { translate: 0 var(--hm-y, 0px); position: relative; z-index: 1; width: 72.8%; margin: 0 auto; aspect-ratio: 16 / 9; }
+.hm-line--outline { z-index: 100; color: transparent; -webkit-text-stroke: 0.5px #fff; }
+@keyframes hm-run { to { transform: translate(-100%, -50%); } }
+@media (min-width: 360px) and (max-width: 1439px) { .hm-line { font-size: calc(23.3333px + 1.85185vw); } }
+@media (min-width: 1440px) { .hm-line { font-size: 50px; } }
+@media (min-width: 1921px) { .hm-line { font-size: calc(72.4506px + 0.14745vw); } }
+@media (min-width: 5120px) { .hm-line { font-size: 80px; } }
+/* no video in this block: the word line hangs on the top edge of the next block (its picture) instead, and only fades in */
+.hm--bare { clip-path: none; }
+.hm--bare .hm-area { opacity: 1; transform: none; will-change: auto; }
+.hm--bare .hm-marquee { top: 100%; }
+.hm--bare .hm-line { opacity: var(--e); }
+.hm--bare .hm-line--outline { z-index: 7; } /* above the next block's texts (5), below the intro picture (8), like on the original */
+@media (min-width: 768px) { .hm-area { padding-bottom: 60px; } }
+@media (min-width: 992px) { .hm-area { padding-bottom: 100px; } }
+@media (max-width: 768px) { .hm-area { width: 100%; padding-left: 7.5%; padding-right: 7.5%; } }
+@media (max-width: 576px) { .hm-video { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .hm-line { animation: none !important; transform: translate(-50%, -50%); } }
 .lazyvideo { position: absolute; inset: 0; overflow: hidden; background: var(--grey) center / cover no-repeat; }
 .lazyvideo video, .lazyvideo iframe { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border: 0; pointer-events: none; }
-.lv-sound { --u: calc(100vw / 1839); position: absolute; z-index: 2; right: calc(47 * var(--u)); bottom: calc(35 * var(--u)); width: clamp(44px, calc(64 * var(--u)), 80px); aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #fff; cursor: pointer; transition: background-color .3s ease, transform .3s ease; }
+.hm-video .lazyvideo { background-color: #111; }
+/* the button sits 3% from the right and 4% from the bottom of the video, so it follows the video as it grows */
+.lv-sound { position: absolute; z-index: 2; right: 3%; bottom: 4%; width: 64px; aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #fff; cursor: pointer; transition: background-color .3s ease, transform .3s ease; }
 .lv-sound svg { display: block; width: 100%; height: 100%; }
 .lv-sound:hover { background: rgba(255, 255, 255, .16); }
 .lv-sound:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-@media (max-width: 767px) { .lv-sound { right: 12px; bottom: 12px; } }
+/* phones: the round icon is 30px (as the original) inside a 44px touch area */
+@media (max-width: 768px) { .lv-sound { width: 44px; padding: 7px; right: calc(3% - 7px); bottom: calc(4% - 7px); } }
 .hm-video .lazyvideo iframe { inset: 50% auto auto 50%; width: 100%; height: 100%; min-width: 177.78%; min-height: 56.25%; transform: translate(-50%, -50%); }
-@media (max-width: 767px) { .hi { grid-template-columns: 1fr; margin-top: 40px; padding-top: 24px; } .hi-text { grid-column: 1; } .hi-text p { font-size: 18px; } .hi-img { position: relative; top: auto; left: auto; width: 62%; margin: 28px 0 0; } .hm-video { width: 92%; } }
+@media (max-width: 767px) { .hi { grid-template-columns: 1fr; margin-top: 40px; padding-top: 24px; } .hi-text { grid-column: 1; } .hi-text p { font-size: 18px; } .hi-clip { display: contents; } .hi-img { position: relative; top: auto; left: auto; width: 62%; margin: 28px 0 0; } }
 
 /* ------------------------------------------------------------------ featured projects */
 /* numbers come from the original at 1839px wide; --u is 1px of that, so everything scales with the page */

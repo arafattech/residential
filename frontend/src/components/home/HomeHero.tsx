@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import type { Img } from "@/lib/projects";
-import { HeroTitleSvg, isDefaultHeroTitle } from "./HeroTitle";
+import { HeroTitleSvg, HeroTitleText, isDefaultHeroTitle } from "./HeroTitle";
 
 const SLATS = 120; // glass slats across the picture
 const HOLD_MS = 4500;
@@ -220,7 +220,7 @@ void main(){
             <span className="sr-only-text">{title}</span>
           </>
         ) : (
-          title
+          <HeroTitleText text={title} />
         )}
       </h1>
       <div className="hh-frame" ref={frame}>
