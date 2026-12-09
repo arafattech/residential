@@ -3,7 +3,6 @@
 namespace App\Admin;
 
 use App\Admin\Http\Controllers\ResourceController;
-use App\Admin\Http\Controllers\SiteSettingsController;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -86,7 +85,7 @@ class Registry
             ];
         }
         // pages that are not resources
-        if ($user?->hasAnyRole(SiteSettingsController::ROLES)) {
+        if (Access::can($user, 'site-settings.view')) {
             $groups['System'][] = [
                 'sort' => 90, 'label' => 'Site settings', 'url' => route('admin.site-settings'), 'icon' => 'cog',
                 'slug' => 'site-settings', 'badge' => null, 'badgeTitle' => null,

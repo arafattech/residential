@@ -2,16 +2,18 @@
 
 namespace Database\Seeders;
 
+use App\Admin\Access;
 use App\Models\User;
+use App\Support\FormDefaults;
 use Illuminate\Database\Seeder;
-use Spatie\Permission\Models\Role;
 
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        foreach (['Super Admin', 'Admin', 'Sales Manager', 'Sales Agent', 'Content Editor'] as $role) {
-            Role::findOrCreate($role, 'web');
+        // the built-in roles, each with the permissions it starts with (see Access::defaults)
+        foreach (Access::BUILT_IN as $role) {
+            Access::role($role);
         }
 
         $user = User::updateOrCreate(
@@ -21,6 +23,6 @@ class DatabaseSeeder extends Seeder
         $user->assignRole('Super Admin');
 
         $this->call(SiteDefaultsSeeder::class);
-        \App\Support\FormDefaults::install();
+        FormDefaults::install();
     }
 }

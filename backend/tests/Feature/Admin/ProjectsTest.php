@@ -173,11 +173,12 @@ class ProjectsTest extends TestCase
         $this->assertSame(1, Project::count());
     }
 
-    public function test_the_menu_has_pages_projects_and_news_under_website(): void
+    public function test_the_menu_has_projects_and_news_under_website_and_pages_right_below_menu(): void
     {
         $this->signInAs('Content Editor');
 
-        $this->get('/admin/projects')->assertSeeInOrder(['Website', 'Pages', 'Projects', 'News &amp; Events'], false);
+        $this->get('/admin/projects')->assertSeeInOrder(['Website', 'Projects', 'News &amp; Events', 'Team members', 'Menu', 'Pages', 'Locations'], false)
+            ->assertDontSee('Sliders'); // the separate list of sliders is gone: sliders are sections of pages, projects and news
     }
 
     // ---- the form ----------------------------------------------------------------------------------------------------

@@ -2,9 +2,10 @@
 
 namespace App\Support;
 
+use App\Admin\Access;
 use App\Models\User;
 
-/** Fixed lists and role rules for the CRM, in one place. */
+/** Fixed lists and access rules for the CRM, in one place. */
 class Crm
 {
     public const STATUSES = [
@@ -33,27 +34,21 @@ class Crm
     /** Lead types that are handed to the sales team automatically (career leads belong to HR). */
     public const AUTO_ASSIGN_TYPES = ['contact', 'client', 'landowner', 'project_inquiry'];
 
-    public const ROLES = ['Super Admin', 'Admin', 'Sales Manager', 'Sales Agent'];
-
+    /** May open the leads at all. */
     public static function sees(?User $u): bool
     {
-        return (bool) $u?->hasAnyRole(self::ROLES);
+        return Access::can($u, 'leads.view');
     }
 
-    /** Managers and admins see every lead; agents only their own. */
+    /** Sees every lead (and customer), and can hand leads out; without it only the leads given to them. */
     public static function seesAll(?User $u): bool
     {
-        return (bool) $u?->hasAnyRole(['Super Admin', 'Admin', 'Sales Manager']);
+        return Access::can($u, 'leads.view-all');
     }
 
-    public static function canDelete(?User $u): bool
-    {
-        return (bool) $u?->hasAnyRole(['Super Admin', 'Admin']);
-    }
-
-    /** @return array<int,string> id => name of everyone who can own leads */
+    /** @return array<int,string> id => name of everyone who can be given leads */
     public static function agents(): array
     {
-        return User::role(['Sales Agent', 'Sales Manager'])->orderBy('name')->pluck('name', 'id')->all();
+        return Access::holders('leads.receive')->orderBy('name')->pluck('name', 'id')->all();
     }
 }

@@ -236,6 +236,35 @@
         else if (/^#[0-9a-fA-F]{6}$/.test(tx.value)) sw.value = tx.value;
     });
 
+    // ---- the permissions grid of the Roles page ----------------------------------------------------------------------
+    // View is the way in: ticking anything else of an area ticks its View, clearing View clears the rest of the area (the
+    // server does the same, this only shows it). "All", a column title and "Tick everything" never tick a flag (a box that
+    // says what a person is, not what they may do: gets leads); clearing does clear them.
+    function settle(box) {
+        const row = box.closest('.perm-row');
+        const view = row.querySelector('input[data-perm="view"]');
+        if (!view) return;
+        if (box === view) {
+            if (!view.checked) row.querySelectorAll('input[data-perm]').forEach((b) => { b.checked = false; });
+        } else if (box.checked) {
+            view.checked = true;
+        }
+    }
+    document.addEventListener('change', (e) => {
+        const box = e.target.closest?.('[data-perms] input[data-perm]');
+        if (box) settle(box);
+    });
+    document.addEventListener('click', (e) => {
+        const btn = e.target.closest?.('[data-perms] [data-perm-row], [data-perms] [data-perm-col], [data-perms] [data-perms-all]');
+        if (!btn) return;
+        const scope = btn.matches('[data-perm-row]') ? btn.closest('.perm-row') : btn.matches('[data-perm-col]') ? btn.closest('.perm-group') : btn.closest('[data-perms]');
+        let boxes = [...scope.querySelectorAll('input[data-perm]')];
+        if (btn.matches('[data-perm-col]')) boxes = boxes.filter((b) => b.dataset.perm === btn.dataset.permCol);
+        const power = boxes.filter((b) => !('permFlag' in b.dataset));
+        const on = btn.matches('[data-perms-all]') ? btn.dataset.permsAll === '1' : !power.every((b) => b.checked);
+        boxes.forEach((b) => { if (!on || power.includes(b)) { b.checked = on; settle(b); } });
+    });
+
     // ---- read a text file into another field (SVG code) ----------------------------------------------------------
     document.addEventListener('change', (e) => {
         const input = e.target.closest?.('[data-filereader]');

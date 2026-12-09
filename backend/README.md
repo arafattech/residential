@@ -22,7 +22,7 @@ php artisan serve --host=127.0.0.1 --port=8000
 - No `npm install` is needed for the admin. Its files are `public/admin-ui/admin.css` and `public/admin-ui/js/*.js`
   (the folder is not called `public/admin` because that would hide the `/admin` route on PHP's built-in server).
 
-Roles: Super Admin, Admin, Content Editor, Sales Manager, Sales Agent. What each role may open is set per resource (`$roles`).
+Roles: Super Admin, Admin, Content Editor, Sales Manager, Sales Agent, and any role a Super Admin makes on the **Roles** page (`/admin/roles`), where every role gets exactly the permissions ticked for it (see "Roles and permissions" below).
 
 ## Where things live (one place per job)
 
@@ -40,7 +40,8 @@ Roles: Super Admin, Admin, Content Editor, Sales Manager, Sales Agent. What each
 | Slugs and keys made from a title | `SlugController` (`/admin/slug`) |
 | Texts that follow other fields while typing (notes, previews) | `ResourceController::live()` |
 | Bell notifications | `app/Notifications/AdminNotice.php` (Laravel database notifications) + `NotificationController` |
-| Who may do what | `Resource::canAccess/canCreate/canEdit/canDelete` (403 on a page = back to the dashboard with a toast, `bootstrap/app.php`) |
+| Who may do what | `app/Admin/Access.php` (permissions of the roles), asked through `Resource::canAccess/canCreate/canEdit/canDelete` (403 on a page = back to the dashboard with a toast, `bootstrap/app.php`) |
+| Roles page (make a role, tick what it may do) | `RoleResource` + the grid `resources/views/admin/form/types/permissions.blade.php` (built from `Access::areas()`, buttons in `forms.js`) |
 | Site settings page | `SiteSettingsController` |
 
 Messages never get written inside a resource. A resource that needs a special message calls `Toast::success/warning/danger/info()`.
@@ -73,7 +74,28 @@ with its confirm dialog, the toasts, the menu entry and the 403 rules. Optional 
 `afterSave`, `toggled`, `redirectAfterSave`, `routes()` (extra routes named `admin.<slug>.<name>`), `listActions()`, `recordActions()`,
 `editFooterView()`, `query()` (rows a person may see), `filters()`, `bulkActions()`, `reorderColumn`.
 
+A new resource also gets its own rows in the Roles grid (View, Create, Edit, Delete, as far as it has them) with no more work. The built-in
+roles start with it when it names them: `$defaultRoles = ['Admin', 'Content Editor']` (the default) or `defaultAccess()` for something finer.
+
 Tests: use `tests/Concerns/AdminTesting.php` (see `tests/Feature/Admin/FrameworkTest.php`).
+
+## Roles and permissions
+
+- What a person may do comes from the permissions of their roles, named `<area>.<ability>`: `pages.edit`, `leads.view-all`, `site-settings.edit`,
+  `uploads.use`. An area is a resource, or a part of the admin that is not one (`dashboard`, `site-settings`, `uploads`). **Super Admin** needs none:
+  it may do everything. No other code looks at role names.
+- `Access::can($user, 'pages.edit')` is the one check. A resource asks it for you (`canAccess` = `<slug>.view`, `canCreate`, `canEdit`, `canDelete`),
+  a controller or widget calls it directly (`Access::can($user, 'site-settings.edit')`).
+- The Roles page (Super Admin only: a role can hand out anything) lists every area with a box per ability. **View** is the way into an area, so ticking
+  anything else ticks it too. A built-in role keeps its name and cannot be deleted, a role people still have cannot be deleted, the Super Admin role has nothing to set.
+- Extra abilities of a resource come from `abilities()`; the ones that only say who a person is, not what they may do, from `flags()`. Leads have
+  `view-all` (every lead, and hand them out), `receive` (listed under "Assign to") and `auto` (gets new website leads round-robin).
+  `Access::holders('leads.receive')` is everyone who has one.
+- Nobody hands out more than they have: on the Users page a person only sees, gives and manages roles whose permissions they have all
+  (`Access::manageableRoles()`; flags do not count, Super Admin is only for a Super Admin).
+- The five built-in roles start with the permissions they always had (`Resource::defaultAccess()`, `Access::defaults()`); the migration `give_built_in_roles_their_permissions`
+  gives them to a database that already has the roles (run `php artisan migrate`), the seeder does it for new ones. After that the Roles page decides.
+- Tests: `Access::role('Admin')` (what `AdminTesting::makeUser` uses) makes a built-in role with its starting permissions; any other name starts with none (`Access::give($role, [...])`).
 
 ## How the form works (so you can debug it)
 
@@ -87,4 +109,5 @@ Tests: use `tests/Concerns/AdminTesting.php` (see `tests/Feature/Admin/Framework
 - No Livewire: pages are normal requests; the few live parts (slug, notes, previews, switches, drag order, bell) call small JSON endpoints.
 - Rich text is a small built-in editor (bold, italic, headings, links, lists) that stores clean HTML.
 - `spatie/laravel-medialibrary` was dropped (nothing used it). Images are stored as paths in the `public` disk like before.
-- Same admin URLs, same roles, same database, same API answers (checked endpoint by endpoint against `backend-old`).
+- Same admin URLs, same database, same API answers (checked endpoint by endpoint against `backend-old`). Added: `/admin/roles` (what each role may do is now ticked there, it was written in the code by role name).
+- Removed because nothing used them: the sliders (`/api/v1/sliders/*`, the admin page, the tables `sliders` and `slides`; pages already hold their own slider sections).

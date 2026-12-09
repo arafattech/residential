@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Admin\Access;
 use App\Admin\Form\Schema;
 use App\Admin\Registry;
 use App\Models\ContactForm;
@@ -10,7 +11,6 @@ use App\Models\Lead;
 use App\Support\FormDefaults;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Spatie\Permission\Models\Role;
 use Tests\Concerns\AdminTesting;
 use Tests\TestCase;
 
@@ -201,7 +201,7 @@ class FormsTest extends TestCase
         $values['fields'][] = ['label' => 'Budget', 'key' => 'budget_range', 'type' => 'text', 'maps_to' => '', 'required' => false, 'column' => 'left', 'placeholder' => '', 'hint' => ''];
         $this->put("/admin/forms/{$form->id}", $values)->assertSessionHasNoErrors();
 
-        Role::findOrCreate('Sales Agent', 'web'); // a new lead is handed to a sales agent, so the role has to exist
+        Access::role('Sales Agent'); // a new lead is handed to a sales agent, so the role has to exist
         $this->postJson('/api/v1/forms/clients/submit', ['name' => 'A', 'phone' => '01700000000', 'budget_range' => '2 crore'])->assertCreated();
 
         $this->assertStringContainsString('Budget: 2 crore', Lead::first()->message);

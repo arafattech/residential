@@ -40,8 +40,8 @@ abstract class Resource
 
     protected int $sort = 100;
 
-    /** @var list<string> roles that may open this resource */
-    protected array $roles = ['Super Admin', 'Admin', 'Content Editor'];
+    /** @var list<string> built-in roles that start with every action of this resource (see defaultAccess) */
+    protected array $defaultRoles = ['Admin', 'Content Editor'];
 
     protected string $defaultSort = 'id';
 
@@ -145,24 +145,61 @@ abstract class Resource
 
     // ---- who may do what ----------------------------------------------------------------------------------------
 
+    /** The permission for an action (view, create, edit, delete) or an ability of abilities(): "pages.edit". */
+    public function permission(string $ability): string
+    {
+        return $this->slug().'.'.$ability;
+    }
+
+    /** What a role can be given here, from the flags above: view always, and create, edit, delete when the resource has them. @return list<string> */
+    public function actions(): array
+    {
+        return array_values(array_filter([
+            'view', $this->creatable ? 'create' : null, $this->editable ? 'edit' : null, $this->deletable ? 'delete' : null,
+        ]));
+    }
+
+    /** More things a role can be given for this resource (leads: see every lead). ability => what it allows. @return array<string, string> */
+    public function abilities(): array
+    {
+        return [];
+    }
+
+    /** The abilities() that only say what a person is (someone who gets leads) and give no power. @return list<string> */
+    public function flags(): array
+    {
+        return [];
+    }
+
+    /**
+     * What each built-in role starts with here: role => actions and abilities. Only used to set the built-in roles up
+     * (see Access::defaults); from then on the Roles page decides.
+     *
+     * @return array<string, list<string>>
+     */
+    public function defaultAccess(): array
+    {
+        return array_fill_keys($this->defaultRoles, $this->actions());
+    }
+
     public function canAccess(?User $user): bool
     {
-        return (bool) $user?->hasAnyRole($this->roles);
+        return Access::can($user, $this->permission('view'));
     }
 
     public function canCreate(?User $user): bool
     {
-        return $this->creatable && $this->canAccess($user);
+        return $this->creatable && Access::can($user, $this->permission('create'));
     }
 
     public function canEdit(?User $user, ?Model $record = null): bool
     {
-        return $this->editable && $this->canAccess($user);
+        return $this->editable && Access::can($user, $this->permission('edit'));
     }
 
     public function canDelete(?User $user, ?Model $record = null): bool
     {
-        return $this->deletable && $this->canAccess($user);
+        return $this->deletable && Access::can($user, $this->permission('delete'));
     }
 
     public function canBulkDelete(?User $user): bool

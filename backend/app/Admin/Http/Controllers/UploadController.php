@@ -2,6 +2,7 @@
 
 namespace App\Admin\Http\Controllers;
 
+use App\Admin\Access;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -14,11 +15,11 @@ use Illuminate\Support\Facades\Storage;
 class UploadController extends Controller
 {
     /** Folders on the public disk a form may write to. */
-    public const DIRECTORIES = ['projects', 'news', 'team', 'pages', 'home', 'seo', 'videos', 'sliders', 'branding'];
+    public const DIRECTORIES = ['projects', 'news', 'team', 'pages', 'home', 'seo', 'videos', 'branding'];
 
     public function __invoke(Request $request): JsonResponse
     {
-        abort_unless($request->user()?->hasAnyRole(['Super Admin', 'Admin', 'Content Editor']), 403);
+        abort_unless(Access::can($request->user(), 'uploads.use'), 403);
 
         $directory = in_array($request->input('directory'), self::DIRECTORIES, true) ? $request->input('directory') : 'projects';
 

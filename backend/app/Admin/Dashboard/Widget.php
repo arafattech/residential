@@ -2,6 +2,7 @@
 
 namespace App\Admin\Dashboard;
 
+use App\Admin\Access;
 use App\Admin\Support\DashboardRange;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
@@ -50,9 +51,10 @@ abstract class Widget
         return 'admin.dashboard.'.$this->key();
     }
 
-    protected function isAdmin(?User $user): bool
+    /** The site-wide numbers (not tied to one resource) are for roles that were given them. */
+    protected function seesOverview(?User $user): bool
     {
-        return (bool) $user?->hasAnyRole(['Super Admin', 'Admin']);
+        return Access::can($user, 'dashboard.overview');
     }
 
     /**

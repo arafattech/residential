@@ -2,6 +2,7 @@
 
 namespace App\Admin\Dashboard\Widgets;
 
+use App\Admin\Access;
 use App\Admin\Dashboard\Widget;
 use App\Admin\Support\DashboardRange;
 use App\Models\User;
@@ -20,8 +21,8 @@ class TeamPerformance extends Widget
     public function data(DashboardRange $range, ?User $user): array
     {
         $bounds = $range->bounds();
-        // (not the ->role() scope: it throws when a role was never created, and this page must always open)
-        $people = User::query()->whereHas('roles', fn ($q) => $q->where('guard_name', 'web')->whereIn('name', ['Sales Agent', 'Sales Manager']))
+        // the people who can be given leads (the "Assign to" list)
+        $people = Access::holders('leads.receive')
             ->withCount([
                 'leads as got' => fn ($q) => $q->whereBetween('created_at', $bounds),
                 'leads as won' => fn ($q) => $q->where('status', 'won')->whereBetween('updated_at', $bounds),

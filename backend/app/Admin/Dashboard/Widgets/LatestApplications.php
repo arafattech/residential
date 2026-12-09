@@ -16,7 +16,7 @@ class LatestApplications extends TableWidget
 
     public function visibleTo(?User $user): bool
     {
-        return $this->isAdmin($user);
+        return $this->seesOverview($user);
     }
 
     public function data(DashboardRange $range, ?User $user): array

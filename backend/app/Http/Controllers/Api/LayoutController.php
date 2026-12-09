@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\MenuItem;
 use App\Models\Setting;
-use App\Models\Slider;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
@@ -33,27 +32,6 @@ class LayoutController extends Controller
     public function layout(): JsonResponse
     {
         return response()->json(Cache::rememberForever('site.layout', fn () => $this->build()));
-    }
-
-    /** GET /api/v1/sliders/{key} */
-    public function slider(string $key): JsonResponse
-    {
-        $slider = Slider::query()->where('key', $key)->where('is_active', true)->firstOrFail();
-
-        return response()->json([
-            'key' => $slider->key,
-            'name' => $slider->name,
-            'slides' => $slider->slides()->where('is_active', true)->get()->map(fn ($s) => [
-                'id' => $s->id,
-                'title' => $s->title,
-                'subtitle' => $s->subtitle,
-                'body' => $s->body,
-                'image' => $this->fileUrl($s->image),
-                'image_alt' => $s->image_alt ?: $s->title,
-                'link_label' => $s->link_label,
-                'link_url' => $s->link_url,
-            ])->values(),
-        ]);
     }
 
     private function build(): array

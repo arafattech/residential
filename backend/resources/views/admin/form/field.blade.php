@@ -8,7 +8,7 @@
     $value = $layout ? null : data_get($values, $field->name);
     $id = $layout ? '' : 'f-'.trim(preg_replace('/[^A-Za-z0-9_]+/', '-', $name), '-');
     $error = $layout ? null : $errors->first($errorKey);
-    $full = $layout || $field->span === 0 || in_array($type, ['repeater', 'builder', 'images', 'rich'], true);
+    $full = $layout || $field->span === 0 || in_array($type, ['repeater', 'builder', 'images', 'rich', 'permissions'], true);
     $style = $full ? 'grid-column: 1 / -1' : ($field->span > 1 ? 'grid-column: span '.$field->span : '');
     $titleSource = isset($titleField) && $titleField !== null && ! $layout && $field->name === $titleField;
 @endphp
@@ -19,10 +19,10 @@
     @if ($layout)
         @include('admin.form.types.'.$type)
     @else
-        @unless (in_array($type, ['toggle', 'hidden', 'repeater', 'builder'], true))
+        @unless (in_array($type, ['toggle', 'hidden', 'repeater', 'builder', 'permissions'], true))
             <label class="label" for="{{ $id }}">{{ $field->labelText() }}@if ($field->required)<span class="req" title="Required">*</span>@endif</label>
         @endunless
-        @if (in_array($type, ['repeater', 'builder'], true) && $field->label !== '')
+        @if (in_array($type, ['repeater', 'builder', 'permissions'], true) && $field->label !== '')
             <div class="label">{{ $field->labelText() }}@if ($field->required)<span class="req">*</span>@endif</div>
         @endif
         @include('admin.form.types.'.$type)

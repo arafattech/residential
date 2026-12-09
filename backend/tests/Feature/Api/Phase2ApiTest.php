@@ -2,11 +2,11 @@
 
 namespace Tests\Feature\Api;
 
-use App\Models\MenuItem;
 use App\Models\Setting;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class Phase2ApiTest extends TestCase
@@ -47,14 +47,11 @@ class Phase2ApiTest extends TestCase
         $this->assertSame('#AA3300', $json['theme']['colors']['color_accent']);
     }
 
-    public function test_slider_api_returns_only_active_slides_in_order(): void
+    /** The website never read a separate list of sliders: every slider is a section of a page, project or news post. */
+    public function test_there_is_no_separate_slider_list_any_more(): void
     {
-        $s = \App\Models\Slider::create(['name' => 'Home hero', 'key' => 'home-hero']);
-        $s->slides()->create(['title' => 'B', 'sort_order' => 2]);
-        $s->slides()->create(['title' => 'A', 'sort_order' => 1]);
-        $s->slides()->create(['title' => 'Hidden', 'sort_order' => 3, 'is_active' => false]);
-        $titles = collect($this->getJson('/api/v1/sliders/home-hero')->assertOk()->json('slides'))->pluck('title')->all();
-        $this->assertSame(['A', 'B'], $titles);
-        $this->getJson('/api/v1/sliders/nope')->assertNotFound();
+        $this->getJson('/api/v1/sliders/home-hero')->assertNotFound();
+        $this->assertFalse(Schema::hasTable('sliders'));
+        $this->assertFalse(Schema::hasTable('slides'));
     }
 }

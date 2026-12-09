@@ -121,6 +121,12 @@ class Field
         return new static('toggle', $name);
     }
 
+    /** The grid of the Roles page: a checkbox for every permission of Access::areas(). Its value is the list of ticked permission names. */
+    public static function permissions(string $name): static
+    {
+        return new static('permissions', $name);
+    }
+
     public static function date(string $name): static
     {
         return new static('date', $name);

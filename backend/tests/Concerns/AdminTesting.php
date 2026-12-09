@@ -2,9 +2,9 @@
 
 namespace Tests\Concerns;
 
+use App\Admin\Access;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
-use Spatie\Permission\Models\Role;
 
 /**
  * Helpers for tests of the admin panel (HTTP tests: the admin is plain Laravel routes and Blade, no Livewire).
@@ -21,7 +21,7 @@ trait AdminTesting
 
     protected function makeUser(string $role = 'Super Admin', array $attributes = []): User
     {
-        Role::findOrCreate($role, 'web');
+        Access::role($role); // a built-in role comes with its starting permissions, another one with none
         $user = User::factory()->create($attributes);
         $user->assignRole($role);
 

@@ -8,7 +8,6 @@ use App\Admin\Support\Action;
 use App\Admin\Table\Column;
 use App\Models\Customer;
 use App\Models\Project;
-use App\Models\User;
 use App\Support\Crm;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -30,18 +29,14 @@ class CustomerResource extends Resource
 
     protected bool $creatable = false;
 
-    public function canAccess(?User $user): bool
+    /** Only admins delete a customer; the whole sales team sees and edits them (which ones: see query()). */
+    public function defaultAccess(): array
     {
-        return Crm::sees($user);
+        return ['Admin' => $this->actions(), 'Sales Manager' => ['view', 'edit'], 'Sales Agent' => ['view', 'edit']];
     }
 
     /** The old list had no "Delete selected": a customer is deleted from its own page, by admins only. */
     protected bool $bulkDeletable = false;
-
-    public function canDelete(?User $user, ?Model $record = null): bool
-    {
-        return Crm::canDelete($user);
-    }
 
     /** An agent sees the customers that came from their own leads. */
     public function query(): Builder

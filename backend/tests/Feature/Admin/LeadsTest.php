@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Admin\Access;
 use App\Models\Customer;
 use App\Models\Lead;
 use App\Models\LeadActivity;
@@ -11,7 +12,6 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Spatie\Activitylog\Models\Activity;
-use Spatie\Permission\Models\Role;
 use Tests\Concerns\AdminTesting;
 use Tests\TestCase;
 
@@ -28,7 +28,7 @@ class LeadsTest extends TestCase
     {
         parent::setUp();
         foreach (['Super Admin', 'Admin', 'Sales Manager', 'Sales Agent', 'Content Editor'] as $role) {
-            Role::findOrCreate($role, 'web');
+            Access::role($role); // a built-in role with the permissions it starts with
         }
     }
 

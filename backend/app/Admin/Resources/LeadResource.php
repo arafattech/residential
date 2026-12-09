@@ -42,14 +42,28 @@ class LeadResource extends Resource
 
     // ---- who may do what ----------------------------------------------------------------------------------------
 
-    public function canAccess(?User $user): bool
+    public function abilities(): array
     {
-        return Crm::sees($user);
+        return [
+            'view-all' => 'See every lead and customer, and hand leads out (without it: only the leads given to them)',
+            'receive' => 'Can be given leads (listed under "Assign to")',
+            'auto' => 'Gets new website leads by itself, one person after the other',
+        ];
     }
 
-    public function canDelete(?User $user, ?Model $record = null): bool
+    public function flags(): array
     {
-        return Crm::canDelete($user);
+        return ['receive', 'auto'];
+    }
+
+    /** Admins run the pipeline (and delete); managers see everything and get leads; agents get leads, also by themselves. */
+    public function defaultAccess(): array
+    {
+        return [
+            'Admin' => [...$this->actions(), 'view-all'],
+            'Sales Manager' => ['view', 'create', 'edit', 'view-all', 'receive'],
+            'Sales Agent' => ['view', 'create', 'edit', 'receive', 'auto'],
+        ];
     }
 
     /** Sales Agents only ever see their own leads (also for direct links: anything else is a 404). */

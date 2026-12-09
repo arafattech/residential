@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Admin\Access;
 use App\Admin\Dashboard\Charts\Donut;
 use App\Admin\Dashboard\Charts\LineChart;
 use App\Admin\Dashboard\Dashboard;
@@ -27,7 +28,6 @@ use App\Models\User;
 use App\Support\Crm;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Spatie\Permission\Models\Role;
 use Tests\Concerns\AdminTesting;
 use Tests\TestCase;
 
@@ -52,7 +52,7 @@ class DashboardTest extends TestCase
     {
         parent::setUp();
         foreach (['Super Admin', 'Admin', 'Sales Manager', 'Sales Agent', 'Content Editor'] as $role) {
-            Role::findOrCreate($role, 'web');
+            Access::role($role); // a built-in role with the permissions it starts with
         }
         // a fixed "today" (a Tuesday): the default period is 9 Nov - 8 Dec 2026, the one before it 10 Oct - 8 Nov
         Carbon::setTestNow('2026-12-08 15:00:00');

@@ -2,6 +2,7 @@
 
 namespace App\Admin\Resources;
 
+use App\Admin\Access;
 use App\Admin\Form\Field;
 use App\Admin\Resource;
 use App\Admin\Table\Column;
@@ -11,37 +12,39 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Spatie\Permission\Models\Role;
 
-/** The people who can sign in to the admin, and what they may do (their roles). Admins and Super Admins only. */
+/** The people who can sign in to the admin, and what they may do (their roles). For whoever was given Users on the Roles page. */
 class UserResource extends Resource
 {
-    private const SUPER_ADMIN = 'Super Admin';
-
     private const PASSWORD_HELP = 'On edit, leave empty to keep the current password.';
 
     protected string $model = User::class;
 
-    protected string $icon = 'shield';
+    protected string $icon = 'user';
 
     protected string $group = 'System';
 
     protected int $sort = 10;
 
-    protected array $roles = ['Super Admin', 'Admin'];
+    protected array $defaultRoles = ['Admin'];
 
     protected string $defaultSort = 'id';
 
     protected string $defaultDirection = 'asc';
 
     /**
-     * Only a Super Admin can see Super Admin accounts. This is the query of the list AND of every single page
-     * (edit, save, delete), so an Admin cannot reach one by typing its address either.
+     * Somebody who has a role the signed in person may not manage (see Access::manageableRoles: always Super Admin, and
+     * any role that can do more than they can) is not theirs to see or change. This is the query of the list AND of
+     * every single page (edit, save, delete), so such an account cannot be reached by typing its address either, and
+     * nobody can take over a stronger account by changing its password.
      */
     public function query(): Builder
     {
         $query = parent::query();
+        $actor = auth()->user();
 
-        if (! auth()->user()?->hasRole(self::SUPER_ADMIN)) {
-            $query->whereDoesntHave('roles', fn ($q) => $q->where('name', self::SUPER_ADMIN));
+        if (! $actor?->hasRole(Access::SUPER_ADMIN)) {
+            $allowed = Access::manageableRoles($actor)->modelKeys();
+            $query->whereDoesntHave('roles', fn ($q) => $q->whereNotIn('roles.id', $allowed));
         }
 
         return $query;
@@ -103,17 +106,14 @@ class UserResource extends Resource
     }
 
     /**
-     * id => name of the roles the signed in person may give. Only a Super Admin can hand out the Super Admin role
-     * (the form checks the picked ids against this list, so a crafted request cannot add it either).
+     * id => name of the roles the signed in person may give: a Super Admin any, everybody else the roles that do not
+     * carry more than they have (never Super Admin). The form checks the picked ids against this list, so a crafted
+     * request cannot add another role either.
      *
      * @return array<int, string>
      */
     private function assignableRoles(): array
     {
-        return Role::query()
-            ->when(! auth()->user()?->hasRole(self::SUPER_ADMIN), fn ($q) => $q->where('name', '!=', self::SUPER_ADMIN))
-            ->orderBy('name')
-            ->pluck('name', 'id')
-            ->all();
+        return Access::manageableRoles(auth()->user())->pluck('name', 'id')->all();
     }
 }

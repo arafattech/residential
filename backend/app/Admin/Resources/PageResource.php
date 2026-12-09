@@ -26,7 +26,7 @@ class PageResource extends Resource
 
     protected string $group = 'Website';
 
-    protected int $sort = 10;
+    protected int $sort = 56; // right below Menu (55) in the Website group
 
     protected string $defaultDirection = 'asc';
 

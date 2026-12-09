@@ -30,7 +30,7 @@ class JobApplicationResource extends Resource
     protected int $sort = 20;
 
     /** The sales managers see the applications too (they hand the CV leads on). */
-    protected array $roles = ['Super Admin', 'Admin', 'Content Editor', 'Sales Manager'];
+    protected array $defaultRoles = ['Admin', 'Content Editor', 'Sales Manager'];
 
     protected string $defaultSort = 'created_at';
 

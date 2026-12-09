@@ -2,13 +2,14 @@
 
 namespace App\Support;
 
+use App\Admin\Access;
 use App\Models\Lead;
 use App\Models\User;
 use App\Notifications\AdminNotice;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
 
-/** Round-robin: the Sales Agent whose latest assigned lead is the oldest gets the next one. */
+/** Round-robin: of the people who get new leads by themselves (leads.auto), the one whose latest lead is the oldest gets the next one. */
 class LeadAssigner
 {
     public static function autoAssign(Lead $lead): void
@@ -16,7 +17,7 @@ class LeadAssigner
         if ($lead->assigned_to || ! in_array($lead->type, Crm::AUTO_ASSIGN_TYPES, true)) {
             return;
         }
-        $agent = User::role('Sales Agent')
+        $agent = Access::holders('leads.auto')
             ->withMax('assignedLeads', 'id')
             ->orderByRaw('assigned_leads_max_id is not null')
             ->orderBy('assigned_leads_max_id')

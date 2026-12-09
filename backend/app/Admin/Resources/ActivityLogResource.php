@@ -24,7 +24,7 @@ class ActivityLogResource extends Resource
 
     protected int $sort = 20;
 
-    protected array $roles = ['Super Admin', 'Admin'];
+    protected array $defaultRoles = ['Admin'];
 
     // newest first; the id is used instead of created_at because entries of the same second keep a fixed order that way
     protected string $defaultSort = 'id';

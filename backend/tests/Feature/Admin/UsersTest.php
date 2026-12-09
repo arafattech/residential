@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Admin\Access;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -20,7 +21,7 @@ class UsersTest extends TestCase
     {
         parent::setUp();
         foreach (['Super Admin', 'Admin', 'Sales Manager', 'Sales Agent', 'Content Editor'] as $role) {
-            Role::findOrCreate($role, 'web');
+            Access::role($role); // a built-in role with the permissions it starts with
         }
     }
 

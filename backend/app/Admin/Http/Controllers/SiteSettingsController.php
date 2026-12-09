@@ -2,6 +2,7 @@
 
 namespace App\Admin\Http\Controllers;
 
+use App\Admin\Access;
 use App\Admin\Form\Field;
 use App\Admin\Form\Schema;
 use App\Admin\Support\Toast;
@@ -18,8 +19,6 @@ use Illuminate\Support\Facades\Validator;
  */
 class SiteSettingsController extends Controller
 {
-    public const ROLES = ['Super Admin', 'Admin'];
-
     /** setting key => group. Anything not listed here is ignored on save. */
     public const GROUPS = [
         'contact' => ['site_name', 'tagline', 'hotline', 'sales_phone', 'whatsapp', 'email', 'land_email', 'address'],
@@ -36,7 +35,7 @@ class SiteSettingsController extends Controller
 
     public function edit(Request $request): View
     {
-        abort_unless($request->user()?->hasAnyRole(self::ROLES), 403);
+        abort_unless(Access::can($request->user(), 'site-settings.view'), 403);
         $fields = self::fields();
 
         return view('admin.settings.edit', [
@@ -47,7 +46,7 @@ class SiteSettingsController extends Controller
 
     public function update(Request $request): RedirectResponse
     {
-        abort_unless($request->user()?->hasAnyRole(self::ROLES), 403);
+        abort_unless(Access::can($request->user(), 'site-settings.edit'), 403);
         $fields = self::fields();
         $input = $request->except(['_token', '_method']);
 

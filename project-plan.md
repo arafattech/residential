@@ -14,6 +14,8 @@ Stack: public site in **Next.js**, backend + admin + CRM in **Laravel**.
 
 **Update (2026-12-09):** the admin and CRM no longer use Filament. `backend/` is a new Laravel 12 / PHP 8.2 app with a custom admin (same admin URLs, roles, database and API answers as before; no Filament, no Livewire). The Filament version is kept in `backend-old/` for reference. Wherever this plan says "Filament", read "the custom admin". How it is built (one place per job: toasts, delete confirm, uploads, validation): `backend/README.md`.
 
+**Update (2026-12-09, later):** who may do what is no longer written in the code by role name. Every role has a list of permissions (`<area>.<ability>`, for example `pages.edit`, `leads.view-all`) that a Super Admin ticks on the new **Roles** page (`/admin/roles`): make a role, tick what it may do, give it to people on the Users page. The five built-in roles start with exactly what they always had (a migration gives it to the roles that exist). Super Admin may do everything; nobody can give a role that carries more than they have themselves. Details: `backend/README.md` (Roles and permissions).
+
 > Source: every menu item, sub-menu, page, project list (Ongoing, Upcoming, Completed), news page, project detail, dark mode, fonts and colours of the reference site were opened and recorded on 2026-12-07 (sections 1 to 3).
 
 ---
@@ -178,7 +180,7 @@ Nothing is hard-coded in Next.js except layout and animation code. Every string,
 | Area | How admin controls it |
 |---|---|
 | Header/menu | Menu builder: items, nested sub-items, order, show/hide, link target. Search box, logo (light + dark), social links, WhatsApp number |
-| Sliders | One generic **Slider** model (`sliders` + `slides`: image, title, subtitle, link, order, active, schedule). Used by: home hero, featured projects, Firsts of Shanta, testimonials, project gallery, amenities |
+| Sliders | ~~One generic **Slider** model (`sliders` + `slides`)~~ **Removed later:** the website never read this list; every slider on the site is a section of a page, project or news post. The list, its API and its tables were dropped. Sliders are edited where they appear: home hero and project cards (Pages > Home), Firsts of Shanta (Pages > Why Shanta), testimonials (Pages > Life At Shanta), project photos (Projects), news photos (News & Events). |
 | Pages | `pages` + ordered **blocks** (JSON): hero, text, stats, marquee, cards, team, logo wall, accordion, form, map. Admin adds, removes and reorders blocks |
 | Home sections | Each section is a block with its own on/off switch and ordering |
 | Counters | Block with rows of label / number / suffix |
@@ -227,7 +229,7 @@ Laravel admin panel (CMS + CRM)  ◄──────────────�
 
 **CMS**
 - `menus`, `menu_items` (menu_id, parent_id, label, url / page_id, order, is_active)
-- `sliders`, `slides` (slider_id, image, title, subtitle, link, order, is_active, starts_at, ends_at)
+- ~~`sliders`, `slides`~~ (dropped, see Sliders above)
 - `pages`: id, slug, title, blocks (JSON), is_published, seo fields
 - `projects`: id, slug, name, tagline, status (`upcoming|ongoing|completed`), type (`residential|commercial`), location_id, address, lat, lng, land_area, land_orientation, facing, specialty, front_road_width, apartment_size, rajuk_approval_no, floors_label, apartments, basements, car_parking, description, hero_image, is_featured, sort_order, is_published, seo fields
 - `locations` (name, slug, **area_svg** outline for the project-location map), `project_statuses`, `project_types` (admin-managed lists). `projects` also gets `pin_x`, `pin_y` (pin on the area outline), `hero_video`, `show_on_map`.
@@ -258,7 +260,7 @@ Laravel admin panel (CMS + CRM)  ◄──────────────�
 GET  /api/v1/layout                  (menu tree, settings, footer, socials, logos)
 GET  /api/v1/pages/{slug}            (blocks, SEO; slides/stats resolved inside blocks)
 GET  /api/v1/home                    (hero slider, featured, stats, panels, businesses)
-GET  /api/v1/sliders/{key}
+GET  /api/v1/sliders/{key}   (removed, see Sliders above)
 GET  /api/v1/projects?location=&status=&type=&q=&page=
 GET  /api/v1/projects/{slug}
 GET  /api/v1/projects/{slug}/related
@@ -468,9 +470,9 @@ The reference site is a client-rendered Nuxt SPA; crawlers see an empty body unt
 **What was built**
 - **Site Settings** screen (admin sidebar, tabs): Contact (hotline, sales phone, WhatsApp, emails, address), Social (5 links), Footer (copyright, extra text), Analytics & SEO (GTM, GA4, Meta Pixel, Clarity IDs, default title/description, Search Console code, map key; all empty by default), Theme (12 colours from section 1.1, font name, light/dark logo, favicon). Values live in the `settings` table.
 - **Menu**: full Shanta menu seeded (21 items, 3 sub-menus). Edit, add, delete, parent select, "Shown" toggle per item, drag-to-reorder (also keyboard reorder).
-- **Sliders**: generic slider with slides (title, subtitle, text, image, alt text, button text/link, show toggle, drag order, clone).
-- **Users**: create/edit users and assign roles. Only Super Admin / Admin can open Users and Site Settings; Content Editor sees Menu and Sliders plus content lists but not Settings or Users. Only a Super Admin can see or give the Super Admin role.
-- **API:** `GET /api/v1/layout` (site, contact, social, footer, analytics, theme colours + ready CSS variables, font, logo URLs, nested active menu) and `GET /api/v1/sliders/{key}` (active slides in order). Layout is cached in Redis and cleared automatically on any change.
+- **Sliders**: generic slider with slides (title, subtitle, text, image, alt text, button text/link, show toggle, drag order, clone). **Removed later:** the website never read this list; every slider on the site is a section of a page, project or news post. The list, its API and its tables were dropped.
+- **Users**: create/edit users and assign roles. Only Super Admin / Admin can open Users and Site Settings; Content Editor sees Menu plus content lists but not Settings or Users. Only a Super Admin can see or give the Super Admin role. **Later:** what each role may open or do is ticked on the Roles page (see the update at the top), starting from the lists above.
+- **API:** `GET /api/v1/layout` (site, contact, social, footer, analytics, theme colours + ready CSS variables, font, logo URLs, nested active menu) (the `GET /api/v1/sliders/{key}` route from this phase was removed later). Layout is cached in Redis and cleared automatically on any change.
 - Shanta logo (leaf + wordmark) copied as SVG, light and dark versions, in `backend/storage/app/public/branding/`.
 - Seeder `SiteDefaultsSeeder` fills theme, logos, SEO keys and the menu (safe to re-run; run `php artisan db:seed --class=SiteDefaultsSeeder` on a new machine).
 - Tests: `php artisan test --filter=Phase2Test` (6 tests: API contents, setting change reflected, hide + reorder menu, Content Editor blocked from Settings/Users, settings save, slider API). All pass. Tests use in-memory SQLite, never the real MySQL.
@@ -727,7 +729,7 @@ The reference site is a client-rendered Nuxt SPA; crawlers see an empty body unt
 - **Leads** (admin): list newest first with filters (type, status, project, source, assignee, not assigned, date range), search, column picker, bulk **Assign to...** and **Change status...** (managers), **Export CSV** of what the list shows (managers; Excel-safe). A lead opens in one page: contact, pipeline (status, owner, project, budget), land details for landowners, where it came from, a **Timeline** (notes, calls, emails, visits; status and owner changes are added automatically) and **Follow-up tasks** (due date, Mark done, overdue in red).
 - **Round-robin**: every new lead (website forms, project inquiry, added in admin) goes to the Sales Agent who got a lead longest ago. Career leads are not assigned (HR). The agent gets a bell notification and an email (log mail for now).
 - **Convert to customer** button on a lead: makes a Customer, marks the lead Won, adds a timeline line. **Customers** list in the menu.
-- **Roles**: Super Admin / Admin / Sales Manager see all leads; Sales Agent sees only own leads (a direct link to someone else's lead gives 404) and cannot assign, export or delete. Only Super Admin / Admin can delete. Content Editor has no access to leads.
+- **Roles**: Super Admin / Admin / Sales Manager see all leads; Sales Agent sees only own leads (a direct link to someone else's lead gives 404) and cannot assign, export or delete. Only Super Admin / Admin can delete. Content Editor has no access to leads. These are the starting permissions of the built-in roles; a Super Admin can change them on the Roles page (Leads: View all leads and hand them out, Can be given leads, Gets new website leads by itself).
 - **Dashboard**: New today / this week, Open leads, Won this month, Follow-ups due; charts by pipeline status, type and top projects; table of follow-ups due (agents see their own). Numbers follow the same role rule as the list.
 - **Reminders**: `php artisan crm:remind` (scheduled every 5 minutes; needs the scheduler: `* * * * * php artisan schedule:run`) tells the task owner once when a follow-up is due.
 - **Audit log** (Admins only): who changed what on leads and customers, when.

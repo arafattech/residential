@@ -32,7 +32,7 @@ class FormResource extends Resource
     protected int $sort = 80;
 
     /** The sales managers can edit the forms too (their questions end up as leads). */
-    protected array $roles = ['Super Admin', 'Admin', 'Content Editor', 'Sales Manager'];
+    protected array $defaultRoles = ['Admin', 'Content Editor', 'Sales Manager'];
 
     // the old list had no sorting: the order the forms were made in
     protected string $defaultSort = 'id';

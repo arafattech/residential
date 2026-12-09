@@ -11,7 +11,6 @@ Route::get('/user', function (Request $request) {
 
 Route::prefix('v1')->group(function () {
     Route::get('/layout', [LayoutController::class, 'layout']);
-    Route::get('/sliders/{key}', [LayoutController::class, 'slider']);
     Route::get('/home', [\App\Http\Controllers\Api\HomeController::class, 'show']);
     Route::get('/seo/sitemap', [\App\Http\Controllers\Api\SeoController::class, 'sitemap']);
     Route::get('/seo/paths', [\App\Http\Controllers\Api\SeoController::class, 'paths']);

@@ -2,6 +2,7 @@
 
 namespace App\Admin\Form;
 
+use App\Admin\Access;
 use App\Support\Html;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
@@ -96,7 +97,7 @@ class Schema
 
         return match ($f->type) {
             'toggle' => (bool) $d,
-            'images', 'repeater', 'builder' => is_array($d) ? array_values($d) : [],
+            'images', 'repeater', 'builder', 'permissions' => is_array($d) ? array_values($d) : [],
             'select' => $f->get('multiple') ? (array) ($d ?? []) : $d,
             default => $d,
         };
@@ -141,6 +142,7 @@ class Schema
             'date' => $raw ? Carbon::parse($raw)->format('Y-m-d') : null,
             'datetime' => $raw ? Carbon::parse($raw)->format('Y-m-d\TH:i') : null,
             'select' => $f->get('multiple') ? array_map('strval', array_values((array) $raw)) : ($raw === null ? null : (string) $raw),
+            'permissions' => array_map('strval', array_values((array) $raw)),
             'repeater' => collect(is_array($raw) ? $raw : [])->map(
                 fn ($item) => $f->get('simple') ? [$f->children[0]->name => $item] : self::hydrate($f->children, is_array($item) ? $item : [])
             )->values()->all(),
@@ -273,6 +275,8 @@ class Schema
                 $keys = array_keys($f->optionList());
 
                 return ($keys && is_int($keys[0]) && is_numeric($v)) ? (int) $v : $v;
+            case 'permissions':
+                return Access::normalize((array) $v);
             case 'rich':
                 $html = Html::clean(is_string($v) ? $v : '');
 
@@ -351,6 +355,9 @@ class Schema
             if ($f->type === 'images') {
                 $rules[$key.'.*'] = ['string', self::pathRule()];
             }
+            if ($f->type === 'permissions') {
+                $rules[$key.'.*'] = [Rule::in(Access::names())];
+            }
 
             if ($f->type === 'repeater') {
                 foreach ((array) Arr::get($input, $f->name, []) as $i => $item) {
@@ -419,6 +426,9 @@ class Schema
                 } else {
                     $r[] = Rule::in(array_map('strval', array_keys($f->optionList())));
                 }
+                break;
+            case 'permissions':
+                $r[] = 'array';
                 break;
             case 'toggle':
                 $r = ['boolean'];
