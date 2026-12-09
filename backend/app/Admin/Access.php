@@ -33,17 +33,22 @@ class Access
     /** Roles every install starts with. Their names stay; what they may do can be changed. */
     public const BUILT_IN = [self::SUPER_ADMIN, 'Admin', 'Content Editor', 'Sales Manager', 'Sales Agent'];
 
+    /** Built-in roles that are never deleted: Super Admin (everything hangs on it) and Admin (the one who runs the site). The other built-in roles can be. */
+    public const KEPT = [self::SUPER_ADMIN, 'Admin'];
+
     /** The columns of the grid, in order. */
     public const ACTIONS = ['view' => 'View', 'create' => 'Create', 'edit' => 'Edit', 'delete' => 'Delete'];
 
     /**
      * Areas that are not resources. label, group (a group of the menu), sort, actions (of ACTIONS), extras (ability =>
-     * what it allows), flags (extras that only say what a person is and give no power) and the built-in roles' defaults.
+     * what it allows), labels (ability => short name, for the overview table), flags (extras that only say what a person
+     * is and give no power) and the built-in roles' defaults.
      */
     private const OTHER = [
         'dashboard' => [
             'label' => 'Dashboard', 'group' => 'System', 'sort' => 5, 'actions' => [],
             'extras' => ['overview' => 'See the site numbers: projects by status, site statistics, latest applications'],
+            'labels' => ['overview' => 'Site numbers'],
             'defaults' => ['Admin' => ['overview']],
         ],
         'site-settings' => [
@@ -53,11 +58,12 @@ class Access
         'uploads' => [
             'label' => 'Pictures and files', 'group' => 'Website', 'sort' => 95, 'actions' => [],
             'extras' => ['use' => 'Upload pictures, videos and files (needed to add images to pages, projects, news ...)'],
+            'labels' => ['use' => 'Upload'],
             'defaults' => ['Admin' => ['use'], 'Content Editor' => ['use']],
         ],
     ];
 
-    /** @var array<string, array{label: string, group: string, sort: int, actions: list<string>, extras: array<string, string>, flags: list<string>}>|null */
+    /** @var array<string, array{label: string, group: string, sort: int, actions: list<string>, extras: array<string, string>, labels: array<string, string>, flags: list<string>}>|null */
     private static ?array $areas = null;
 
     // ---- the checks ---------------------------------------------------------------------------------------------
@@ -76,6 +82,12 @@ class Access
     public static function isBuiltIn(string $role): bool
     {
         return in_array($role, self::BUILT_IN, true);
+    }
+
+    /** A role that cannot be deleted (see KEPT). */
+    public static function isKept(string $role): bool
+    {
+        return in_array($role, self::KEPT, true);
     }
 
     /**
@@ -101,10 +113,10 @@ class Access
     // ---- the catalog --------------------------------------------------------------------------------------------
 
     /**
-     * Every area, in the order of the menu: key => label, group, sort, actions, extras, flags. Built from the resources,
-     * so a new resource shows up in the Roles page by itself.
+     * Every area, in the order of the menu: key => label, group, sort, actions, extras, labels, flags. Built from the
+     * resources, so a new resource shows up in the Roles page by itself.
      *
-     * @return array<string, array{label: string, group: string, sort: int, actions: list<string>, extras: array<string, string>, flags: list<string>}>
+     * @return array<string, array{label: string, group: string, sort: int, actions: list<string>, extras: array<string, string>, labels: array<string, string>, flags: list<string>}>
      */
     public static function areas(): array
     {
@@ -119,11 +131,11 @@ class Access
             }
             $areas[$slug] = [
                 'label' => $resource->navLabel(), 'group' => $resource->group(), 'sort' => $resource->sort(),
-                'actions' => $resource->actions(), 'extras' => $resource->abilities(), 'flags' => $resource->flags(),
+                'actions' => $resource->actions(), 'extras' => $resource->abilities(), 'labels' => $resource->abilityLabels(), 'flags' => $resource->flags(),
             ];
         }
         foreach (self::OTHER as $key => $area) {
-            $areas[$key] = Arr::except($area, 'defaults') + ['flags' => []];
+            $areas[$key] = Arr::except($area, 'defaults') + ['labels' => [], 'flags' => []];
         }
 
         $groups = array_flip(Registry::GROUPS);

@@ -165,6 +165,12 @@ abstract class Resource
         return [];
     }
 
+    /** A short name for an ability, for the overview table of the Roles page (the long text of abilities() does not fit). ability => name. @return array<string, string> */
+    public function abilityLabels(): array
+    {
+        return [];
+    }
+
     /** The abilities() that only say what a person is (someone who gets leads) and give no power. @return list<string> */
     public function flags(): array
     {
@@ -247,6 +253,18 @@ abstract class Resource
 
     /** Extra buttons on top of the edit page. @return list<Action> */
     public function recordActions(Model $record): array
+    {
+        return [];
+    }
+
+    /** Blade view shown under the list (roles: who can do what), or null. */
+    public function indexFooterView(): ?string
+    {
+        return null;
+    }
+
+    /** @return array<string, mixed> extra data for the list footer view */
+    public function indexFooterData(): array
     {
         return [];
     }

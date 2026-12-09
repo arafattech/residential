@@ -88,8 +88,10 @@ class RolesTest extends TestCase
             ->assertSee('Roles')
             ->assertSeeInOrder(['Super Admin', 'Admin', 'Content Editor', 'Sales Manager', 'Sales Agent', 'Blog writer'])
             ->assertSee('<span class="badge">Built-in</span>', false)
-            ->assertSee('Everything')
+            ->assertSee('<span class="badge badge-success">Everything</span>', false)
             ->assertSee('<span title="'.$news.', Pictures and files">'.$news.', Pictures and files</span>', false)
+            ->assertSee('title="Permissions this role has, of all there are">3 of '.count(Access::names()).'</span>', false) // how much each role gets
+            ->assertSee('title="Permissions this role has, of all there are">'.count(Access::defaults()['Sales Agent']).' of '.count(Access::names()).'</span>', false)
             ->assertSee('New role');
         // "People" counts the accounts that have the role
         $this->assertSame(2, Role::withCount('users')->firstWhere('name', 'Sales Agent')->users_count);
@@ -109,7 +111,8 @@ class RolesTest extends TestCase
         $this->makeRole('Blog writer');
         $this->signInAs('Super Admin');
 
-        $this->get('/admin/roles?search=writer')->assertSee('Blog writer')->assertDontSee('Sales Manager');
+        // the search narrows the list (the overview under it always shows every role)
+        $this->get('/admin/roles?search=writer')->assertSee('<strong>Blog writer</strong>', false)->assertDontSee('<strong>Sales Manager</strong>', false);
     }
 
     // ---- create -------------------------------------------------------------------------------------------------
@@ -225,7 +228,7 @@ class RolesTest extends TestCase
         $this->signInAs('Super Admin');
 
         $this->get("/admin/roles/{$role->id}/edit")->assertOk()
-            ->assertSee('one of the built-in roles')
+            ->assertSee('"Sales Agent" is a built-in role: its name stays')
             ->assertDontSee('name="name"', false)
             ->assertSee('value="leads.auto" data-perm="auto" data-perm-flag checked', false);
 
@@ -275,15 +278,92 @@ class RolesTest extends TestCase
         $this->delete("/admin/roles/{$role->id}")->assertRedirect('/admin/roles');
     }
 
-    public function test_a_built_in_role_is_never_deleted(): void
+    public function test_super_admin_and_admin_are_never_deleted_not_even_when_nobody_has_admin(): void
     {
         $this->signInAs('Super Admin');
 
-        foreach (Access::BUILT_IN as $name) {
-            $this->delete('/admin/roles/'.$this->role($name)->id)->assertForbidden();
+        foreach (Access::KEPT as $name) {
+            $id = $this->role($name)->id;
+            $this->get("/admin/roles/{$id}/edit")->assertDontSee('data-confirm-title="Delete role?"', false);
+            $this->delete("/admin/roles/{$id}")->assertForbidden();
             $this->assertNotNull(Role::where('name', $name)->first());
         }
         $this->post('/admin/roles/bulk-delete', ['ids' => [$this->role('Admin')->id]])->assertForbidden();
+        $this->get('/admin/roles/'.$this->role('Admin')->id.'/edit')->assertSee('built-in role that stays');
+    }
+
+    public function test_the_other_built_in_roles_can_be_deleted_when_nobody_has_them(): void
+    {
+        $this->signInAs('Super Admin');
+
+        foreach (['Sales Manager', 'Content Editor'] as $name) {
+            $id = $this->role($name)->id;
+            $this->get("/admin/roles/{$id}/edit")->assertOk()->assertSee('data-confirm-title="Delete role?"', false)->assertSee('Nobody has it, so it can be deleted');
+            $this->delete("/admin/roles/{$id}")->assertRedirect('/admin/roles');
+            $this->assertNull(Role::where('name', $name)->first());
+            $this->assertDatabaseMissing('role_has_permissions', ['role_id' => $id]);
+        }
+        $this->get('/admin/roles')->assertSee('Role deleted.')->assertDontSee('Content Editor');
+
+        // one that people have is refused, with the reason on its page
+        $agent = $this->role('Sales Agent');
+        $this->makeUser('Sales Agent');
+        $this->makeUser('Sales Agent');
+        $this->get("/admin/roles/{$agent->id}/edit")->assertDontSee('data-confirm-title="Delete role?"', false)->assertSee('2 people have it: give them another role');
+        $this->delete("/admin/roles/{$agent->id}")->assertForbidden();
+        $this->assertNotNull(Role::where('name', 'Sales Agent')->first());
+    }
+
+    public function test_a_deleted_built_in_role_comes_back_with_its_starting_permissions_when_it_is_needed_again(): void
+    {
+        $this->signInAs('Super Admin');
+        $this->delete('/admin/roles/'.$this->role('Sales Manager')->id)->assertRedirect('/admin/roles');
+        $this->assertNull(Role::where('name', 'Sales Manager')->first());
+
+        $manager = $this->makeUser('Sales Manager'); // what a seeder or a test does
+
+        $this->assertSame(Access::defaults()['Sales Manager'], $this->permissionsOf('Sales Manager'));
+        $this->assertTrue(Access::can($manager, 'leads.view-all'));
+    }
+
+    // ---- who can do what ----------------------------------------------------------------------------------------
+
+    public function test_the_list_shows_who_can_do_what_in_every_area(): void
+    {
+        $this->makeRole('Blog writer', ['news-posts.view', 'news-posts.edit', 'leads.view', 'leads.receive']);
+        $this->signInAs('Super Admin');
+
+        $page = $this->get('/admin/roles')->assertOk()
+            ->assertSee('Who can do what')
+            ->assertSee('<th>Blog writer</th>', false)
+            ->assertSee('<th>Sales Agent</th>', false)
+            ->assertDontSee('<th>Super Admin</th>', false) // it may do everything, so it has no column
+            ->assertSee('Super Admin can do everything.');
+        foreach (Access::areas() as $area) {
+            $page->assertSee('<th scope="row">'.e($area['label']).'</th>', false); // a row for every area
+        }
+        // a role gets a lit letter for what it may do, a grey one for what it may not, and the extras as tags
+        $page->assertSee('<span class="pm on" title="View">V</span>', false)
+            ->assertSee('<span class="pm off" title="Create">C</span>', false)
+            ->assertSee('<span class="pm none"></span>', false) // an area without Create keeps the place free
+            ->assertSee('Gets leads</span>', false)
+            ->assertSee('All leads</span>', false) // Admin
+            ->assertSee('Auto leads</span>', false) // Sales Agent
+            ->assertSee('Site numbers</span>', false)
+            ->assertSee('Upload</span>', false);
+        // the screen reader text says in words what the letters say
+        $page->assertSee('<span class="visually-hidden">View, Edit</span>', false);
+    }
+
+    public function test_the_overview_follows_a_change_of_a_role(): void
+    {
+        $role = $this->makeRole('Blog writer');
+        $this->signInAs('Super Admin');
+        $this->get('/admin/roles')->assertDontSee('<span class="visually-hidden">View, Delete</span>', false); // nobody has exactly this
+
+        Access::give($role, ['projects.delete']); // View comes with it
+
+        $this->get('/admin/roles')->assertSee('<span class="visually-hidden">View, Delete</span>', false);
     }
 
     // ---- what it means for people -------------------------------------------------------------------------------

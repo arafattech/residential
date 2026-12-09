@@ -21,21 +21,73 @@ Whole project on one Ubuntu server under **`http://test.residential.lan`**:
 
 ---
 
+## How to read this guide (which command runs where)
+
+Every command block starts with a comment line that says **where** to run it:
+
+```bash
+# Run on: SERVER      Folder: /var/www/html/residential/backend
+cd /var/www/html/residential/backend
+php artisan migrate --force
+```
+
+- **Run on** — `SERVER` = the Ubuntu server (SSH in). `YOUR PC` = your own computer, not the server.
+- **Folder** — the folder you must be in. When the folder matters, the first line of the block is a `cd` into it, so you can paste the whole block from any starting folder. `Folder: any` = the folder does not matter (every path in the block is a full path).
+- **File** — every file you create or change has its **full path** written above its block. **No text editor is needed anywhere in this guide**: files are written with `sudo tee`, `cat >` or `sed`, so there is nothing to save and nothing to exit.
+- As `root` the word `sudo` is optional; as a normal user keep it.
+- `php artisan ...` and `composer ...` always run in `/var/www/html/residential/backend`. `npm ...` and `pm2 start` always run in `/var/www/html/residential/frontend`. Never run anything in `backend-old/`.
+
+### Where everything lives on the server
+
+| What | Full path |
+|---|---|
+| Project root (the git clone) | `/var/www/html/residential` |
+| Backend folder (Laravel) | `/var/www/html/residential/backend` |
+| Backend settings file | `/var/www/html/residential/backend/.env` |
+| Frontend folder (Next.js) | `/var/www/html/residential/frontend` |
+| Frontend settings file | `/var/www/html/residential/frontend/.env.production` |
+| PM2 process file | `/var/www/html/residential/frontend/ecosystem.config.js` |
+| Nginx site file | `/etc/nginx/sites-available/residential` (linked from `/etc/nginx/sites-enabled/residential`) |
+| Supervisor worker file | `/etc/supervisor/conf.d/residential-worker.conf` |
+| PHP-FPM limits | `/etc/php/8.3/fpm/php.ini` |
+| PHP-FPM socket | `/run/php/php8.3-fpm.sock` |
+| Hosts file (server) | `/etc/hosts` |
+| Scheduler cron of `www-data` | changed with `crontab -u www-data` (stored by cron in `/var/spool/cron/crontabs/www-data`, never edit that file by hand) |
+| Uploaded media | `/var/www/html/residential/backend/storage/app/public` (served as `/storage/...`) |
+| Laravel log | `/var/www/html/residential/backend/storage/logs/laravel-YYYY-MM-DD.log` |
+| Worker log | `/var/www/html/residential/backend/storage/logs/worker.log` |
+| Nginx logs | `/var/log/nginx/error.log` and `/var/log/nginx/access.log` |
+| PM2 logs | `pm2 logs residential-web` (files in `~/.pm2/logs/` of the user that started PM2) |
+
+**Changing one value in `.env` later** (same pattern for any `KEY`; replace the new value after the `=`):
+
+```bash
+# Run on: SERVER      Folder: /var/www/html/residential/backend
+cd /var/www/html/residential/backend
+sed -i 's|^APP_URL=.*|APP_URL=http://test.residential.lan|' .env     # replaces the whole APP_URL line
+grep -n '^APP_URL=' .env                                             # check what was saved
+php artisan optimize:clear && php artisan optimize                   # .env is cached: always run this after a change
+```
+
+---
+
 ## Step 0. What you need before starting
 
 - Ubuntu **22.04 or 24.04** server, 2 GB RAM minimum, root or sudo access.
-- On the **server itself**, map `test.residential.lan` to `127.0.0.1` so Next.js SSR/build can call `http://test.residential.lan/api/v1`:
+- On the **server itself**, map `test.residential.lan` to `127.0.0.1` so Next.js SSR/build can call `http://test.residential.lan/api/v1` (file changed: `/etc/hosts`):
   ```bash
+  # Run on: SERVER      Folder: any
   echo "127.0.0.1 test.residential.lan" | sudo tee -a /etc/hosts
   getent hosts test.residential.lan
   ```
-- On **every PC/laptop** that opens `http://test.residential.lan` in a browser, add `<SERVER_LAN_IP> test.residential.lan` to its `hosts` file (or local DNS).
+- On **every PC/laptop** that opens `http://test.residential.lan` in a browser, add `<SERVER_LAN_IP> test.residential.lan` to its `hosts` file (or local DNS). Windows: `C:\Windows\System32\drivers\etc\hosts` (open Notepad as Administrator). Linux/macOS: `/etc/hosts`.
 
 ---
 
 ## Step 1. Update server and firewall
 
 ```bash
+# Run on: SERVER      Folder: any
 sudo apt update && sudo apt upgrade -y
 sudo apt install -y git unzip curl ufw software-properties-common
 
@@ -51,6 +103,7 @@ sudo ufw enable
 **PHP must be 8.2 or newer** (Ubuntu 22.04 ships 8.1, which fails `composer install`).
 
 ```bash
+# Run on: SERVER      Folder: any
 sudo add-apt-repository ppa:ondrej/php -y
 sudo apt update
 sudo apt install -y php8.3-cli php8.3-fpm php8.3-common php8.3-mysql php8.3-redis \
@@ -60,29 +113,29 @@ sudo apt install -y php8.3-cli php8.3-fpm php8.3-common php8.3-mysql php8.3-redi
 Make PHP 8.3 default and check:
 
 ```bash
+# Run on: SERVER      Folder: any
 sudo update-alternatives --set php /usr/bin/php8.3
 php -v                                                    # must say 8.3.x
 php -m | grep -Ei 'dom|intl|mbstring|xml|zip|gd|bcmath|pdo_mysql|redis'
 ```
 
-Raise upload limits in `/etc/php/8.3/fpm/php.ini`:
+Raise the upload limits in **`/etc/php/8.3/fpm/php.ini`** (`upload_max_filesize = 64M`, `post_max_size = 64M`, `memory_limit = 512M`, `max_execution_time = 120`) with one command:
 
 ```bash
-sudo nano /etc/php/8.3/fpm/php.ini
-```
-
-Set:
-
-```ini
-upload_max_filesize = 64M
-post_max_size       = 64M
-memory_limit        = 512M
-max_execution_time  = 120
+# Run on: SERVER      Folder: any
+sudo sed -i -E \
+  -e 's/^;?\s*upload_max_filesize\s*=.*/upload_max_filesize = 64M/' \
+  -e 's/^;?\s*post_max_size\s*=.*/post_max_size = 64M/' \
+  -e 's/^;?\s*memory_limit\s*=.*/memory_limit = 512M/' \
+  -e 's/^;?\s*max_execution_time\s*=.*/max_execution_time = 120/' \
+  /etc/php/8.3/fpm/php.ini
+grep -E '^(upload_max_filesize|post_max_size|memory_limit|max_execution_time)' /etc/php/8.3/fpm/php.ini   # must print the 4 values above
 ```
 
 Restart PHP-FPM:
 
 ```bash
+# Run on: SERVER      Folder: any
 sudo systemctl enable --now php8.3-fpm
 sudo systemctl restart php8.3-fpm
 ls /run/php/            # php8.3-fpm.sock must exist
@@ -93,6 +146,8 @@ ls /run/php/            # php8.3-fpm.sock must exist
 ## Step 3. Install Composer, MySQL, Redis, Nginx, Supervisor
 
 ```bash
+# Run on: SERVER      Folder: any folder you can write to (composer.phar is downloaded into it), so the block uses your home folder
+cd ~
 sudo apt install -y nginx mysql-server redis-server supervisor
 sudo systemctl enable --now nginx mysql redis-server supervisor
 
@@ -101,7 +156,12 @@ curl -sS https://getcomposer.org/installer | php
 sudo mv composer.phar /usr/local/bin/composer
 composer -V
 redis-cli ping          # PONG
+
+# Check nothing is missing (every line must say OK)
+for p in nginx mysql-server redis-server supervisor php8.3-fpm; do dpkg -s $p >/dev/null 2>&1 && echo "OK       $p" || echo "MISSING  $p"; done
 ```
+
+A line says `MISSING`? Install just that one: `sudo apt update && sudo apt install -y <name>`. If apt says `Unable to locate package`, run `sudo add-apt-repository -y universe && sudo apt update` first (`supervisor` lives in the `universe` repository). One unknown name makes apt install **none** of the names in the same command, so one bad name in the first line above leaves the other packages out too.
 
 ---
 
@@ -110,6 +170,7 @@ redis-cli ping          # PONG
 Next.js 16 requires Node 20.9+.
 
 ```bash
+# Run on: SERVER      Folder: any
 curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
 sudo apt install -y nodejs
 sudo npm install -g pm2
@@ -123,8 +184,11 @@ Node is needed only for `frontend/`. `backend/` already ships built admin assets
 ## Step 5. Create the MySQL database
 
 ```bash
+# Run on: SERVER      Folder: any
 sudo mysql
 ```
+
+That opens the `mysql>` prompt. Type (or paste) these lines at that prompt; `EXIT;` brings you back to the normal shell:
 
 ```sql
 CREATE DATABASE residential CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
@@ -134,17 +198,27 @@ FLUSH PRIVILEGES;
 EXIT;
 ```
 
-Test: `mysql -u residential -p residential -e "select 1"` (If MySQL is on a separate machine, e.g. `192.168.100.216`, set `DB_HOST` to that IP and allow `'residential'@'<web-server-ip>'`.)
+Use a password of **letters and digits only** (for example the output of `openssl rand -hex 16`): Step 7.2 writes it into `.env`, and spaces or characters like `$ # & | \ "` would break that file.
+
+Test:
+
+```bash
+# Run on: SERVER      Folder: any
+mysql -u residential -p residential -e "select 1"
+```
+
+(If MySQL is on a separate machine, e.g. `192.168.100.216`, set `DB_HOST` to that IP and allow `'residential'@'<web-server-ip>'`.)
 
 ---
 
 ## Step 6. Get the project code
 
 ```bash
+# Run on: SERVER      Folder: any (the block moves into /var/www/html/residential itself)
 sudo mkdir -p /var/www/html/residential
 sudo chown -R $USER:www-data /var/www/html/residential
 cd /var/www/html/residential
-git clone <repo-url> .            # or unzip the project here
+git clone <repo-url> .            # the dot = clone INTO this folder; or unzip the project here instead
 ls                                # backend  backend-old  frontend ... (only backend/ and frontend/ are used)
 ```
 
@@ -155,24 +229,31 @@ ls                                # backend  backend-old  frontend ... (only bac
 ### 7.1 Install PHP dependencies
 
 ```bash
+# Run on: SERVER      Folder: /var/www/html/residential/backend
 cd /var/www/html/residential/backend
 composer install --no-dev --optimize-autoloader --no-scripts
 ```
 
-*(Run as your normal user, or prefix `COMPOSER_ALLOW_SUPERUSER=1` if running as root.)*
+*(Run as your normal user, or put `COMPOSER_ALLOW_SUPERUSER=1` in front of `composer` if you are `root`.)*
 
-### 7.2 Configure `backend/.env`
+### 7.2 Create `backend/.env`
+
+File: **`/var/www/html/residential/backend/.env`** (written by the command below). Fill the two passwords first, then run the whole block. The block uses these values (**`APP_URL` must NOT have `/api/v1`**, and `SESSION_SECURE_COOKIE` must be `false` on plain `http://`, `true` only on HTTPS).
 
 ```bash
-cp .env.example .env
-nano .env
-```
+# Run on: SERVER      Folder: /var/www/html/residential/backend
+cd /var/www/html/residential/backend
 
-Use these values (**no leading spaces**, and **`APP_URL` must NOT have `/api/v1`**):
+# 1) Your own values. Letters and digits only (no spaces, quotes, $ # & | \ characters).
+DB_PASS=CHANGE_THIS_STRONG_PASSWORD        # the MySQL password you set in Step 5
+ADMIN_PASS=CHANGE_THIS_ADMIN_PASSWORD      # the password for the first /admin login
+SECRET=$(openssl rand -hex 32)             # REVALIDATE_SECRET; Step 11 copies it from this file into the frontend
 
-```dotenv
+# 2) Write the file
+cat > .env <<EOF
 APP_NAME="Pilestone"
 APP_ENV=production
+APP_KEY=
 APP_DEBUG=false
 APP_URL=http://test.residential.lan
 APP_LOCALE=en
@@ -185,10 +266,10 @@ DB_HOST=127.0.0.1
 DB_PORT=3306
 DB_DATABASE=residential
 DB_USERNAME=residential
-DB_PASSWORD=CHANGE_THIS_STRONG_PASSWORD
+DB_PASSWORD=${DB_PASS}
 
 SESSION_DRIVER=database
-SESSION_SECURE_COOKIE=false      # MUST be false on plain http://test.residential.lan (true only on HTTPS)
+SESSION_SECURE_COOKIE=false
 FILESYSTEM_DISK=local
 QUEUE_CONNECTION=redis
 CACHE_STORE=redis
@@ -200,29 +281,36 @@ REDIS_PORT=6379
 MAIL_MAILER=smtp
 MAIL_HOST=smtp.example.com
 MAIL_PORT=587
-MAIL_USERNAME=...
-MAIL_PASSWORD=...
+MAIL_USERNAME=
+MAIL_PASSWORD=
 MAIL_FROM_ADDRESS=no-reply@test.residential.lan
-MAIL_FROM_NAME="${APP_NAME}"
+MAIL_FROM_NAME="\${APP_NAME}"
 
-# Initial admin user (used by db:seed if DB is empty)
 ADMIN_NAME="Super Admin"
 ADMIN_EMAIL=admin@admin.test
-ADMIN_PASSWORD=CHANGE_THIS_ADMIN_PASSWORD
+ADMIN_PASSWORD=${ADMIN_PASS}
 
-# Next.js website URL + shared cache revalidation secret
 FRONTEND_URL=http://test.residential.lan
-REVALIDATE_SECRET=PASTE_RANDOM_SECRET_HERE
+REVALIDATE_SECRET=${SECRET}
 
 TRUSTED_PROXIES=
 TURNSTILE_SECRET=
+EOF
+
+# 3) Only the owner and PHP-FPM (group www-data) may read it
+sudo chown $USER:www-data .env
+sudo chmod 640 .env
+
+# 4) Check what was saved
+grep -nE '^(APP_URL|APP_ENV|APP_DEBUG|DB_DATABASE|DB_USERNAME|SESSION_SECURE_COOKIE|QUEUE_CONNECTION|CACHE_STORE|FRONTEND_URL)=' .env
 ```
 
-Generate a secret for `REVALIDATE_SECRET` with `openssl rand -hex 32` (keep the exact same value for `frontend/.env.production`).
+Mail values (`MAIL_HOST`, `MAIL_USERNAME`, `MAIL_PASSWORD`) are placeholders: change them later with the `sed` pattern shown above the Steps ("Changing one value in `.env` later").
 
 ### 7.3 Run first-time Artisan setup
 
 ```bash
+# Run on: SERVER      Folder: /var/www/html/residential/backend
 cd /var/www/html/residential/backend
 php artisan key:generate --force
 php artisan package:discover --ansi
@@ -235,13 +323,16 @@ php artisan forms:install
 ### 7.4 Permissions & cache
 
 ```bash
+# Run on: SERVER      Folder: /var/www/html/residential/backend
+cd /var/www/html/residential/backend
 sudo chown -R www-data:www-data storage bootstrap/cache
 sudo chmod -R ug+rwX storage bootstrap/cache
 sudo chmod o+rx /var/www /var/www/html /var/www/html/residential /var/www/html/residential/backend /var/www/html/residential/backend/public
 php artisan optimize
+sudo chown -R www-data:www-data storage bootstrap/cache      # artisan above ran as root / your user: hand its files back to PHP-FPM
 ```
 
-*(Whenever you edit `backend/.env` later, run `php artisan optimize:clear && php artisan optimize`.)*
+*(Whenever you change `backend/.env` later, run `php artisan optimize:clear && php artisan optimize` in `/var/www/html/residential/backend`.)*
 
 ---
 
@@ -249,11 +340,16 @@ php artisan optimize
 
 ### 8.1 Supervisor worker
 
-```bash
-sudo nano /etc/supervisor/conf.d/residential-worker.conf
-```
+> Nothing in the code queues a job today, so the site and `/admin` work even without this worker. If this step gives trouble, do Step 9 (Nginx) first and come back.
 
-```ini
+File: **`/etc/supervisor/conf.d/residential-worker.conf`** (written by the command below, so there is no editor to save in):
+
+```bash
+# Run on: SERVER      Folder: any (every path in the block is a full path)
+sudo apt install -y supervisor              # does nothing if Step 3 already installed it
+sudo systemctl enable --now supervisor      # must be running before the commands below
+
+sudo tee /etc/supervisor/conf.d/residential-worker.conf > /dev/null <<'EOF'
 [program:residential-worker]
 process_name=%(program_name)s_%(process_num)02d
 command=php /var/www/html/residential/backend/artisan queue:work redis --sleep=3 --tries=3 --max-time=3600
@@ -266,39 +362,45 @@ numprocs=1
 redirect_stderr=true
 stdout_logfile=/var/www/html/residential/backend/storage/logs/worker.log
 stopwaitsecs=3600
-```
+EOF
 
-```bash
 sudo supervisorctl reread
 sudo supervisorctl update
 sudo supervisorctl status
 ```
 
-### 8.2 Cron scheduler (`crm:remind`)
+`status` must show `residential-worker:residential-worker_00   RUNNING`. If it shows `FATAL` or `BACKOFF`, read the error with:
 
 ```bash
-sudo crontab -u www-data -e
+# Run on: SERVER      Folder: /var/www/html/residential/backend
+cd /var/www/html/residential/backend
+sudo tail -30 storage/logs/worker.log
+sudo -u www-data php artisan queue:work redis --once
 ```
 
-Add:
+(Usual causes: wrong `DB_*` / Redis values in `backend/.env`, or `storage/` not owned by `www-data`: run Step 7.4 again.)
 
-```cron
-* * * * * cd /var/www/html/residential/backend && php artisan schedule:run >> /dev/null 2>&1
+### 8.2 Cron scheduler (`crm:remind`)
+
+The scheduler runs `php artisan schedule:run` every minute as `www-data`. One command adds the line to the `www-data` crontab (safe to run twice: it never duplicates the line):
+
+```bash
+# Run on: SERVER      Folder: any (the cron line itself does the cd into /var/www/html/residential/backend)
+( sudo crontab -u www-data -l 2>/dev/null | grep -v 'schedule:run'; echo '* * * * * cd /var/www/html/residential/backend && php artisan schedule:run >> /dev/null 2>&1' ) | sudo crontab -u www-data -
+sudo crontab -u www-data -l          # must print the line above
 ```
 
 ---
 
 ## Step 9. Nginx (single domain `test.residential.lan` for Backend + Frontend)
 
-Because both Backend (`/admin/login`, `/api/v1/...`, `/storage/...`, `/admin-ui/...`) and Frontend (`/`) share **`http://test.residential.lan`**, configure **one** Nginx site that sends backend paths to PHP-FPM and everything else (including Next.js's own `/api/revalidate`, `/api/form/*`, `/api/inquiry`, `/api/news`) to Next.js on `127.0.0.1:3000`:
+Because both Backend (`/admin/login`, `/api/v1/...`, `/storage/...`, `/admin-ui/...`) and Frontend (`/`) share **`http://test.residential.lan`**, configure **one** Nginx site that sends backend paths to PHP-FPM and everything else (including Next.js's own `/api/revalidate`, `/api/form/*`, `/api/inquiry`, `/api/news`) to Next.js on `127.0.0.1:3000`.
+
+File: **`/etc/nginx/sites-available/residential`** (written by the command below, so there is no editor to save in and no stray letter can get into line 1):
 
 ```bash
-sudo nano /etc/nginx/sites-available/residential
-```
-
-Paste:
-
-```nginx
+# Run on: SERVER      Folder: any
+sudo tee /etc/nginx/sites-available/residential > /dev/null <<'EOF'
 server {
     listen 80;
     server_name test.residential.lan;
@@ -358,20 +460,23 @@ server {
         deny all;
     }
 }
+EOF
 ```
 
 Enable and reload Nginx:
 
 ```bash
+# Run on: SERVER      Folder: any
 sudo ln -sf /etc/nginx/sites-available/residential /etc/nginx/sites-enabled/residential
 sudo rm -f /etc/nginx/sites-enabled/default
-sudo nginx -t
+sudo nginx -t                      # must say: syntax is ok / test is successful
 sudo systemctl reload nginx
 ```
 
 Verify the backend is reachable through Nginx **before** building the frontend:
 
 ```bash
+# Run on: SERVER      Folder: any
 curl -i http://test.residential.lan/api/v1/ping        # must return 200 + JSON
 curl -I http://test.residential.lan/admin/login        # must return 200
 curl -I http://test.residential.lan/admin-ui/admin.css # must return 200 text/css
@@ -381,22 +486,30 @@ curl -I http://test.residential.lan/admin-ui/admin.css # must return 200 text/cs
 
 ## Step 10. Import Pilestone database & media (before building frontend)
 
-Copy your local Pilestone database dump and `backend/storage/app/public/` (which contains `pilestone/` images, logos, favicon, and brochure) to the server:
+Copy your local Pilestone database dump and `backend/storage/app/public/` (which contains `pilestone/` images, logos, favicon, and brochure) to the server. Replace `user@server` with your SSH login, for example `root@<SERVER_LAN_IP>`.
 
 ```bash
-# Run on your LOCAL machine:
+# Run on: YOUR PC      Folder: /var/www/html/residential   (your project folder on your PC: the folder that contains backend/ and frontend/)
+cd /var/www/html/residential
 mysqldump -u root -p residential > residential.sql
 scp residential.sql user@server:/tmp/residential.sql
 rsync -av backend/storage/app/public/ user@server:/var/www/html/residential/backend/storage/app/public/
+```
 
-# Run on the SERVER:
+Then on the server:
+
+```bash
+# Run on: SERVER      Folder: /var/www/html/residential/backend
+cd /var/www/html/residential/backend
 mysql -u residential -p residential < /tmp/residential.sql
 rm -f /tmp/residential.sql
-cd /var/www/html/residential/backend
-php artisan storage:link
+php artisan migrate --force        # migrations newer than the dump (for example: the permissions of the built-in roles). Nothing to do if there are none.
+php artisan storage:link           # "link already exists" is fine
 sudo chown -R www-data:www-data /var/www/html/residential/backend/storage
 php artisan optimize:clear && php artisan optimize
 ```
+
+> After the import, the `/admin` logins are the ones from your PC's database (the admin seeded in Step 7.3 is replaced).
 
 > Do **not** run `php artisan shanta:import` — that command belonged to the old Shanta dataset.
 
@@ -404,41 +517,41 @@ php artisan optimize:clear && php artisan optimize
 
 ## Step 11. Frontend setup (`frontend/`)
 
-Configure `frontend/.env.production`:
+File: **`/var/www/html/residential/frontend/.env.production`** (written by the command below). Note `http://` with `//`, and `/api/v1` at the end of `API_URL`. `REVALIDATE_SECRET` is copied from `backend/.env`, so both sides always match (Step 7.2 must be done first):
 
 ```bash
+# Run on: SERVER      Folder: /var/www/html/residential/frontend
 cd /var/www/html/residential/frontend
-cp .env.production.example .env.production
-nano .env.production
-```
+SECRET=$(grep '^REVALIDATE_SECRET=' ../backend/.env | cut -d= -f2-)
 
-Set (**note `http://` with `//`, and `/api/v1` at the end of `API_URL`**):
-
-```dotenv
-# Laravel API endpoint
+cat > .env.production <<EOF
 API_URL=http://test.residential.lan/api/v1
-
-# Public site URL
 NEXT_PUBLIC_SITE_URL=http://test.residential.lan
-
-# Must match REVALIDATE_SECRET in backend/.env
-REVALIDATE_SECRET=PASTE_RANDOM_SECRET_HERE
-
-# Required on test.residential.lan / LAN IPs so next/image allows loading /storage/... from a local IP
+REVALIDATE_SECRET=${SECRET}
 NEXT_IMAGE_ALLOW_LOCAL=1
-
-# Optional Cloudflare Turnstile site key
 NEXT_PUBLIC_TURNSTILE_SITE_KEY=
+EOF
+
+grep -nE '^(API_URL|NEXT_PUBLIC_SITE_URL|NEXT_IMAGE_ALLOW_LOCAL)=' .env.production      # check what was saved
 ```
+
+What the values mean:
+
+- `API_URL` — Laravel API endpoint (**with** `/api/v1`).
+- `NEXT_PUBLIC_SITE_URL` — public site URL.
+- `REVALIDATE_SECRET` — must match `REVALIDATE_SECRET` in `backend/.env`.
+- `NEXT_IMAGE_ALLOW_LOCAL=1` — required on `test.residential.lan` / LAN IPs so `next/image` may load `/storage/...` from a local address.
+- `NEXT_PUBLIC_TURNSTILE_SITE_KEY` — optional Cloudflare Turnstile site key.
 
 Build and start with PM2:
 
 ```bash
+# Run on: SERVER      Folder: /var/www/html/residential/frontend
 cd /var/www/html/residential/frontend
 rm -rf .next
 npm ci
 npm run build
-pm2 start ecosystem.config.js
+pm2 start ecosystem.config.js     # must run in this folder: the file name is relative
 pm2 save
 pm2 startup                       # copy and run the sudo command it prints
 ```
@@ -446,6 +559,7 @@ pm2 startup                       # copy and run the sudo command it prints
 Check:
 
 ```bash
+# Run on: SERVER      Folder: any
 pm2 status                                    # residential-web  online
 curl -I http://test.residential.lan           # 200 OK
 ```
@@ -461,70 +575,103 @@ curl -I http://test.residential.lan           # 200 OK
 - [ ] Uploading an image in `/admin` serves cleanly at `http://test.residential.lan/storage/...`
 - [ ] Saving a project or page in `/admin` updates `http://test.residential.lan` within a few seconds (`/api/revalidate` hits Next.js)
 - [ ] Submitting the Contact form on `http://test.residential.lan/contact/contact-us` creates a lead in `/admin`
-- [ ] `sudo supervisorctl status` shows `residential-worker` `RUNNING`, and `pm2 status` shows `residential-web` `online`
+- [ ] `http://test.residential.lan/admin/roles` (Super Admin) lists the 5 built-in roles, and opening Admin shows its permissions ticked
+- [ ] `sudo supervisorctl status` shows `residential-worker` `RUNNING`, and `pm2 status` shows `residential-web` `online` (both commands: any folder)
 
 ---
 
 ## Going live on a real domain with HTTPS later
 
-When moving from `http://test.residential.lan` to a public domain (e.g. `https://pilestone.com` on the same single-domain layout):
+When moving from `http://test.residential.lan` to a public domain (e.g. `https://pilestone.com` on the same single-domain layout), do these in order. Replace `pilestone.com` with your domain.
 
-1. Point DNS `A` record to the server IP and update `server_name` in `/etc/nginx/sites-available/residential`.
-2. Run Certbot:
+1. Point the DNS `A` record of the domain to the server IP, then change `server_name` in **`/etc/nginx/sites-available/residential`** and get the certificate:
    ```bash
+   # Run on: SERVER      Folder: any
+   sudo sed -i 's/server_name test.residential.lan;/server_name pilestone.com www.pilestone.com;/' /etc/nginx/sites-available/residential
+   sudo nginx -t && sudo systemctl reload nginx
    sudo apt install -y certbot python3-certbot-nginx
    sudo certbot --nginx -d pilestone.com -d www.pilestone.com
    ```
-3. In `backend/.env`: set `APP_URL=https://pilestone.com`, `FRONTEND_URL=https://pilestone.com`, `SESSION_SECURE_COOKIE=true`, then run `php artisan optimize:clear && php artisan optimize`.
-4. In `frontend/.env.production`: set `API_URL=https://pilestone.com/api/v1`, `NEXT_PUBLIC_SITE_URL=https://pilestone.com`, and **remove** `NEXT_IMAGE_ALLOW_LOCAL=1`. Rebuild (`rm -rf .next && npm run build && pm2 restart residential-web`).
+2. Backend, file **`/var/www/html/residential/backend/.env`**: `APP_URL` and `FRONTEND_URL` to `https://pilestone.com`, `SESSION_SECURE_COOKIE=true`:
+   ```bash
+   # Run on: SERVER      Folder: /var/www/html/residential/backend
+   cd /var/www/html/residential/backend
+   sed -i -e 's|^APP_URL=.*|APP_URL=https://pilestone.com|' \
+          -e 's|^FRONTEND_URL=.*|FRONTEND_URL=https://pilestone.com|' \
+          -e 's|^SESSION_SECURE_COOKIE=.*|SESSION_SECURE_COOKIE=true|' .env
+   php artisan optimize:clear && php artisan optimize
+   ```
+3. Frontend, file **`/var/www/html/residential/frontend/.env.production`**: `API_URL` and `NEXT_PUBLIC_SITE_URL` to the domain, and **remove** `NEXT_IMAGE_ALLOW_LOCAL=1`, then rebuild:
+   ```bash
+   # Run on: SERVER      Folder: /var/www/html/residential/frontend
+   cd /var/www/html/residential/frontend
+   sed -i -e 's|^API_URL=.*|API_URL=https://pilestone.com/api/v1|' \
+          -e 's|^NEXT_PUBLIC_SITE_URL=.*|NEXT_PUBLIC_SITE_URL=https://pilestone.com|' \
+          -e '/^NEXT_IMAGE_ALLOW_LOCAL=/d' .env.production
+   rm -rf .next && npm run build && pm2 restart residential-web
+   ```
 
 ---
 
 ## Update procedure (every release)
 
 ```bash
+# Run on: SERVER      Folder: starts in /var/www/html/residential, then moves into backend/ and frontend/ (the block does every cd itself)
 cd /var/www/html/residential
 git pull
 
 # 1. Backend (always backend/, never backend-old/)
-cd backend
+cd /var/www/html/residential/backend
 php artisan down --retry=60
 composer install --no-dev --optimize-autoloader
 php artisan migrate --force
 php artisan optimize:clear && php artisan optimize
+sudo chown -R www-data:www-data storage bootstrap/cache      # artisan ran as root / your user: hand its files back to PHP-FPM
 php artisan queue:restart
 php artisan up
 
-# 2. Frontend (when frontend/ or .env.production changed)
-cd ../frontend
+# 2. Frontend (only when frontend/ or .env.production changed)
+cd /var/www/html/residential/frontend
 npm ci && rm -rf .next && npm run build
 pm2 restart residential-web
 ```
+
+If a command fails between `php artisan down` and `php artisan up`, the site stays in maintenance mode: fix the error, then run `php artisan up` in `/var/www/html/residential/backend`.
 
 ---
 
 ## Backups
 
-```bash
-sudo crontab -e
-```
+Daily database dump (02:00) into `/backup/` and daily copy of the uploaded media (03:00) into `/backup/storage/`. One command adds both lines to the root crontab (safe to run twice):
 
-```cron
+```bash
+# Run on: SERVER      Folder: any
+sudo mkdir -p /backup/storage
+( sudo crontab -l 2>/dev/null | grep -v -e 'mysqldump residential' -e '/backup/storage/'; cat <<'EOF'
 0 2 * * * mysqldump residential | gzip > /backup/residential-$(date +\%F).sql.gz
 0 3 * * * rsync -a /var/www/html/residential/backend/storage/app/public/ /backup/storage/
+EOF
+) | sudo crontab -
+sudo crontab -l          # must show both lines
 ```
 
 ---
 
 ## Common problems
 
+Unless a row says otherwise: `php artisan ...` runs in `/var/www/html/residential/backend`, and `npm ...` / `pm2 start` run in `/var/www/html/residential/frontend`.
+
 | Symptom | Cause / fix |
 |---|---|
-| Admin login loops / `419 Page Expired` on `http://test.residential.lan/admin/login` | `SESSION_SECURE_COOKIE` is `true` on plain HTTP, or `APP_URL` has `/api/v1`. Set `APP_URL=http://test.residential.lan` and `SESSION_SECURE_COOKIE=false` in `backend/.env`, then `php artisan optimize:clear && php artisan optimize` |
-| Admin login page has no CSS (unstyled HTML) | `curl -I http://test.residential.lan/admin-ui/admin.css` must return `200 text/css`. Check the `location ^~ /admin-ui/` block in Nginx and make sure `APP_URL` in `backend/.env` has **no** `/api/v1` |
-| Invalid URL error on `npm run build` (`http:test.residential.lan...`) | Missing `//` after `http:`. Must be `API_URL=http://test.residential.lan/api/v1` |
-| `npm run build` fails with `ENOTFOUND test.residential.lan` or `fetch failed` | Add `127.0.0.1 test.residential.lan` to `/etc/hosts` on the server and verify `curl http://test.residential.lan/api/v1/ping` returns `200` before building |
+| Admin login loops / `419 Page Expired` on `http://test.residential.lan/admin/login` | `SESSION_SECURE_COOKIE` is `true` on plain HTTP, or `APP_URL` has `/api/v1`. Set `APP_URL=http://test.residential.lan` and `SESSION_SECURE_COOKIE=false` in `backend/.env` (the `sed` pattern near the top of this guide), then `php artisan optimize:clear && php artisan optimize` |
+| Admin login page has no CSS (unstyled HTML) | `curl -I http://test.residential.lan/admin-ui/admin.css` must return `200 text/css`. Check the `location ^~ /admin-ui/` block in `/etc/nginx/sites-available/residential` and make sure `APP_URL` in `backend/.env` has **no** `/api/v1` |
+| Invalid URL error on `npm run build` (`http:test.residential.lan...`) | Missing `//` after `http:`. Must be `API_URL=http://test.residential.lan/api/v1` in `frontend/.env.production` |
+| `npm run build` fails with `ENOTFOUND test.residential.lan` or `fetch failed` | Add `127.0.0.1 test.residential.lan` to `/etc/hosts` on the server (Step 0) and verify `curl http://test.residential.lan/api/v1/ping` returns `200` before building |
 | Contact form / inquiry / revalidate returns 404 | Nginx sent all `/api/*` to Laravel. Only `/api/v1/*` and `/api/user` should go to Laravel (Step 9), so `/api/form/*`, `/api/inquiry`, `/api/news`, `/api/revalidate` reach Next.js |
-| Images broken (`/_next/image` 400 / invalid src) | Ensure `APP_URL=http://test.residential.lan` (no `/api/v1`), `php artisan storage:link` was run, and `NEXT_IMAGE_ALLOW_LOCAL=1` is in `frontend/.env.production` before `npm run build` |
-| Sidebar empty after login | User has no role: `php artisan tinker` -> `App\Models\User::where('email','...')->first()->assignRole('Super Admin');` -> `php artisan permission:cache-reset` |
+| Images broken (`/_next/image` 400 / invalid src) | Ensure `APP_URL=http://test.residential.lan` (no `/api/v1`) in `backend/.env`, `php artisan storage:link` was run, and `NEXT_IMAGE_ALLOW_LOCAL=1` is in `frontend/.env.production` before `npm run build` |
+| Sidebar empty after login | The user has no role, or the role has no permissions yet. No role: `php artisan tinker` -> `App\Models\User::where('email','...')->first()->assignRole('Super Admin');` -> `php artisan permission:cache-reset`. Role without permissions (a database imported from before the Roles page): `php artisan migrate --force` gives the built-in roles their starting permissions; or tick them on `/admin/roles` as Super Admin |
+| `nginx -t`: `unknown directive "oserver"` (or any other stray letters in line 1) | Something got typed into the file while editing it with an editor (in `nano` the plain letter `o` types an `o`; saving is `Ctrl`+`O`). Write the file again with the `sudo tee` command of Step 9, or fix the one line: `sudo sed -i --follow-symlinks '1s/^oserver/server/' /etc/nginx/sites-available/residential`, then `sudo nginx -t && sudo systemctl reload nginx` |
+| `supervisorctl`: `unix:///var/run/supervisor.sock no such file`, or the worker is not listed | Supervisor is not running: `sudo systemctl enable --now supervisor`, then redo Step 8.1 (the file is written with `sudo tee`, nothing to save in an editor) |
+| `Failed to enable unit: Unit file supervisor.service does not exist` | Supervisor is not installed (the `apt install` line of Step 3 stopped early). `sudo apt update && sudo apt install -y supervisor`. If apt says `Unable to locate package`: `sudo add-apt-repository -y universe && sudo apt update`, then install again. Then `sudo systemctl enable --now supervisor` |
 | 502 Bad Gateway | On `/admin` or `/api/v1`: check `sudo systemctl status php8.3-fpm` and `/run/php/php8.3-fpm.sock`. On `/`: check `pm2 status` (`127.0.0.1:3000`) |
+| 500 error on `/admin` or `/api/v1`, no details on screen | Read the newest file in `/var/www/html/residential/backend/storage/logs/` (`laravel-YYYY-MM-DD.log`). A `Permission denied` there means `storage/` belongs to the wrong user: run Step 7.4 again |

@@ -69,10 +69,10 @@ class RoleResource extends Resource
         return $this->canAccess($user) && $record?->name !== Access::SUPER_ADMIN;
     }
 
-    /** The built-in roles stay. A role people still have stays too, until they have another one. */
+    /** Super Admin and Admin stay (Access::KEPT). A role people still have stays too, until they have another one. */
     public function canDelete(?User $user, ?Model $record = null): bool
     {
-        return $this->canAccess($user) && $record !== null && ! Access::isBuiltIn($record->name) && ! $record->users()->exists();
+        return $this->canAccess($user) && $record !== null && ! Access::isKept($record->name) && ! $record->users()->exists();
     }
 
     // ---- the list -----------------------------------------------------------------------------------------------
@@ -88,11 +88,11 @@ class RoleResource extends Resource
         ];
     }
 
-    /** The areas a role gets into, in the order of the menu: "Leads, Customers, Pages and 4 more". */
+    /** How much a role gets and where: "67 of 69" and the areas it gets into, in the order of the menu ("Leads, Customers, Pages and 4 more"). */
     private function summary(Role $role): string
     {
         if ($role->name === Access::SUPER_ADMIN) {
-            return 'Everything';
+            return '<span class="badge badge-success">Everything</span>';
         }
 
         $has = $role->permissions->map(fn ($permission) => Str::before($permission->name, '.'))->flip();
@@ -104,7 +104,25 @@ class RoleResource extends Resource
         $shown = $labels->take(6)->map(fn ($label) => e($label))->implode(', ');
         $more = $labels->count() - 6;
 
-        return '<span title="'.e($labels->implode(', ')).'">'.$shown.($more > 0 ? ' and '.$more.' more' : '').'</span>';
+        return '<span class="badge badge-primary" title="Permissions this role has, of all there are">'.$role->permissions->count().' of '.count(Access::names()).'</span> '
+            .'<span title="'.e($labels->implode(', ')).'">'.$shown.($more > 0 ? ' and '.$more.' more' : '').'</span>';
+    }
+
+    /** Under the list: who can do what, area by area. */
+    public function indexFooterView(): ?string
+    {
+        return 'admin.roles.overview';
+    }
+
+    public function indexFooterData(): array
+    {
+        $roles = Role::query()->where('guard_name', 'web')->where('name', '!=', Access::SUPER_ADMIN)->with('permissions:id,name')->orderBy('id')->get();
+
+        return [
+            'roles' => $roles,
+            'granted' => $roles->mapWithKeys(fn (Role $role) => [$role->id => $role->permissions->pluck('name')->flip()->all()])->all(),
+            'areas' => Access::areas(),
+        ];
     }
 
     // ---- the form -----------------------------------------------------------------------------------------------
@@ -128,7 +146,7 @@ class RoleResource extends Resource
         ];
     }
 
-    /** True for a role that exists and came with the install (its name cannot change and it cannot be deleted). */
+    /** True for a role that exists and came with the install (its name cannot change). */
     private function isBuiltIn(?Model $role): bool
     {
         return $role?->exists === true && Access::isBuiltIn($role->name);
@@ -140,11 +158,14 @@ class RoleResource extends Resource
             return '';
         }
         $people = $role->users()->count();
+        $who = $people === 1 ? '1 person has' : $people.' people have';
 
         return match (true) {
-            $role->name === Access::SUPER_ADMIN => 'Super Admin may do everything, whatever is ticked.',
-            $this->isBuiltIn($role) => '"'.$role->name.'" is one of the built-in roles: its name stays and it cannot be deleted. What it may do is up to you.',
-            $people > 0 => $people.($people === 1 ? ' person has' : ' people have').' this role. Give them another role (Users) before you delete it.',
+            $role->name === Access::SUPER_ADMIN => 'Super Admin may do everything, whatever is ticked. It cannot be changed or deleted.',
+            Access::isKept($role->name) => '"'.$role->name.'" is a built-in role that stays: its name cannot change and it cannot be deleted. What it may do is up to you.',
+            $this->isBuiltIn($role) && $people > 0 => '"'.$role->name.'" is a built-in role: its name stays and what it may do is up to you. '.$who.' it: give them another role (Users) before you delete it.',
+            $this->isBuiltIn($role) => '"'.$role->name.'" is a built-in role: its name stays and what it may do is up to you. Nobody has it, so it can be deleted.',
+            $people > 0 => $who.' this role. Give them another role (Users) before you delete it.',
             default => 'Nobody has this role yet. Give it to people on the Users page.',
         };
     }

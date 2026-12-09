@@ -251,4 +251,8 @@
         @endif
     @endif
 </div>
+
+@if ($resource->indexFooterView())
+    @include($resource->indexFooterView(), ['resource' => $resource] + $resource->indexFooterData())
+@endif
 @endsection

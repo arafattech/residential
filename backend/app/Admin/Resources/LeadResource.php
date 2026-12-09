@@ -51,6 +51,11 @@ class LeadResource extends Resource
         ];
     }
 
+    public function abilityLabels(): array
+    {
+        return ['view-all' => 'All leads', 'receive' => 'Gets leads', 'auto' => 'Auto leads'];
+    }
+
     public function flags(): array
     {
         return ['receive', 'auto'];

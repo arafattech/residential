@@ -87,7 +87,9 @@ Tests: use `tests/Concerns/AdminTesting.php` (see `tests/Feature/Admin/Framework
 - `Access::can($user, 'pages.edit')` is the one check. A resource asks it for you (`canAccess` = `<slug>.view`, `canCreate`, `canEdit`, `canDelete`),
   a controller or widget calls it directly (`Access::can($user, 'site-settings.edit')`).
 - The Roles page (Super Admin only: a role can hand out anything) lists every area with a box per ability. **View** is the way into an area, so ticking
-  anything else ticks it too. A built-in role keeps its name and cannot be deleted, a role people still have cannot be deleted, the Super Admin role has nothing to set.
+  anything else ticks it too. The list says how much each role gets ("67 of 69", and where) and, under it, a table of who can do what in every area.
+  Built-in roles keep their names. Super Admin and Admin (`Access::KEPT`) are never deleted, the other roles can be, but only when nobody has them (give those people another role first).
+  The Super Admin role has nothing to set. A built-in role that was deleted is made again, with its starting permissions, the next time a seeder or a test asks for it (`Access::role()`).
 - Extra abilities of a resource come from `abilities()`; the ones that only say who a person is, not what they may do, from `flags()`. Leads have
   `view-all` (every lead, and hand them out), `receive` (listed under "Assign to") and `auto` (gets new website leads round-robin).
   `Access::holders('leads.receive')` is everyone who has one.
