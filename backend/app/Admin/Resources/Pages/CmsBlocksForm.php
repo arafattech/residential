@@ -131,7 +131,7 @@ class CmsBlocksForm
                     $this->img(),
                     Field::repeater('links', [
                         Field::text('label')->required(),
-                        Field::url('url')->label('Link'),
+                        SectionFields::link(),
                     ])->columns(2)->defaultItems([])->addLabel('Add link'),
                 ])->collapsible()->itemLabel('title')->addLabel('Add tile'),
             ], 'building'),

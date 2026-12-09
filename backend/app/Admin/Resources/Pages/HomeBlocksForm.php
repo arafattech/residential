@@ -101,7 +101,7 @@ class HomeBlocksForm
                     Field::image('image', 'Image', 'home'),
                     Field::repeater('companies', [
                         Field::text('label')->required(),
-                        Field::url('url')->label('Link'),
+                        SectionFields::link(),
                     ])->columns(2)->addLabel('Add company')->defaultItems([]),
                 ])->label('Categories (in order)')->collapsible()->itemLabel('name')->addLabel('Add category'),
             ], 'building')->maxItems(1),

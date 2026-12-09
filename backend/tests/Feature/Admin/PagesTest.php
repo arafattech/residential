@@ -578,6 +578,39 @@ class PagesTest extends TestCase
         ]);
     }
 
+    public function test_a_link_may_be_a_site_path_or_a_full_address_but_not_just_a_word(): void
+    {
+        $this->signInAs('Admin');
+        // the imported home page holds site paths as company links (the frontend opens them as they are)
+        $blocks = $this->homeBlocks();
+        $blocks[6]['data']['items'][0]['companies'] = [
+            ['label' => 'Piling', 'url' => '/about-us/our-services'],
+            ['label' => 'Partner', 'url' => 'https://partner.test/'],
+            ['label' => 'No link', 'url' => ''],
+        ];
+        $home = $this->homePage($blocks);
+
+        // saved as it is: nothing was changed, so nothing may be refused ("Please fix the highlighted fields.")
+        $this->submitEditForm('pages', $home->id)->assertRedirect('/admin/pages')->assertSessionHasNoErrors();
+        $companies = collect($home->fresh()->blocks)->firstWhere('type', 'businesses')['data']['items'][0]['companies'];
+        $this->assertSame(['/about-us/our-services', 'https://partner.test/'], array_slice(array_column($companies, 'url'), 0, 2));
+
+        // the same for the links of the photo tiles on the other pages
+        $page = $this->page(['blocks' => $this->cmsBlocks()]);
+        $this->submitEditForm('pages', $page->id, function (array $input) {
+            $input['blocks']['i9']['data']['items']['i0']['links']['i0']['url'] = '/career';
+
+            return $input;
+        })->assertRedirect('/admin/pages')->assertSessionHasNoErrors();
+
+        // a word without a slash or a scheme is neither a site path nor an address
+        $this->submitEditForm('pages', $home->id, function (array $input) {
+            $input['blocks']['i6']['data']['items']['i0']['companies']['i0']['url'] = 'about-us/our-services';
+
+            return $input;
+        })->assertSessionHasErrors(['blocks.i6.data.items.i0.companies.i0.url' => 'Use a path that starts with / or a full https:// link.']);
+    }
+
     public function test_a_stored_file_path_must_stay_inside_the_public_folder(): void
     {
         $this->signInAs('Admin');
