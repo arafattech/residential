@@ -486,7 +486,12 @@ curl -I http://test.residential.lan/admin-ui/admin.css # must return 200 text/cs
 
 ## Step 10. Import Pilestone database & media (before building frontend)
 
-Copy your local Pilestone database dump and `backend/storage/app/public/` (which contains `pilestone/` images, logos, favicon, and brochure) to the server. Replace `user@server` with your SSH login, for example `root@<SERVER_LAN_IP>`.
+Copy your local Pilestone database dump **and** the image files to the server. They are two separate things:
+
+- The **database** stores only the image *paths* (for example `pilestone/images/hero-foundation.webp`).
+- The **image files** live in `backend/storage/app/public/` (logos, favicon, brochure, everything in `pilestone/`). Git ignores that whole folder (its `.gitignore` is `*`), so `git clone` does **not** bring them. If you import only the database and skip the `rsync` below, the pages load but every image is broken.
+
+Replace `user@server` with your SSH login, for example `root@<SERVER_LAN_IP>`.
 
 ```bash
 # Run on: YOUR PC      Folder: /var/www/html/residential   (your project folder on your PC: the folder that contains backend/ and frontend/)
@@ -508,6 +513,18 @@ php artisan storage:link           # "link already exists" is fine
 sudo chown -R www-data:www-data /var/www/html/residential/backend/storage
 php artisan optimize:clear && php artisan optimize
 ```
+
+Check the images (all four must pass):
+
+```bash
+# Run on: SERVER      Folder: any
+find /var/www/html/residential/backend/storage/app/public -type f | wc -l            # must equal the same command on your PC (run it in /var/www/html/residential/backend/storage/app/public there)
+ls -l /var/www/html/residential/backend/public/storage                                # must be a link -> /var/www/html/residential/backend/storage/app/public
+curl -I http://test.residential.lan/storage/pilestone/images/hero-foundation.webp     # must return 200 (image/webp)
+curl -s http://test.residential.lan/api/v1/layout | sed 's#\\/#/#g' | grep -oE 'http://[^"]*/storage/[^"]*' | head -3     # the URLs must start with http://test.residential.lan/storage/
+```
+
+Then hard-refresh the browser (`Ctrl`+`Shift`+`R`). Still broken? See "Images broken after importing the database" in Common problems.
 
 > After the import, the `/admin` logins are the ones from your PC's database (the admin seeded in Step 7.3 is replaced).
 
@@ -668,7 +685,8 @@ Unless a row says otherwise: `php artisan ...` runs in `/var/www/html/residentia
 | Invalid URL error on `npm run build` (`http:test.residential.lan...`) | Missing `//` after `http:`. Must be `API_URL=http://test.residential.lan/api/v1` in `frontend/.env.production` |
 | `npm run build` fails with `ENOTFOUND test.residential.lan` or `fetch failed` | Add `127.0.0.1 test.residential.lan` to `/etc/hosts` on the server (Step 0) and verify `curl http://test.residential.lan/api/v1/ping` returns `200` before building |
 | Contact form / inquiry / revalidate returns 404 | Nginx sent all `/api/*` to Laravel. Only `/api/v1/*` and `/api/user` should go to Laravel (Step 9), so `/api/form/*`, `/api/inquiry`, `/api/news`, `/api/revalidate` reach Next.js |
-| Images broken (`/_next/image` 400 / invalid src) | Ensure `APP_URL=http://test.residential.lan` (no `/api/v1`) in `backend/.env`, `php artisan storage:link` was run, and `NEXT_IMAGE_ALLOW_LOCAL=1` is in `frontend/.env.production` before `npm run build` |
+| Images broken after importing the database (page loads, every picture is missing) | The database holds only the image **paths**. The files are not in git (`backend/storage/app/public/` is git-ignored): copy them from your PC (the `rsync` line of Step 10), then run in `/var/www/html/residential/backend`: `php artisan storage:link`, `sudo chown -R www-data:www-data storage`, `php artisan optimize:clear && php artisan optimize`. Test one file: `curl -I http://test.residential.lan/storage/pilestone/images/hero-foundation.webp`. `404` = file not copied or `public/storage` link missing. `403` = permissions (Step 7.4). `200` but the site still shows no images = look at the address of a broken image in the browser: it starts with `http://localhost:8000/...` -> `APP_URL` in `backend/.env` is wrong or stale (fix it, then `php artisan optimize:clear && php artisan optimize`); it is a failing `/_next/image?...` (400/500) -> see the next row |
+| Images broken (`/_next/image` 400 / invalid src) | Ensure `APP_URL=http://test.residential.lan` (no `/api/v1`) in `backend/.env`, `php artisan storage:link` was run, `127.0.0.1 test.residential.lan` is in `/etc/hosts` of the server (Step 0: Next.js fetches the image from there), and `NEXT_IMAGE_ALLOW_LOCAL=1` is in `frontend/.env.production` before `npm run build` (then `pm2 restart residential-web`) |
 | Sidebar empty after login | The user has no role, or the role has no permissions yet. No role: `php artisan tinker` -> `App\Models\User::where('email','...')->first()->assignRole('Super Admin');` -> `php artisan permission:cache-reset`. Role without permissions (a database imported from before the Roles page): `php artisan migrate --force` gives the built-in roles their starting permissions; or tick them on `/admin/roles` as Super Admin |
 | `nginx -t`: `unknown directive "oserver"` (or any other stray letters in line 1) | Something got typed into the file while editing it with an editor (in `nano` the plain letter `o` types an `o`; saving is `Ctrl`+`O`). Write the file again with the `sudo tee` command of Step 9, or fix the one line: `sudo sed -i --follow-symlinks '1s/^oserver/server/' /etc/nginx/sites-available/residential`, then `sudo nginx -t && sudo systemctl reload nginx` |
 | `supervisorctl`: `unix:///var/run/supervisor.sock no such file`, or the worker is not listed | Supervisor is not running: `sudo systemctl enable --now supervisor`, then redo Step 8.1 (the file is written with `sudo tee`, nothing to save in an editor) |
