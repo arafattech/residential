@@ -57,7 +57,8 @@ class MenuItemResource extends Resource
             Field::text('url')->label('Link')
                 ->help('Site path like /projects, or a full https:// address. Empty = no link.')->max(500),
             Field::toggle('open_in_new_tab')->label('Open in new tab'),
-            Field::toggle('is_active')->label('Show in menu')->default(true),
+            Field::toggle('is_active')->label('Show in menu')->default(true)
+                ->help('Off: the link leaves the menu and its page answers “not found”, even when the address is typed.'),
         ];
     }
 

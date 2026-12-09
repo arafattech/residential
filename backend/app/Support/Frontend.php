@@ -9,11 +9,12 @@ use Throwable;
 /** Clears the API cache and tells the Next.js site to drop its cached copy, so admin edits show up at once. */
 class Frontend
 {
-    public static function layoutChanged(): void
+    /** @param  list<string>  $alsoTags  other parts of the site that change together with the layout */
+    public static function layoutChanged(array $alsoTags = []): void
     {
         Cache::forget('site.settings');
         Cache::forget('site.layout');
-        self::revalidate(['layout']);
+        self::revalidate(['layout', ...$alsoTags]);
     }
 
     /** @param  list<string>  $tags */

@@ -182,6 +182,40 @@
         }
     });
 
+    // ---- a field that starts as a text made from other fields (Field::autoFill) ------------------------------------
+    // data-autofill="{name} | {address}": every {field} must have a value. On a new record the field follows the other
+    // fields while the person has not typed their own text in it. The server makes the same text if the field arrives empty.
+    function autoText(target, form) {
+        let missing = false;
+        const text = target.dataset.autofill.replace(/\{([^{}]+)\}/g, (_, name) => {
+            const source = form.querySelector('[name="' + CSS.escape(name) + '"]');
+            const value = source ? String(source.value).trim() : '';
+            if (value === '') missing = true;
+            return value;
+        });
+        if (missing) return '';
+        const max = Number(target.getAttribute('maxlength')) || 0;
+        return max ? text.slice(0, max).trimEnd() : text;
+    }
+    function followSources(form, changed) {
+        form.querySelectorAll('[data-autofill]').forEach((target) => {
+            if (changed && !target.dataset.autofill.includes('{' + changed + '}')) return;
+            if (target.value !== '' && target.value !== (target.dataset.auto || '')) return; // the person typed their own text
+            target.dataset.auto = target.value = autoText(target, form);
+        });
+    }
+    document.addEventListener('focusout', (e) => {
+        const form = e.target.closest?.('form');
+        if (form && form.dataset.operation === 'create' && e.target.name) followSources(form, e.target.name);
+    });
+    Admin.mount((root) => {
+        // a form that comes back after a mistake: a text that is still the automatic one keeps following
+        root.querySelectorAll('[data-autofill]').forEach((target) => {
+            const form = target.closest('form');
+            if (form && form.dataset.operation === 'create' && target.value !== '' && target.value === autoText(target, form)) target.dataset.auto = target.value;
+        });
+    });
+
     // ---- show / hide a password ------------------------------------------------------------------------------------
     document.addEventListener('click', (e) => {
         const b = e.target.closest?.('[data-reveal]');

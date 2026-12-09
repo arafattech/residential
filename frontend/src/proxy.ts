@@ -30,42 +30,52 @@ async function rules(): Promise<Map<string, Rule>> {
 
 /**
  * Real 404 status for addresses that do not exist. The pages themselves stream, so by the time a page
- * knows its slug is wrong the status (200) is already sent. The list of existing addresses comes from
- * Laravel (/seo/paths) and is kept in memory like the redirects.
+ * knows its slug is wrong the status (200) is already sent. Two lists come from Laravel and are kept in memory
+ * like the redirects: the addresses that exist (/seo/paths) and the ones the menu switched off (/seo/off-paths).
  */
-type Paths = { at: number; set: Set<string> | null };
+type Paths = { at: number; set: Set<string> | null; off: Set<string> };
 const gp = globalThis as typeof globalThis & { __paths?: Paths };
 const FIXED = new Set(["/", "/projects", "/projects/ongoing", "/projects/upcoming", "/projects/completed", "/news-events", "/career", "/about-us", "/contact"]);
 
-async function loadPaths(force = false): Promise<Set<string> | null> {
-  const store = (gp.__paths ??= { at: 0, set: null });
-  if (store.set && !force && Date.now() - store.at < TTL) return store.set;
+async function list(path: string): Promise<Set<string> | null> {
   try {
-    const res = await fetch(`${API}/seo/paths`, { signal: AbortSignal.timeout(2000), cache: "no-store" });
-    if (res.ok) {
-      store.set = new Set(((await res.json()) as string[]).map((p) => p.toLowerCase()));
-      store.at = Date.now();
-    }
+    const res = await fetch(`${API}${path}`, { signal: AbortSignal.timeout(2000), cache: "no-store" });
+    return res.ok ? new Set(((await res.json()) as string[]).map((p) => p.toLowerCase())) : null;
   } catch {
+    return null;
+  }
+}
+
+async function loadPaths(force = false): Promise<Paths> {
+  const store = (gp.__paths ??= { at: 0, set: null, off: new Set() });
+  store.off ??= new Set(); // a store kept in memory by an older copy of this file has no second list
+  if (store.set && !force && Date.now() - store.at < TTL) return store;
+  const [set, off] = await Promise.all([list("/seo/paths"), list("/seo/off-paths")]);
+  if (set) {
+    store.set = set;
+    store.off = off ?? new Set(); // an older Laravel has no second list: nothing is switched off
+    store.at = Date.now();
+  } else {
+    // keep the old lists; try again in a few seconds
     store.at = Date.now() - TTL + 5_000;
   }
-  return store.set;
+  return store;
 }
 
 /** true = the address is a page; false = it is not (answer 404); null = cannot tell (API down, let it through). */
 async function exists(key: string): Promise<boolean | null> {
+  let paths = await loadPaths();
+  if (paths.off.has(key)) return false; // switched off in the menu: 404 for the built-in pages below too
   if (FIXED.has(key)) return true;
   // multi-level pages like /about-us/our-story, detail pages, and any single-level address
-  let set = await loadPaths();
-  if (!set) return null;
-  if (set.has(key)) return true;
+  if (!paths.set) return null;
+  if (paths.set.has(key)) return true;
   // a page that was published a moment ago: look again, at most every 5 seconds
-  const store = gp.__paths!;
-  if (Date.now() - store.at > 5_000) {
-    set = await loadPaths(true);
-    if (set?.has(key)) return true;
+  if (Date.now() - paths.at > 5_000) {
+    paths = await loadPaths(true);
+    if (paths.set?.has(key)) return true;
   }
-  return set ? false : null;
+  return paths.set ? false : null;
 }
 
 export async function proxy(request: NextRequest) {

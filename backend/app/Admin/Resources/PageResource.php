@@ -7,6 +7,7 @@ use App\Admin\Resource;
 use App\Admin\Resources\Pages\CmsBlocksForm;
 use App\Admin\Resources\Pages\HomeBlocksForm;
 use App\Admin\Table\Column;
+use App\Models\MenuItem;
 use App\Models\Page;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -35,12 +36,21 @@ class PageResource extends Resource
 
     public function columns(): array
     {
+        $off = null; // the menu is asked once for the whole list, not once per row
+        $state = function (Page $page) use (&$off) {
+            return $page->websiteState($off ??= MenuItem::offPaths());
+        };
+
         return [
             Column::text('title')->searchable()->sortable(),
             Column::text('slug')->searchable(),
             Column::badge('type'),
             Column::text('seo_title')->searchable()->toggleable(),
             Column::toggle('is_published')->label('Published'),
+            Column::badge('on_website')->label('On website')
+                ->state(fn (Page $page) => $state($page)[0])
+                ->color(fn ($value, Page $page) => $state($page)[1])
+                ->tooltip(fn (Page $page) => $state($page)[2]),
             Column::dateTime('published_at')->sortable(),
             Column::dateTime('created_at')->sortable()->toggleable(hiddenByDefault: true),
             Column::dateTime('updated_at')->sortable()->toggleable(hiddenByDefault: true),
@@ -55,7 +65,8 @@ class PageResource extends Resource
             Field::section('Page', [
                 Field::text('title')->required()->max(255)->slugTarget(),
                 Field::slug(190, 'Web address of the page. Changing it later breaks existing links.'),
-                Field::toggle('is_published')->label('Published')->default(true),
+                Field::toggle('is_published')->label('Published')->default(true)
+                    ->help('Off: the address answers “not found”. It does too while the page\'s item in Menu is switched off.'),
                 Field::text('type')->readonly(),
             ])->columns(2),
 

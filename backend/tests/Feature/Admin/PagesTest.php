@@ -2,12 +2,14 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Models\MenuItem;
 use App\Models\Page;
 use App\Models\Project;
 use App\Support\CmsBlocks;
 use App\Support\HomeBlocks;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Tests\Concerns\AdminTesting;
 use Tests\Concerns\SubmitsRenderedForms;
 use Tests\TestCase;
@@ -158,6 +160,36 @@ class PagesTest extends TestCase
         $this->assertFalse($page->fresh()->is_published);
 
         $this->postJson("/admin/pages/{$page->id}/toggle", ['field' => 'title', 'value' => 0])->assertForbidden(); // only switches
+    }
+
+    public function test_the_list_says_which_pages_are_on_the_website(): void
+    {
+        $this->signInAs('Content Editor');
+        $this->page(['title' => 'Why Shanta', 'slug' => 'why-shanta', 'path' => 'about-us/why-shanta', 'is_published' => true]); // its menu item is on
+        $this->page(['title' => 'Our Team', 'slug' => 'our-teams', 'path' => 'about-us/our-teams', 'is_published' => true]);
+        $this->page(['title' => 'Old Draft', 'slug' => 'old-draft', 'path' => 'old-draft', 'is_published' => false]);
+        MenuItem::where('url', '/about-us/our-teams')->update(['is_active' => false]);
+
+        $menuQueries = 0;
+        DB::listen(function ($query) use (&$menuQueries) {
+            $menuQueries += str_contains($query->sql, 'menu_items') ? 1 : 0;
+        });
+        $html = $this->get('/admin/pages')->assertOk()->assertSee('On website')->getContent();
+
+        $this->assertLessThanOrEqual(2, $menuQueries); // the menu is read once for the whole list, not once per row
+        $this->assertSame(1, preg_match_all('#badge-success"[^>]*>Visible<#', $html));
+        $this->assertSame(1, preg_match_all('#badge-warning"[^>]*>Menu off<#', $html));
+        $this->assertSame(1, preg_match_all('#badge-gray"[^>]*>Hidden<#', $html));
+        $this->assertStringContainsString('Its menu item is switched off, so the address answers', $html);
+    }
+
+    public function test_the_form_explains_what_the_published_switch_does(): void
+    {
+        $this->signInAs('Content Editor');
+        $page = $this->page();
+
+        $this->get("/admin/pages/{$page->id}/edit")->assertOk()
+            ->assertSee('Off: the address answers “not found”. It does too while the page&#039;s item in Menu is switched off.', false);
     }
 
     // ---- what the edit form shows ----------------------------------------------------------------------------------

@@ -449,6 +449,17 @@ class Field
         return $this->set('slugTarget', $slugField);
     }
 
+    /**
+     * A new record starts with this field made from other fields: "{name} | {address}". Every {field} in the text
+     * must have a value, otherwise the field stays empty. The person can type their own text; the form keeps the
+     * automatic text in step with the other fields only while the person has not (forms.js), and the server makes the
+     * same text when a new record is saved with the field empty (Schema::autoFilled).
+     */
+    public function autoFill(string $template): static
+    {
+        return $this->set('autoFill', $template);
+    }
+
     /** Columns of the grid inside a section or a repeater item. */
     public function columns(int $columns): static
     {

@@ -195,10 +195,43 @@ class Schema
                 continue;
             }
             $value = self::toStorage($f, Arr::get($input, $f->name));
+            if ($value === null && $operation === 'create' && $f->get('autoFill')) {
+                $value = self::autoFilled($f->get('autoFill'), $input, $f->max);
+            }
             $out[$f->name] = $f->type === 'datetime' ? self::keepStoredSeconds($value, $record ? data_get($record, $f->name) : null) : $value;
         }
 
         return $out;
+    }
+
+    /**
+     * The text of a field with Field::autoFill(): the template with every {field} replaced by what was posted for it,
+     * cut to the length of the field. Null while a {field} of the template is empty (then there is nothing to make).
+     *
+     * @param  array<string, mixed>  $input
+     */
+    public static function autoFilled(string $template, array $input, ?int $max = null): ?string
+    {
+        $missing = false;
+        $text = preg_replace_callback('/\{([^{}]+)\}/', function (array $m) use ($input, &$missing): string {
+            $value = Arr::get($input, $m[1]);
+            $value = is_scalar($value) ? trim((string) $value) : '';
+            $missing = $missing || $value === '';
+
+            return $value;
+        }, $template);
+
+        return $missing ? null : ($max ? rtrim(mb_substr($text, 0, $max)) : $text);
+    }
+
+    /** The template of a field with autoFill() for the browser: each {field} is the name="" of that input. */
+    public static function autoFillTemplate(Field $field, string $prefix): ?string
+    {
+        $template = $field->get('autoFill');
+
+        return is_string($template)
+            ? preg_replace_callback('/\{([^{}]+)\}/', fn (array $m) => '{'.self::inputName($prefix, $m[1]).'}', $template)
+            : null;
     }
 
     /**

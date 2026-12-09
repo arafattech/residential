@@ -85,25 +85,8 @@ class LayoutController extends Controller
                 'favicon' => $this->fileUrl($s['favicon'] ?? null),
                 'loader' => $this->fileUrl($s['loader'] ?? null),
             ],
-            'menu' => $this->menu(),
+            'menu' => MenuItem::tree(),
         ];
-    }
-
-    private function menu(): array
-    {
-        $items = MenuItem::query()->where('menu', 'main')->where('is_active', true)->orderBy('sort_order')->get();
-        $byParent = $items->groupBy('parent_id');
-        $node = function (MenuItem $i) use (&$node, $byParent): array {
-            return [
-                'id' => $i->id,
-                'label' => $i->label,
-                'url' => $i->url,
-                'new_tab' => $i->open_in_new_tab,
-                'children' => ($byParent[$i->id] ?? collect())->map($node)->values()->all(),
-            ];
-        };
-
-        return ($byParent[null] ?? collect())->map($node)->values()->all();
     }
 
     private function fileUrl(?string $path): ?string

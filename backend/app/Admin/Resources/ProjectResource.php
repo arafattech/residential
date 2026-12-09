@@ -101,9 +101,11 @@ class ProjectResource extends Resource
                     ])->description('Shown in the project list and in "Explore more projects".'),
 
                     Field::section('Search engines and sharing', [
-                        Field::text('seo_title')->label('Page title')->max(160)->help('Empty = "Project name | address".'),
-                        Field::textarea('seo_description', 3)->label('Meta description')->max(300)
-                            ->help('Empty = first part of the "At a glance" text.'),
+                        // a new project starts with text made from its name and address (the person can change it)
+                        Field::text('seo_title')->label('Page title')->max(160)->autoFill('{name} | {address}')
+                            ->help('Made from the name and address when you add a project; change it any time. Empty = "Project name | address".'),
+                        Field::textarea('seo_description', 3)->label('Meta description')->max(300)->autoFill('{name} at {address}.')
+                            ->help('Made from the name and address when you add a project; change it any time. Empty = first part of the "At a glance" text.'),
                         Field::image('og_image', 'Social share image'),
                     ])->columns(1),
                 ]),

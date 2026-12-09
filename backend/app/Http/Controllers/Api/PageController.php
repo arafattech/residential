@@ -16,7 +16,7 @@ class PageController extends Controller
     /** GET /api/v1/pages/{path}  (path may contain slashes, e.g. about-us/our-story) */
     public function show(string $path)
     {
-        $page = Page::where('path', trim($path, '/'))->where('is_published', true)->firstOrFail();
+        $page = Page::live()->where('path', trim($path, '/'))->firstOrFail();
 
         $blocks = collect($page->blocks ?? [])->filter(fn ($b) => ($b['data']['is_hidden'] ?? false) !== true)->map(fn ($b) => isset($b['data'])
             ? ['id' => $b['id'] ?? null, 'type' => $b['type'], 'data' => $this->block($b['type'], $b['data'])]
@@ -45,7 +45,7 @@ class PageController extends Controller
     /** GET /api/v1/pages-paths: pages built from blocks (static params and sitemap). */
     public function paths()
     {
-        $rows = Page::where('is_published', true)->whereNotIn('slug', ['home', 'projects'])->whereNotNull('blocks')->get(['path', 'blocks', 'updated_at'])
+        $rows = Page::live()->whereNotIn('slug', ['home', 'projects'])->whereNotNull('blocks')->get(['path', 'blocks', 'updated_at'])
             ->filter(fn ($p) => ! empty($p->blocks) && isset($p->blocks[0]['data']))
             ->map(fn ($p) => ['path' => $p->path, 'updated_at' => $p->updated_at?->toIso8601String()])->values();
 

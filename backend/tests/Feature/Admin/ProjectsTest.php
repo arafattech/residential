@@ -292,6 +292,103 @@ class ProjectsTest extends TestCase
     }
 
     /** Turns saved data into what a form posts: pictures are plain paths, lists have row keys. */
+    // ---- the search engine text of a new project -----------------------------------------------------------------
+
+    public function test_the_seo_fields_of_the_new_project_form_follow_the_name_and_address(): void
+    {
+        $this->signInAs('Admin');
+        $this->aStatus();
+        $this->aLocation();
+
+        // the browser reads these templates: each {field} is the name="" of an input of the same form
+        $create = $this->get('/admin/projects/create')->assertOk()->getContent();
+        $this->assertStringContainsString('data-autofill="{name} | {address}"', $create);
+        $this->assertStringContainsString('data-autofill="{name} at {address}."', $create);
+        $this->assertStringContainsString('data-operation="create"', $create);
+        $this->assertStringContainsString('Made from the name and address when you add a project', $create);
+    }
+
+    public function test_a_new_project_gets_its_seo_text_from_the_name_and_address(): void
+    {
+        $this->signInAs('Content Editor');
+        $status = $this->aStatus();
+        $location = $this->aLocation();
+
+        $this->submitCreateForm('projects', fn (array $input) => [
+            'name' => 'Helix Tower', 'slug' => 'helix-tower', 'address' => 'Plot 02, Road 90, North Gulshan',
+            'status_id' => (string) $status->id, 'location_id' => (string) $location->id,
+        ] + $input)->assertRedirect('/admin/projects')->assertSessionHasNoErrors();
+
+        $p = Project::firstWhere('slug', 'helix-tower');
+        $this->assertSame('Helix Tower | Plot 02, Road 90, North Gulshan', $p->seo_title);
+        $this->assertSame('Helix Tower at Plot 02, Road 90, North Gulshan.', $p->seo_description);
+    }
+
+    public function test_a_seo_text_the_person_typed_is_kept_on_a_new_project(): void
+    {
+        $this->signInAs('Content Editor');
+        $status = $this->aStatus();
+        $location = $this->aLocation();
+
+        $this->submitCreateForm('projects', fn (array $input) => [
+            'name' => 'Helix Tower', 'slug' => 'helix-tower', 'address' => 'Plot 02', 'seo_title' => 'My own title',
+            'status_id' => (string) $status->id, 'location_id' => (string) $location->id,
+        ] + $input)->assertSessionHasNoErrors();
+
+        $p = Project::firstWhere('slug', 'helix-tower');
+        $this->assertSame('My own title', $p->seo_title);                  // typed: kept
+        $this->assertSame('Helix Tower at Plot 02.', $p->seo_description); // not typed: made
+    }
+
+    public function test_without_an_address_there_is_no_seo_text_to_make(): void
+    {
+        $this->signInAs('Content Editor');
+        $status = $this->aStatus();
+        $location = $this->aLocation();
+
+        $this->submitCreateForm('projects', fn (array $input) => [
+            'name' => 'Helix Tower', 'slug' => 'helix-tower', 'address' => '   ',
+            'status_id' => (string) $status->id, 'location_id' => (string) $location->id,
+        ] + $input)->assertSessionHasNoErrors();
+
+        $p = Project::firstWhere('slug', 'helix-tower');
+        $this->assertNull($p->seo_title);       // empty = the website uses "Project name | address" itself
+        $this->assertNull($p->seo_description); // empty = the website uses the "At a glance" text
+    }
+
+    public function test_a_long_name_and_address_make_a_seo_text_that_fits_its_fields(): void
+    {
+        $this->signInAs('Content Editor');
+        $status = $this->aStatus();
+        $location = $this->aLocation();
+
+        $this->submitCreateForm('projects', fn (array $input) => [
+            'name' => str_repeat('N', 150), 'slug' => 'long-one', 'address' => str_repeat('A', 250),
+            'status_id' => (string) $status->id, 'location_id' => (string) $location->id,
+        ] + $input)->assertRedirect('/admin/projects')->assertSessionHasNoErrors();
+
+        $p = Project::firstWhere('slug', 'long-one');
+        $this->assertSame(160, mb_strlen($p->seo_title));
+        $this->assertSame(300, mb_strlen($p->seo_description));
+        $this->assertStringStartsWith(str_repeat('N', 150).' | AAAA', $p->seo_title);
+    }
+
+    public function test_an_existing_project_never_gets_a_seo_text_made_for_it(): void
+    {
+        $this->signInAs('Content Editor');
+        $p = $this->aProject(['address' => 'Plot 02']);
+
+        $this->submitEditForm('projects', $p->id, function (array $input) {
+            $input['name'] = 'Renamed Tower';
+
+            return $input;
+        })->assertRedirect('/admin/projects')->assertSessionHasNoErrors();
+
+        $p->refresh();
+        $this->assertNull($p->seo_title);       // only a new project gets the text, and the person can empty it later
+        $this->assertNull($p->seo_description);
+    }
+
     private function formData(array $data): array
     {
         $out = [];

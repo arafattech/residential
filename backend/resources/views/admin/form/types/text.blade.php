@@ -9,6 +9,7 @@
        @if ($field->max) maxlength="{{ $field->max }}" @endif
        @if ($field->readonly) readonly @endif
        @if ($it === 'password') autocomplete="new-password" @endif
+       @if ($autoFill = \App\Admin\Form\Schema::autoFillTemplate($field, $prefix)) data-autofill="{{ $autoFill }}" @endif
        @if ($field->get('slug')) data-slug @endif
        @if ($field->get('slugTarget')) data-slug-target="{{ \App\Admin\Form\Schema::inputName($prefix, $field->get('slugTarget')) }}" @endif
        @if ($field->get('snakeTarget')) data-snake-target="{{ \App\Admin\Form\Schema::inputName($prefix, $field->get('snakeTarget')) }}" @endif

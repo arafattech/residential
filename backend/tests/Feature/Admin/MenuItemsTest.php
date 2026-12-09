@@ -3,6 +3,7 @@
 namespace Tests\Feature\Admin;
 
 use App\Models\MenuItem;
+use App\Models\Page;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\AdminTesting;
 use Tests\TestCase;
@@ -69,7 +70,8 @@ class MenuItemsTest extends TestCase
         $this->get('/admin/menu-items/create')->assertOk()
             ->assertSee('Leave empty for a top-level item. Parent items usually have no link and just open their sub-menu.')
             ->assertSee('Site path like /projects, or a full https:// address. Empty = no link.')
-            ->assertSee('Open in new tab')->assertSee('Show in menu');
+            ->assertSee('Open in new tab')->assertSee('Show in menu')
+            ->assertSee('Off: the link leaves the menu and its page answers “not found”, even when the address is typed.');
 
         $this->post('/admin/menu-items', ['label' => 'New item', 'url' => '/new', 'open_in_new_tab' => '1', 'is_active' => '1'])->assertRedirect('/admin/menu-items');
 
@@ -159,6 +161,23 @@ class MenuItemsTest extends TestCase
         $this->assertFalse($story->fresh()->is_active);
         $children = collect($this->getJson('/api/v1/layout')->json('menu.1.children'))->pluck('label')->all();
         $this->assertNotContains('Our Story', $children);
+    }
+
+    public function test_the_switch_in_the_list_also_switches_the_page_of_the_item_off(): void
+    {
+        $this->signInAs('Admin');
+        Page::create(['slug' => 'our-story', 'path' => 'about-us/our-story', 'type' => 'basic', 'title' => 'Our Story', 'is_published' => true,
+            'blocks' => [['id' => 'b1', 'type' => 'banner', 'data' => ['title' => 'Our Story']]]]);
+        $story = $this->item('Our Story');
+        $this->getJson('/api/v1/pages/about-us/our-story')->assertOk();
+
+        $this->postJson("/admin/menu-items/{$story->id}/toggle", ['field' => 'is_active', 'value' => 0])->assertOk();
+        $this->getJson('/api/v1/pages/about-us/our-story')->assertNotFound();
+        $this->assertNotContains('/about-us/our-story', $this->getJson('/api/v1/seo/paths')->json());
+
+        $this->postJson("/admin/menu-items/{$story->id}/toggle", ['field' => 'is_active', 'value' => 1])->assertOk();
+        $this->getJson('/api/v1/pages/about-us/our-story')->assertOk();
+        $this->assertContains('/about-us/our-story', $this->getJson('/api/v1/seo/paths')->json());
     }
 
     public function test_dragging_rows_reorders_the_website_menu(): void

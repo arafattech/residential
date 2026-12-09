@@ -106,7 +106,6 @@ body.admin { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
 
 /* ---------- forms ---------- */
-.form > .fields { max-width: 1180px; }
 .fields { display: grid; grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr)); gap: 18px 22px; align-items: start; }
 .fields > .cell { min-width: 0; }
 .label { display: block; margin-bottom: 6px; font-weight: 500; color: #2b303b; }
