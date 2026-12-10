@@ -13,7 +13,7 @@ const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) /
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 
 /** Optimised copy of a slide for the canvas (the originals are 3 to 4 MB). */
-const sized = (url: string) => `/_next/image?url=${encodeURIComponent(url)}&w=1920&q=75`;
+const sized = (url: string) => `/_next/image?url=${encodeURIComponent(url)}&w=2048&q=90`;
 
 /**
  * Home hero: a huge thin headline and a framed picture that widens to full width as the page scrolls.
@@ -225,7 +225,7 @@ void main(){
       </h1>
       <div className="hh-frame" ref={frame}>
         <div className="hh-reveal">
-          {first && <Image src={first.url} alt={first.alt || title} fill priority sizes="100vw" className="hh-first" />}
+          {first && <Image src={first.url} alt={first.alt || title} fill priority sizes="100vw" quality={90} className="hh-first" />}
           <canvas ref={canvas} className="hh-canvas" data-ready={ready} aria-hidden />
         </div>
         <ul className="sr-only-text">

@@ -55,7 +55,7 @@ export function FeaturedProjects({ data }: { data: Data }) {
     if (!p || !(p.video_url || p.video_poster)) return null;
     return (
       <div className="fp-pop-item" data-state={state} key={`${p.slug}-${state}`}>
-        {p.video_url ? <LazyVideo src={p.video_url} poster={p.video_poster?.url} /> : p.video_poster && <Image src={p.video_poster.url} alt="" fill sizes="30vw" style={{ objectFit: "cover" }} />}
+        {p.video_url ? <LazyVideo src={p.video_url} poster={p.video_poster?.url} /> : p.video_poster && <Image src={p.video_poster.url} alt="" fill sizes="30vw" quality={85} style={{ objectFit: "cover" }} />}
       </div>
     );
   };
@@ -65,8 +65,8 @@ export function FeaturedProjects({ data }: { data: Data }) {
       {items.map((p, k) => (
         <div className="fp-slide" data-state={k === cur ? "in" : k === prev ? "out" : "off"} key={p.slug} aria-hidden={k !== cur}>
           <div className="fp-img">
-            {p.image && <Image src={p.image.url} alt="" fill sizes="100vw" className="fp-bg" priority={k === 0} />}
-            {p.mobile_image && <Image src={p.mobile_image.url} alt="" fill sizes="100vw" className="fp-bg fp-bg--m" />}
+            {p.image && <Image src={p.image.url} alt="" fill sizes="100vw" quality={90} className="fp-bg" priority={k === 0} />}
+            {p.mobile_image && <Image src={p.mobile_image.url} alt="" fill sizes="100vw" quality={90} className="fp-bg fp-bg--m" />}
           </div>
         </div>
       ))}

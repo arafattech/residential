@@ -65,7 +65,7 @@ export function Businesses({ data }: { data: Data }) {
     const isOpen = open === k;
     return (
       <li key={`${copy}-${k}`} className="bz-card" data-open={isOpen} inert={!real} aria-hidden={!real || undefined}>
-        {b.image && <Image src={b.image.url} alt="" fill sizes="(min-width:1024px) 22vw, 70vw" style={{ objectFit: "cover" }} draggable={false} />}
+        {b.image && <Image src={b.image.url} alt="" fill sizes="(min-width:1024px) 22vw, 70vw" quality={85} style={{ objectFit: "cover" }} draggable={false} />}
         <button
           type="button"
           className="bz-plus"
