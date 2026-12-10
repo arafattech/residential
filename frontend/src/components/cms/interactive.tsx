@@ -301,7 +301,9 @@ export function Team({ data }: { data: Of<"team"> }) {
       <h2 className="tm-title">{data.title}</h2>
       {f && (
         <div className={`tm-featured ${data.dimmed ? "tm-featured--right" : ""}`}>
-          <div className="tm-featured-photo">{f.image && <Pic img={f.image} alt={f.name} cover sizes="(min-width:1024px) 30vw, 90vw" />}</div>
+          <div className={`tm-featured-photo ${f.image?.width && f.image.height ? "" : "tm-featured-photo--fallback"}`}>
+            {f.image && <Pic img={f.image} alt={f.name} sizes="(min-width:1024px) 30vw, 90vw" />}
+          </div>
           <div className="tm-featured-text">
             <h3>{f.name}</h3>
             <p className="tm-role">{f.title}</p>

@@ -202,8 +202,8 @@ li[data-active="true"] .cfs-head { opacity: 1; }
 .tm-featured { display: grid; grid-template-columns: 5fr 6fr; gap: clamp(30px, 6vw, 110px); align-items: end; margin-bottom: clamp(50px, 6vw, 100px); }
 .tm-featured--right { grid-template-columns: 6fr 5fr; }
 .tm-featured--right .tm-featured-photo { order: 2; }
-.tm-featured-photo { position: relative; aspect-ratio: 5 / 4; }
-.tm--sand .tm-featured-photo { aspect-ratio: 4 / 5; }
+.tm-featured-photo { position: relative; }
+.tm-featured-photo--fallback { aspect-ratio: 4 / 5; }
 .tm-featured-text h3, .tm-grid h3 { margin: 0 0 4px; font-size: 15px; font-weight: 900; letter-spacing: 0.04em; text-transform: uppercase; }
 .tm-role { margin: 0 0 16px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
 .tm-excerpt { margin: 0 0 16px; font-size: 14px; line-height: 1.7; max-width: 58ch; }
