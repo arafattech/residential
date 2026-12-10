@@ -16,7 +16,7 @@ export function HomeIntro({ data }: { data: Data }) {
         {data.image && (
           <div className="hi-clip">
             <div className="hi-img">
-              <Pic img={data.image} cover sizes="(min-width:1024px) 22vw, 60vw" />
+              <Pic img={data.image} cover sizes="(min-width:1024px) 35vw, 75vw" />
             </div>
           </div>
         )}

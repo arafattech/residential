@@ -148,7 +148,7 @@ export function HomeStats({ data }: { data: Data }) {
         {col(left)}
         {data.image && (
           <div className="hs-img" ref={imgRef}>
-            <Image src={data.image.url} alt="" width={data.image.width ?? 650} height={data.image.height ?? 994} sizes="(min-width:1024px) 28vw, 70vw" quality={85} />
+            <Image src={data.image.url} alt="" width={data.image.width ?? 650} height={data.image.height ?? 994} sizes="(min-width:1024px) 40vw, 80vw" quality={90} />
           </div>
         )}
         {col(right)}

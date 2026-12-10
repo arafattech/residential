@@ -112,6 +112,7 @@ body:has(.hh) .site-header { animation: hh-header 0.7s ease 0.7s backwards; }
 @keyframes fp-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 /* small picture/video: slides sideways like a second carousel */
 .fp-pop { position: absolute; z-index: 5; right: calc(129 * var(--u)); bottom: calc(48 * var(--u)); width: calc(500 * var(--u)); height: calc(300 * var(--u)); overflow: hidden; background: #000; }
+.fp-pop:empty { display: none; }
 .fp-pop-item { position: absolute; inset: 0; }
 .fp:not([data-gen="0"]) .fp-pop-item[data-state="in"] { animation: fp-pop-in 1.3s cubic-bezier(.5, 0, .15, 1) .15s both; }
 .fp-pop-item[data-state="out"] { animation: fp-pop-out 1.3s cubic-bezier(.5, 0, .15, 1) .15s both; }

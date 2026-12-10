@@ -26,7 +26,7 @@ export function HomeConnect({ data }: { data: Data }) {
       </Reveal>
       {data.image && (
         <div className="hc-img">
-          <Pic img={data.image} cover sizes="(min-width:1024px) 50vw, 100vw" />
+          <Pic img={data.image} cover sizes="(min-width:1024px) 55vw, 100vw" />
         </div>
       )}
     </section>
