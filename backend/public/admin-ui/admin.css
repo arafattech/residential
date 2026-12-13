@@ -13,6 +13,7 @@
     --primary-hover: #3b4b1b;
     --primary-soft: #eef2e2;
     --success: #15803d;
+    --success-hover: #116b33;
     --success-soft: #e3f5e9;
     --warning: #b45309;
     --warning-soft: #fdf1dc;
@@ -90,7 +91,10 @@ body.admin { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.
 .btn-danger { background: var(--surface); border-color: #f1b3b3; color: var(--danger) !important; }
 .btn-danger:hover { background: var(--danger-soft); border-color: var(--danger); }
 .btn-success { background: var(--success); border-color: var(--success); color: #fff !important; }
+/* without these, .btn:hover (grey) wins and the button turns light grey under its white text */
+.btn-success:hover { background: var(--success-hover); border-color: var(--success-hover); }
 .btn-warning { background: var(--warning-soft); border-color: #f0c98a; color: var(--warning) !important; }
+.btn-warning:hover { background: #fbe6bf; border-color: var(--warning); }
 .btn-ghost { border-color: transparent; background: transparent; color: var(--muted) !important; }
 .btn-sm { padding: 5px 10px; font-size: 13px; }
 .btn-block { width: 100%; }
@@ -120,6 +124,20 @@ body.admin { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.
 .input-sm { padding: 5px 9px; font-size: 13px; width: auto; }
 textarea.input { resize: vertical; min-height: 70px; }
 select.input { appearance: none; padding-right: 32px; background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center; }
+/* A select with a search box (Field::searchable). The plain select stays as the value, hidden; the list is fixed so a card's overflow never cuts it. */
+.combo-native { display: none !important; }
+.combo { position: relative; }
+.combo-trigger { display: block; text-align: left; cursor: pointer; padding-right: 32px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center; }
+.combo-trigger[aria-expanded="true"] { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(74, 93, 35, .18); }
+.combo-panel { position: fixed; z-index: 70; padding: 8px; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); box-shadow: var(--shadow-lg); }
+.combo-list { list-style: none; margin: 8px 0 0; padding: 0; max-height: 260px; overflow-y: auto; }
+.combo-opt { padding: 7px 10px; border-radius: 6px; cursor: pointer; font-weight: 400; }
+.combo-opt.is-active { background: var(--primary-soft); }
+.combo-opt[aria-selected="true"] { color: var(--primary); }
+.combo-opt[aria-selected="true"]::after { content: "✓"; float: right; margin-left: 8px; }
+.combo-opt.tier-main { font-weight: 700; }
+.combo-opt.tier-sub { padding-left: 30px; }
+.combo-empty { margin: 8px 2px 2px; }
 .check { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .checks { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 6px 0; }
 input[type=checkbox], input[type=radio] { accent-color: var(--primary); width: 16px; height: 16px; }
@@ -243,7 +261,24 @@ details.section > .section-head { cursor: pointer; }
 .menu > summary { list-style: none; cursor: pointer; }
 .menu > summary::-webkit-details-marker { display: none; }
 .menu-panel { position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; min-width: 220px; padding: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-lg); display: grid; gap: 8px; }
-.add-menu .menu-panel { left: 0; right: auto; padding: 6px; gap: 2px; min-width: 240px; max-height: 340px; overflow-y: auto; }
+/* The "Add section" picker of a builder: a search box over a grid of tiles (icon, name, a short hint). Fixed (placed by collections.js), so no card clips it. */
+.add-menu > .menu-panel.add-panel { position: fixed; right: auto; z-index: 70; display: flex; flex-direction: column; gap: 0; padding: 0; min-width: 0; overflow: hidden; border-radius: 12px; }
+.add-search { padding: 10px; border-bottom: 1px solid var(--border); background: var(--surface-2); }
+.add-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 10px; overflow-y: auto; min-height: 0; }
+.add-tile { position: relative; display: flex; align-items: flex-start; gap: 10px; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); font: inherit; text-align: left; color: var(--text); cursor: pointer; transition: border-color .12s, background .12s; }
+.add-tile:hover, .add-tile:focus-visible { border-color: var(--primary); background: var(--primary-soft); outline: none; }
+.add-tile[disabled] { opacity: .55; cursor: not-allowed; background: var(--surface-2); }
+.add-tile[disabled]:hover { border-color: var(--border); }
+.add-tile[disabled] .add-text { padding-right: 70px; }
+.add-tile[disabled]::after { content: "Already added"; position: absolute; top: 10px; right: 10px; font-size: 11px; color: var(--muted); }
+.add-ico { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 8px; background: var(--primary-soft); color: var(--primary); }
+.add-ico svg { width: 18px; height: 18px; }
+.add-tile:hover .add-ico, .add-tile:focus-visible .add-ico { background: var(--surface); }
+.add-text { display: grid; gap: 2px; min-width: 0; }
+.add-title { font-weight: 600; line-height: 1.3; }
+.add-hint { font-size: 12px; line-height: 1.35; color: var(--muted); }
+.add-none { margin: 0; padding: 22px 12px; text-align: center; }
+@media (max-width: 600px) { .add-grid { grid-template-columns: 1fr; } }
 .menu-up > .menu-panel { top: auto; bottom: calc(100% + 6px); }
 .menu-item { display: flex; align-items: center; gap: 9px; padding: 8px 10px; border: 0; border-radius: 6px; background: none; font: inherit; text-align: left; cursor: pointer; color: var(--text); }
 .menu-item:hover { background: var(--primary-soft); }

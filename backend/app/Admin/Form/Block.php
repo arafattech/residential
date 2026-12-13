@@ -23,6 +23,28 @@ class Block
         return new static($type, $label, $schema, $icon);
     }
 
+    /** The name of the section without the explanation in brackets: "Story (heading, image ...)" gives "Story". */
+    public function title(): string
+    {
+        return $this->split()[0];
+    }
+
+    /** The explanation in the brackets at the end of the label ("heading, image ..."), empty when there is none. */
+    public function hint(): string
+    {
+        return $this->split()[1];
+    }
+
+    /** @return array{0: string, 1: string} */
+    private function split(): array
+    {
+        if (preg_match('/^(.+?)\s*\((.+)\)\s*$/u', $this->label, $m)) {
+            return [$m[1], mb_strtoupper(mb_substr($m[2], 0, 1)).mb_substr($m[2], 1)];
+        }
+
+        return [$this->label, ''];
+    }
+
     public function columns(int $columns): static
     {
         $this->columns = $columns;

@@ -417,6 +417,31 @@ class Field
         return $this->set('multiple', $on);
     }
 
+    /** A select that opens a list with a search box (the plain select stays underneath and holds the value). */
+    public function searchable(bool $on = true): static
+    {
+        return $this->set('searchable', $on);
+    }
+
+    /**
+     * How the rows of a searchable select look: value => "main" (bold), "sub" (normal, indented) or "hidden" (not listed,
+     * only shown while it is the chosen one). A value that is not here is a plain row. Makes the select searchable.
+     *
+     * @param  array<int|string, string>|Closure  $tiers
+     */
+    public function tiers(array|Closure $tiers): static
+    {
+        return $this->set('tiers', $tiers)->searchable();
+    }
+
+    /** @return array<int|string, string> */
+    public function tierList(): array
+    {
+        $t = $this->get('tiers', []);
+
+        return $t instanceof Closure ? (array) $t() : $t;
+    }
+
     /** Hide the empty choice (the field always has a value). */
     public function noBlank(bool $on = true): static
     {

@@ -40,7 +40,8 @@ export function DynamicForm({ form }: { form: FormDef }) {
     e.preventDefault();
     const el = e.currentTarget;
     const data = new FormData(el);
-    const payload: Record<string, unknown> = { website: data.get("website") ?? "", page_url: window.location.href };
+    // the hidden trap is sent as "website" (what the server checks); its input has a neutral name so autofill does not match it
+    const payload: Record<string, unknown> = { website: data.get("hp_check") ?? "", page_url: window.location.href };
     const missing: Record<string, string[]> = {};
     for (const f of form.fields) {
       const v = String(data.get(f.key) ?? "").trim();
@@ -124,7 +125,7 @@ export function DynamicForm({ form }: { form: FormDef }) {
       ) : (
         <div className="fm-stack">{form.fields.map(field)}</div>
       )}
-      <input name="website" className="fm-hp" tabIndex={-1} autoComplete="off" aria-hidden />
+      <input name="hp_check" className="fm-hp" tabIndex={-1} autoComplete="off" aria-hidden />
       {SITE_KEY && <div ref={widget} className="fm-captcha" />}
       {state.kind === "error" && (
         <p className="fm-error" role="alert">

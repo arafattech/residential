@@ -9,6 +9,7 @@ use App\Models\JobListing;
 use App\Models\Lead;
 use App\Support\Html;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 /** Careers: open jobs, departments, and CV applications (the CV is stored privately, only admins can open it). */
@@ -54,6 +55,8 @@ class JobController extends Controller
 
         // honeypot: real people leave this empty
         if ($request->filled('website')) {
+            Log::warning('Honeypot field was filled, submission dropped', ['form' => 'job-application:'.$slug, 'ip' => $request->ip(), 'agent' => Str::limit((string) $request->userAgent(), 100, ''), 'value' => Str::limit((string) $request->input('website'), 80, '')]);
+
             return response()->json(['ok' => true], 201);
         }
         $v = $request->validate([

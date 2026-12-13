@@ -9,6 +9,7 @@ use App\Models\Lead;
 use App\Support\LeadNotifier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -39,6 +40,8 @@ class FormController extends Controller
 
         // Honeypot: real visitors never fill this hidden field.
         if ($request->filled('website')) {
+            Log::warning('Honeypot field was filled, submission dropped', ['form' => $key, 'ip' => $request->ip(), 'agent' => Str::limit((string) $request->userAgent(), 100, ''), 'value' => Str::limit((string) $request->input('website'), 80, '')]);
+
             return response()->json(['ok' => true], 201);
         }
         $this->checkCaptcha($request);

@@ -9,6 +9,7 @@ use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
@@ -71,8 +72,14 @@ class Phase8ApiTest extends TestCase
 
     public function test_honeypot_pretends_success_but_saves_nothing(): void
     {
+        Log::spy();
+
         $this->postJson('/api/v1/forms/contact/submit', ['name' => 'Bot', 'email' => 'b@example.com', 'message' => 'x', 'website' => 'http://spam'])->assertSuccessful();
         $this->assertSame(0, Lead::count());
+
+        // a dropped message is not silent: it is written to the log so a real visitor's lost message can be found
+        Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context) => str_contains($message, 'Honeypot')
+            && $context['form'] === 'contact' && $context['value'] === 'http://spam');
     }
 
     public function test_sixth_quick_submit_is_throttled(): void

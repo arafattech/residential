@@ -23,12 +23,22 @@
     <div class="collection-foot">
         <details class="menu add-menu">
             <summary class="btn btn-sm"><x-admin.icon name="plus"/> {{ $field->get('addLabel', 'Add section') }}</summary>
-            <div class="menu-panel">
-                @foreach ($blocks as $block)
-                    <button type="button" class="menu-item" data-add-block="{{ $block->type }}" @if ($block->max) data-block-max="{{ $block->max }}" @endif>
-                        @if ($block->icon)<x-admin.icon :name="$block->icon"/>@endif {{ $block->label }}
-                    </button>
-                @endforeach
+            <div class="menu-panel add-panel">
+                @if (count($blocks) > 6)
+                    <div class="add-search"><input type="search" class="input" placeholder="Search sections…" aria-label="Search sections" autocomplete="off" data-add-search></div>
+                @endif
+                <div class="add-grid">
+                    @foreach ($blocks as $block)
+                        <button type="button" class="add-tile" data-add-block="{{ $block->type }}" @if ($block->max) data-block-max="{{ $block->max }}" @endif title="{{ $block->label }}">
+                            <span class="add-ico">@if ($block->icon)<x-admin.icon :name="$block->icon"/>@endif</span>
+                            <span class="add-text">
+                                <span class="add-title">{{ $block->title() }}</span>
+                                @if ($block->hint() !== '')<span class="add-hint">{{ $block->hint() }}</span>@endif
+                            </span>
+                        </button>
+                    @endforeach
+                </div>
+                <p class="add-none muted" hidden>No section matches.</p>
             </div>
         </details>
     </div>

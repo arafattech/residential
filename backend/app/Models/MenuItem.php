@@ -80,6 +80,26 @@ class MenuItem extends Model
         return strtolower(trim((string) parse_url($url, PHP_URL_PATH), '/'));
     }
 
+    /**
+     * The page at this address is gone: its menu items would lead nowhere. An item without sub-menu is removed; one
+     * that has a sub-menu stays (its children are still good) and just loses the link, like a heading.
+     *
+     * @param  string  $path  as the pages store it ("privacy-policy", "about-us/our-story")
+     */
+    public static function forgetAddress(string $path): void
+    {
+        $path = strtolower(trim($path, '/'));
+        if ($path === '') {
+            return;
+        }
+        foreach (static::query()->where('menu', 'main')->withCount('children')->get() as $item) {
+            if (self::addressOf($item->url) !== $path) {
+                continue;
+            }
+            $item->children_count > 0 ? $item->update(['url' => null]) : $item->delete();
+        }
+    }
+
     /** @param  list<array>  $nodes  @return list<?string> */
     private static function urlsIn(array $nodes): array
     {

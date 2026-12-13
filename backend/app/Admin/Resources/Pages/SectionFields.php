@@ -19,8 +19,8 @@ class SectionFields
      */
     public static function inactive(): Field
     {
-        return Field::toggle('is_hidden')->label('Inactive (hide this section on the website)')->default(false)
-            ->help('Switch on to hide the section. Its content is kept, switch off again to show it.');
+        return Field::toggle('is_hidden')->label('Hide this section on the website')->default(false)
+            ->help('Switch on to hide the section. Its content is kept, switch off again to show it. A page whose sections are all hidden shows “not found”.');
     }
 
     public static function video(string $name, string $label): Field

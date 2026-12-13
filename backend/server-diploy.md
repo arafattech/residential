@@ -593,6 +593,7 @@ curl -I http://test.residential.lan           # 200 OK
 - [ ] Saving a project or page in `/admin` updates `http://test.residential.lan` within a few seconds (`/api/revalidate` hits Next.js)
 - [ ] Submitting the Contact form on `http://test.residential.lan/contact/contact-us` creates a lead in `/admin`
 - [ ] `http://test.residential.lan/admin/roles` (Super Admin) lists the 5 built-in roles, and opening Admin shows its permissions ticked
+- [ ] `http://test.residential.lan/admin/pages` has a **New page** button (Super Admin). Roles that existed before the button (Admin, Content Editor) only get it after a Super Admin ticks **Pages → Create** (and **Delete**) for them on `http://test.residential.lan/admin/roles`. In the form, **Show in menu** lists the items of `/admin/menu-items`, so make the menu item first or let the form make it
 - [ ] `sudo supervisorctl status` shows `residential-worker` `RUNNING`, and `pm2 status` shows `residential-web` `online` (both commands: any folder)
 
 ---

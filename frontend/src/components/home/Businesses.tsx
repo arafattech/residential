@@ -6,14 +6,27 @@ import type { HomeBlock } from "@/lib/projects";
 
 type Data = Extract<HomeBlock, { type: "businesses" }>["data"];
 
+/** How fast the row drifts left by itself, in cards per second. */
+const DRIFT = 0.22;
+/** An arrow click or a swipe moves the row one card, over this many milliseconds. */
+const STEP_MS = 350;
+
 export function Businesses({ data }: { data: Data }) {
   const n = data.items.length;
-  // three copies side by side so the row can go round and round (like the original); the middle copy is the real one
-  const [pos, setPos] = useState(n);
-  const [anim, setAnim] = useState(false);
+  // The row never ends: copies of the cards sit side by side and the position jumps back by one copy (n cards)
+  // whenever it has left the middle range [n, 2n). The cards on screen are then always the same as before the jump.
+  // The row starts in copy 1, so it needs 2n cards before the screen's worth (up to ~7 cards) at the far end.
+  const copies = 2 + Math.ceil(7 / Math.max(n, 1));
   const [open, setOpen] = useState<number | null>(null);
-  const drag = useRef<{ x: number; moved: boolean } | null>(null);
+  const drag = useRef<{ x: number } | null>(null);
+  const suppress = useRef(false);
   const title = useRef<HTMLHeadingElement>(null);
+  const section = useRef<HTMLElement>(null);
+  const track = useRef<HTMLUListElement>(null);
+  // position of the row in cards (can be a fraction), the arrow/swipe move in progress, and what holds the drift
+  const pos = useRef(n);
+  const step = useRef<{ from: number; to: number; t0: number } | null>(null);
+  const hold = useRef({ hover: false, focus: false, open: false });
 
   // the big title slides in from the left the first time it comes into view (the original does the same)
   useEffect(() => {
@@ -30,20 +43,60 @@ export function Businesses({ data }: { data: Data }) {
     return () => io.disconnect();
   }, []);
 
+  // an opened card stays where it is, so its links can be read and clicked
+  useEffect(() => {
+    hold.current.open = open !== null;
+  }, [open]);
+
+  // The row moves left by itself, round and round, while the section is on screen. It stands still under the mouse,
+  // with keyboard focus inside, while a card is open, and for people who asked their system for less motion.
+  useEffect(() => {
+    const el = track.current;
+    const root = section.current;
+    if (!el || !root || n === 0) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let raf = 0;
+    let last = 0;
+    const frame = (t: number) => {
+      raf = requestAnimationFrame(frame);
+      const dt = Math.min(t - last, 100) / 1000; // a long pause (tab in the background) must not make the row jump
+      last = t;
+      const s = step.current;
+      if (s) {
+        const k = Math.min(1, (t - s.t0) / STEP_MS);
+        pos.current = s.from + (s.to - s.from) * (1 - (1 - k) ** 3);
+        if (k === 1) step.current = null;
+      } else {
+        const h = hold.current;
+        if (still.matches || h.hover || h.focus || h.open) return;
+        pos.current += DRIFT * dt;
+      }
+      if (!step.current) {
+        if (pos.current >= 2 * n) pos.current -= n;
+        else if (pos.current < n) pos.current += n;
+      }
+      el.style.transform = `translate3d(calc(${pos.current} * -1 * (var(--bz-w) + 20px)), 0, 0)`;
+    };
+    const io = new IntersectionObserver(([e]) => {
+      cancelAnimationFrame(raf);
+      if (!e.isIntersecting) return;
+      last = performance.now();
+      raf = requestAnimationFrame(frame);
+    });
+    io.observe(root);
+    return () => {
+      io.disconnect();
+      cancelAnimationFrame(raf);
+    };
+  }, [n]);
+
   const go = (d: 1 | -1) => {
     if (n < 2) return;
-    setAnim(true);
-    setPos((p) => p + d);
-  };
-  const settle = () => {
-    // after the slide ends, silently jump back into the middle copy
-    if (pos >= 2 * n || pos < n) {
-      setAnim(false);
-      setPos(((pos % n) + n) % n + n);
-    }
+    const s = step.current;
+    step.current = { from: pos.current, to: (s ? s.to : pos.current) + d, t0: performance.now() };
   };
   const down = (e: PointerEvent) => {
-    drag.current = { x: e.clientX, moved: false };
+    drag.current = { x: e.clientX };
   };
   const up = (e: PointerEvent) => {
     const d = drag.current;
@@ -51,24 +104,24 @@ export function Businesses({ data }: { data: Data }) {
     if (!d) return;
     const dx = e.clientX - d.x;
     if (Math.abs(dx) > 50) {
-      d.moved = true;
-      drag.current = null;
       go(dx < 0 ? 1 : -1);
       suppress.current = true;
       setTimeout(() => (suppress.current = false), 0);
     }
   };
-  const suppress = useRef(false);
 
   const card = (b: Data["items"][number], k: number, copy: number) => {
+    // only copy 1 is for screen readers and the tab key; the others are the same cards again, just for the eye
     const real = copy === 1;
     const isOpen = open === k;
+    const tab = real ? undefined : -1;
     return (
-      <li key={`${copy}-${k}`} className="bz-card" data-open={isOpen} inert={!real} aria-hidden={!real || undefined}>
+      <li key={`${copy}-${k}`} className="bz-card" data-open={isOpen} aria-hidden={!real || undefined}>
         {b.image && <Image src={b.image.url} alt="" fill sizes="(min-width:1024px) 35vw, 75vw" quality={90} style={{ objectFit: "cover" }} draggable={false} />}
         <button
           type="button"
           className="bz-plus"
+          tabIndex={tab}
           onClick={() => setOpen(isOpen ? null : k)}
           aria-expanded={isOpen}
           aria-controls={real ? `bz-${k}` : undefined}
@@ -81,7 +134,7 @@ export function Businesses({ data }: { data: Data }) {
           <ul className="bz-links">
             {b.companies.map((c) => (
               <li key={c.label}>
-                <a href={c.url} target="_blank" rel="noopener noreferrer" draggable={false}>
+                <a href={c.url} target="_blank" rel="noopener noreferrer" tabIndex={tab} draggable={false}>
                   {c.label}
                   <svg width="11" height="11" viewBox="0 0 11 11" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden>
                     <path d="M1 10 10 1M3 1h7v7" />
@@ -96,13 +149,22 @@ export function Businesses({ data }: { data: Data }) {
   };
 
   return (
-    <section className="bz">
+    <section className="bz" ref={section}>
       <h2 className="bz-title" ref={title} data-text={data.title || "Businesses"}>
         {data.title || "Businesses"}
       </h2>
-      <div className="bz-viewport" onPointerDown={down} onPointerUp={up} onClickCapture={(e) => suppress.current && (e.preventDefault(), e.stopPropagation())}>
-        <ul className="bz-track" data-anim={anim} style={{ "--bz-i": pos } as React.CSSProperties} onTransitionEnd={(e) => e.target === e.currentTarget && settle()}>
-          {[0, 1, 2].flatMap((copy) => data.items.map((b, k) => card(b, k, copy)))}
+      <div
+        className="bz-viewport"
+        onPointerDown={down}
+        onPointerUp={up}
+        onPointerEnter={() => (hold.current.hover = true)}
+        onPointerLeave={() => (hold.current.hover = false)}
+        onFocus={(e) => (hold.current.focus = e.target.matches(":focus-visible"))}
+        onBlur={() => (hold.current.focus = false)}
+        onClickCapture={(e) => suppress.current && (e.preventDefault(), e.stopPropagation())}
+      >
+        <ul className="bz-track" ref={track} style={{ "--bz-i": n } as React.CSSProperties}>
+          {Array.from({ length: copies }, (_, copy) => copy).flatMap((copy) => data.items.map((b, k) => card(b, k, copy)))}
         </ul>
       </div>
       <div className="bz-nav">

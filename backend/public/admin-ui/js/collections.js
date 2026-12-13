@@ -117,6 +117,54 @@
         if (e.target.matches?.('[data-title-source]')) titleOf(e.target.closest('[data-item]'));
     });
 
+    // ---- the "Add section" picker: tiles with a search box, placed so it always fits in the window --------------------
+    function placeAddMenu(d) {
+        const panel = d.querySelector('.add-panel');
+        if (!panel) return;
+        const box = d.querySelector('summary').getBoundingClientRect();
+        const margin = 12;
+        const bar = 72; // the sticky save bar
+        const width = Math.min(580, innerWidth - margin * 2);
+        const below = innerHeight - box.bottom - bar - 8;
+        const above = box.top - margin - 8;
+        const up = below < 300 && above > below;
+        panel.style.width = width + 'px';
+        panel.style.left = Math.max(margin, Math.min(box.left, innerWidth - width - margin)) + 'px';
+        panel.style.maxHeight = Math.min(500, Math.max(200, up ? above : below)) + 'px';
+        panel.style.top = up ? 'auto' : (box.bottom + 6) + 'px';
+        panel.style.bottom = up ? (innerHeight - box.top + 6) + 'px' : 'auto';
+    }
+    function tilesOf(panel) { return [...panel.querySelectorAll('.add-tile')].filter((t) => !t.hidden && !t.disabled); }
+    document.addEventListener('toggle', (e) => {
+        const d = e.target;
+        if (!(d instanceof HTMLDetailsElement) || !d.classList.contains('add-menu') || !d.open) return;
+        const panel = d.querySelector('.add-panel');
+        const search = panel.querySelector('[data-add-search]');
+        if (search) { search.value = ''; filterTiles(panel, ''); }
+        placeAddMenu(d);
+        (search || tilesOf(panel)[0])?.focus({ preventScroll: true });
+    }, true);
+    function filterTiles(panel, q) {
+        q = q.trim().toLowerCase();
+        panel.querySelectorAll('.add-tile').forEach((t) => { t.hidden = q !== '' && !t.textContent.toLowerCase().includes(q); });
+        panel.querySelector('.add-none').hidden = !!panel.querySelector('.add-tile:not([hidden])');
+    }
+    document.addEventListener('input', (e) => {
+        if (e.target.matches?.('[data-add-search]')) filterTiles(e.target.closest('.add-panel'), e.target.value);
+    });
+    document.addEventListener('keydown', (e) => {
+        const panel = e.target.closest?.('.add-panel');
+        if (!panel) return;
+        const tiles = tilesOf(panel);
+        const at = tiles.indexOf(document.activeElement);
+        if (e.key === 'Enter' && e.target.matches('[data-add-search]')) { e.preventDefault(); tiles[0]?.click(); }
+        else if (['ArrowDown', 'ArrowRight'].includes(e.key) && tiles.length) { e.preventDefault(); tiles[(at + 1) % tiles.length].focus(); }
+        else if (['ArrowUp', 'ArrowLeft'].includes(e.key) && tiles.length) { e.preventDefault(); (at <= 0 ? panel.querySelector('[data-add-search]') || tiles[tiles.length - 1] : tiles[at - 1]).focus(); }
+    });
+    const replace = () => document.querySelectorAll('details.add-menu[open]').forEach(placeAddMenu);
+    window.addEventListener('resize', replace);
+    window.addEventListener('scroll', replace, true);
+
     Admin.mount((root) => {
         // an item that is folded away but holds a mistake is opened, so the message is seen
         root.querySelectorAll('.item.is-collapsed').forEach((item) => { if (item.querySelector('.has-error')) item.classList.remove('is-collapsed'); });

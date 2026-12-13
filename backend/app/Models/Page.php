@@ -15,7 +15,13 @@ class Page extends Model
     protected static function booted(): void
     {
         static::saved(fn () => Frontend::revalidate(['pages']));
-        static::deleted(fn () => Frontend::revalidate(['pages']));
+        static::deleted(function (self $page) {
+            // a page made in the admin takes its menu item with it (the item would lead to "not found")
+            if ($page->type === 'basic' && data_get($page->data, 'custom') === true) {
+                MenuItem::forgetAddress($page->path);
+            }
+            Frontend::revalidate(['pages']);
+        });
     }
 
     /** The pages a visitor can open: published, and not switched off by the menu (MenuItem::offPaths). */
@@ -43,7 +49,17 @@ class Page extends Model
             return ['Menu off', 'warning', 'Its menu item is switched off, so the address answers “not found”. Switch the item on in Menu to show the page.'];
         }
 
+        if (data_get($this->data, 'custom') === true && ! $this->hasVisibleSection()) {
+            return ['No section', 'warning', 'Every section is switched off (or there is none), so the address answers “not found”. Open the page and show a section.'];
+        }
+
         return ['Visible', 'success', 'Open on the website.'];
+    }
+
+    /** At least one section the website shows (a section switched off with "Hide this section" does not count). */
+    public function hasVisibleSection(): bool
+    {
+        return collect($this->blocks ?? [])->contains(fn ($block) => isset($block['data']) && ($block['data']['is_hidden'] ?? false) !== true);
     }
 
     protected function casts(): array

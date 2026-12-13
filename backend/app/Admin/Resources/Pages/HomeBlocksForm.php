@@ -19,7 +19,7 @@ class HomeBlocksForm
     {
         return Field::builder('blocks', $this->blocks())
             ->label('Home page sections (in page order)')
-            ->help('Drag to reorder. To hide a section, open it and switch on "Inactive" (its content is kept). Each section can be on the page only once: a section that is already there cannot be added again until you delete it.')
+            ->help('Drag to reorder. To hide a section, open it and switch on "Hide this section on the website" (its content is kept). Each section can be on the page only once: a section that is already there cannot be added again until you delete it.')
             ->addLabel('Add section')
             ->collapsed()->cloneable();
     }

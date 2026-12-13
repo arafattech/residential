@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Admin\Resources\PageResource;
 use App\Models\MenuItem;
 use App\Models\Page;
 use App\Models\Project;
@@ -10,11 +11,12 @@ use App\Support\HomeBlocks;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Spatie\Permission\PermissionRegistrar;
 use Tests\Concerns\AdminTesting;
 use Tests\Concerns\SubmitsRenderedForms;
 use Tests\TestCase;
 
-/** The pages resource: edit only (no create, no delete), and what the edit form shows depends on the type of the page. */
+/** The pages resource: edit any page, make ordinary pages (and delete only those), and what the edit form shows depends on the type of the page. */
 class PagesTest extends TestCase
 {
     use AdminTesting;
@@ -101,7 +103,7 @@ class PagesTest extends TestCase
 
     // ---- list and access ---------------------------------------------------------------------------------------------
 
-    public function test_the_list_shows_the_pages_oldest_first_and_has_no_new_page_button(): void
+    public function test_the_list_shows_the_pages_oldest_first_with_a_new_page_button_and_no_bulk_delete(): void
     {
         $this->signInAs('Content Editor');
         $this->page(['title' => 'Alpha Page', 'slug' => 'alpha', 'path' => 'alpha']);
@@ -110,27 +112,459 @@ class PagesTest extends TestCase
         $this->get('/admin/pages')->assertOk()
             ->assertSeeInOrder(['Alpha Page', 'Beta Page'])
             ->assertSee('news_index')->assertSee('Beta SEO')
-            ->assertDontSee('New page')
-            ->assertDontSee('data-select-all', false); // nothing can be deleted, so there is nothing to tick
+            ->assertSee('New page')
+            ->assertDontSee('data-select-all', false); // pages are deleted one at a time (and only the ones made here), so there is nothing to tick
 
         $this->get('/admin/pages?sort=title&dir=desc')->assertSeeInOrder(['Beta Page', 'Alpha Page']);
         $this->get('/admin/pages?search=beta')->assertSee('Beta Page')->assertDontSee('Alpha Page');
     }
 
-    public function test_pages_can_not_be_created_or_deleted(): void
+    public function test_the_built_in_pages_can_not_be_deleted(): void
     {
         $this->signInAs('Super Admin');
-        $page = $this->page();
-
-        $this->get('/admin/pages/create')->assertRedirect(route('admin.dashboard'));
-        $this->post('/admin/pages', ['title' => 'New', 'slug' => 'new', 'is_published' => '1'])->assertForbidden();
-        $this->assertSame(1, Page::count());
+        $page = $this->page(); // not made in the admin
 
         $this->delete("/admin/pages/{$page->id}")->assertForbidden();
         $this->post('/admin/pages/bulk-delete', ['ids' => [$page->id]])->assertForbidden();
         $this->assertNotNull(Page::find($page->id));
 
         $this->get("/admin/pages/{$page->id}/edit")->assertOk()->assertDontSee('Delete page?');
+    }
+
+    // ---- making pages in the admin ---------------------------------------------------------------------------------
+
+    /** What the New page form needs to save: a title, a web address, a place in the menu and one section. */
+    private function newPage(array $over = []): callable
+    {
+        return function (array $input) use ($over) {
+            $section = ['type' => 'richtext', 'data' => ['is_hidden' => '0', 'text' => '<p>We respect your privacy.</p>']];
+
+            return array_replace($input, ['title' => 'Privacy Policy', 'slug' => 'privacy-policy', 'menu_place' => 'none', 'blocks' => ['n1' => $section]], $over);
+        };
+    }
+
+    public function test_the_new_page_form_explains_itself_and_offers_the_groups_that_exist(): void
+    {
+        $this->signInAs('Content Editor');
+        $this->page(['title' => 'Our Story', 'slug' => 'our-story', 'path' => 'about-us/our-story']);
+
+        $this->get('/admin/pages/create')->assertOk()
+            ->assertSee('Address starts with')->assertSee('Nothing, just /your-page')->assertSee('About Us (/about-us/your-page)')
+            ->assertSee('Show in menu')->assertSee('Not in the menu')->assertSee('Main menu (top level)')
+            ->assertSee('Address on the website')->assertSee('Web address')
+            ->assertSee('Page sections (in page order)')
+            ->assertDontSee('Header title'); // the options of the other page types stay out of it
+    }
+
+    public function test_a_page_made_in_the_admin_gets_its_address_type_and_mark(): void
+    {
+        $this->signInAs('Content Editor');
+
+        $this->submitCreateForm('pages', $this->newPage())->assertRedirect('/admin/pages')->assertSessionHasNoErrors();
+
+        $page = Page::where('slug', 'privacy-policy')->firstOrFail();
+        $this->assertSame('privacy-policy', $page->path);
+        $this->assertSame('basic', $page->type);
+        $this->assertTrue($page->is_published);
+        $this->assertNotNull($page->published_at);
+        $this->assertTrue($page->data['custom']);
+        $this->assertSame(['richtext'], array_column($page->blocks, 'type'));
+        $this->assertTrue(PageResource::isCustom($page));
+        $this->get('/admin/pages')->assertSee('Privacy Policy')->assertSee('Visible');
+
+        // the website can read it at once
+        $this->getJson('/api/v1/pages/privacy-policy')->assertOk()->assertJsonPath('title', 'Privacy Policy')->assertJsonPath('blocks.0.type', 'richtext');
+        $this->assertContains('/privacy-policy', $this->getJson('/api/v1/seo/paths')->json());
+    }
+
+    public function test_a_page_can_go_in_a_group_and_the_address_shows_it(): void
+    {
+        $this->signInAs('Content Editor');
+        $this->page(['title' => 'Our Story', 'slug' => 'our-story', 'path' => 'about-us/our-story']);
+
+        $this->submitCreateForm('pages', $this->newPage(['parent_path' => 'about-us', 'title' => 'EHS', 'slug' => 'ehs']))
+            ->assertRedirect('/admin/pages')->assertSessionHasNoErrors();
+
+        $this->assertSame('about-us/ehs', Page::where('slug', 'ehs')->value('path'));
+        $this->getJson('/api/v1/pages/about-us/ehs')->assertOk()->assertJsonPath('path', 'about-us/ehs')->assertJsonPath('title', 'EHS');
+    }
+
+    public function test_a_group_that_is_not_offered_is_refused(): void
+    {
+        $this->signInAs('Content Editor');
+
+        $this->submitCreateForm('pages', $this->newPage(['parent_path' => '../etc']))->assertSessionHasErrors('parent_path');
+        $this->assertSame(0, Page::count());
+    }
+
+    public function test_the_live_line_shows_the_address_while_typing(): void
+    {
+        $this->signInAs('Content Editor');
+        $this->page(['title' => 'Our Story', 'slug' => 'our-story', 'path' => 'about-us/our-story']);
+        config(['services.frontend.url' => 'https://site.test']);
+
+        $this->postJson('/admin/pages/live/address', ['state' => ['slug' => 'ehs', 'parent_path' => 'about-us']])
+            ->assertOk()->assertJsonPath('html', 'https://site.test/about-us/ehs');
+        $this->postJson('/admin/pages/live/address', ['state' => ['slug' => '', 'parent_path' => 'top']])
+            ->assertOk()->assertJsonPath('html', 'https://site.test/your-page');
+    }
+
+    public function test_the_web_address_is_checked(): void
+    {
+        $this->signInAs('Content Editor');
+        $this->page(['title' => 'Taken', 'slug' => 'taken', 'path' => 'taken']);
+        $this->page(['title' => 'Other', 'slug' => 'other', 'path' => 'legal/other']);
+
+        // not an address of the website itself
+        foreach (['projects', 'career', 'news-events', 'api', 'about-us', 'contact'] as $reserved) {
+            $this->submitCreateForm('pages', $this->newPage(['slug' => $reserved]))->assertSessionHasErrors('slug');
+        }
+        // letters, numbers and single dashes only
+        foreach (['Privacy Policy', 'privacy_policy', 'Privacy-Policy', 'a/b', '-x', 'x--y', 'x-'] as $bad) {
+            $this->submitCreateForm('pages', $this->newPage(['slug' => $bad]))->assertSessionHasErrors('slug');
+        }
+        // not taken (the same slug may not be used twice, and a whole address may not either)
+        $this->submitCreateForm('pages', $this->newPage(['slug' => 'taken']))->assertSessionHasErrors('slug');
+        $this->submitCreateForm('pages', $this->newPage(['slug' => 'other']))->assertSessionHasErrors('slug');
+
+        $this->assertSame(2, Page::count());
+    }
+
+    public function test_a_page_needs_a_title_and_at_least_one_section(): void
+    {
+        $this->signInAs('Content Editor');
+
+        $this->submitCreateForm('pages', $this->newPage(['title' => '']))->assertSessionHasErrors('title');
+        $this->submitCreateForm('pages', fn (array $input) => ['title' => 'Terms', 'slug' => 'terms', 'menu_place' => 'none'] + $input)
+            ->assertSessionHasErrors('blocks');
+        $this->assertSame(0, Page::count());
+    }
+
+    public function test_only_people_who_may_create_pages_can(): void
+    {
+        foreach (['Sales Manager', 'Sales Agent'] as $role) {
+            $this->signInAs($role);
+            $this->get('/admin/pages/create')->assertRedirect(route('admin.dashboard'));
+            $this->post('/admin/pages', ['title' => 'New', 'slug' => 'new', 'is_published' => '1'])->assertForbidden();
+        }
+        $this->assertSame(0, Page::count());
+
+        foreach (['Super Admin', 'Admin', 'Content Editor'] as $role) {
+            $this->signInAs($role);
+            $this->get('/admin/pages/create')->assertOk();
+        }
+    }
+
+    public function test_a_page_made_in_the_admin_can_be_deleted_but_only_that_kind(): void
+    {
+        $this->signInAs('Content Editor');
+        $this->submitCreateForm('pages', $this->newPage())->assertRedirect('/admin/pages');
+        $mine = Page::where('slug', 'privacy-policy')->firstOrFail();
+        $builtIn = $this->page();
+
+        $this->get("/admin/pages/{$mine->id}/edit")->assertOk()->assertSee('Delete page?');
+        $this->get("/admin/pages/{$builtIn->id}/edit")->assertOk()->assertDontSee('Delete page?');
+
+        $this->delete("/admin/pages/{$builtIn->id}")->assertForbidden();
+        $this->post('/admin/pages/bulk-delete', ['ids' => [$mine->id]])->assertForbidden(); // one at a time
+        $this->delete("/admin/pages/{$mine->id}")->assertRedirect('/admin/pages');
+
+        $this->assertNull(Page::find($mine->id));
+        $this->assertNotNull(Page::find($builtIn->id));
+        $this->getJson('/api/v1/pages/privacy-policy')->assertNotFound();
+    }
+
+    // ---- the page and the menu --------------------------------------------------------------------------------------
+
+    /** The site starts with the default menu (it already has a Privacy Policy item); these tests build their own. */
+    private function signInWithAnEmptyMenu(): void
+    {
+        $this->signInAs('Content Editor');
+        MenuItem::query()->delete();
+    }
+
+    private function menuItem(array $over = []): MenuItem
+    {
+        return MenuItem::create($over + ['menu' => 'main', 'label' => 'Item', 'url' => null, 'is_active' => true, 'open_in_new_tab' => false, 'sort_order' => (int) MenuItem::max('sort_order') + 1]);
+    }
+
+    public function test_the_menu_place_must_be_chosen(): void
+    {
+        $this->signInWithAnEmptyMenu();
+
+        $this->submitCreateForm('pages', $this->newPage(['menu_place' => 'choose']))->assertSessionHasErrors('menu_place');
+        $this->submitCreateForm('pages', $this->newPage(['menu_place' => 'nonsense']))->assertSessionHasErrors('menu_place');
+        $this->assertSame(0, Page::count());
+        $this->assertSame(0, MenuItem::count());
+    }
+
+    public function test_not_in_the_menu_makes_no_menu_item(): void
+    {
+        $this->signInWithAnEmptyMenu();
+
+        $this->submitCreateForm('pages', $this->newPage(['menu_place' => 'none']))->assertRedirect('/admin/pages');
+
+        $this->assertSame(0, MenuItem::count());
+        $this->get('/admin/pages/'.Page::value('id').'/edit')->assertSee('Not in the menu yet');
+    }
+
+    public function test_a_page_can_be_put_at_the_top_of_the_menu_with_the_title_or_its_own_label(): void
+    {
+        $this->signInWithAnEmptyMenu();
+        $this->menuItem(['label' => 'Home', 'url' => '/', 'sort_order' => 4]);
+
+        $this->submitCreateForm('pages', $this->newPage(['menu_place' => 'top']))->assertRedirect('/admin/pages')->assertSessionHasNoErrors();
+        $this->submitCreateForm('pages', $this->newPage(['menu_place' => 'top', 'menu_label' => 'Terms', 'title' => 'Terms and Conditions', 'slug' => 'terms']))->assertRedirect('/admin/pages');
+
+        $privacy = MenuItem::where('url', '/privacy-policy')->firstOrFail();
+        $this->assertSame('Privacy Policy', $privacy->label);
+        $this->assertNull($privacy->parent_id);
+        $this->assertTrue($privacy->is_active);
+        $this->assertSame(5, $privacy->sort_order); // at the end
+        $this->assertSame('Terms', MenuItem::where('url', '/terms')->value('label'));
+        $this->assertSame(['/', '/privacy-policy', '/terms'], array_column(MenuItem::tree(), 'url'));
+        $this->getJson('/api/v1/pages/privacy-policy')->assertOk(); // an item that is on does not hide its page
+        $this->get('/admin/pages/'.Page::where('slug', 'privacy-policy')->value('id').'/edit')->assertSee('Yes: “Privacy Policy”');
+    }
+
+    public function test_a_page_can_go_under_a_menu_item(): void
+    {
+        $this->signInWithAnEmptyMenu();
+        $parent = $this->menuItem(['label' => 'Office Arafat']);
+
+        $this->submitCreateForm('pages', $this->newPage(['menu_place' => 'under:'.$parent->id]))->assertRedirect('/admin/pages')->assertSessionHasNoErrors();
+
+        $child = MenuItem::where('url', '/privacy-policy')->firstOrFail();
+        $this->assertSame($parent->id, $child->parent_id);
+        $this->assertSame('Privacy Policy', $child->label);
+        $this->get('/admin/pages/'.Page::value('id').'/edit')->assertSee('under “Office Arafat”');
+    }
+
+    public function test_only_top_level_items_are_offered_to_put_a_page_under(): void
+    {
+        $this->signInWithAnEmptyMenu();
+        $parent = $this->menuItem(['label' => 'Office Arafat']);
+        $child = $this->menuItem(['label' => 'Chat GPT', 'url' => '/arafat/sagor', 'parent_id' => $parent->id]);
+        $off = $this->menuItem(['label' => 'Hidden Menu', 'is_active' => false]);
+
+        $this->get('/admin/pages/create')->assertOk()->assertSee('Under “Office Arafat” (sub-menu)')->assertDontSee('Under “Chat GPT”')->assertDontSee('Under “Hidden Menu”');
+
+        // a sub-menu item can not be a parent, and a switched-off item is not offered
+        $this->submitCreateForm('pages', $this->newPage(['menu_place' => 'under:'.$child->id]))->assertSessionHasErrors('menu_place');
+        $this->submitCreateForm('pages', $this->newPage(['menu_place' => 'under:'.$off->id]))->assertSessionHasErrors('menu_place');
+        $this->assertSame(3, MenuItem::count());
+    }
+
+    public function test_a_menu_item_without_a_page_is_offered_and_gets_the_link_of_the_new_page(): void
+    {
+        $this->signInWithAnEmptyMenu();
+        $empty = $this->menuItem(['label' => 'Office Arafat']);
+        $broken = $this->menuItem(['label' => 'Chat GPT', 'url' => 'arafat/sagor', 'parent_id' => $empty->id]);
+        $nowhere = $this->menuItem(['label' => 'Lost', 'url' => '/arafat/sagor']);
+        $fine = $this->menuItem(['label' => 'Projects', 'url' => '/projects']);
+        $external = $this->menuItem(['label' => 'Maps', 'url' => 'https://maps.example.com']);
+        $this->page(['title' => 'Our Story', 'slug' => 'our-story', 'path' => 'about-us/our-story']);
+        $this->menuItem(['label' => 'Story', 'url' => '/about-us/our-story']);
+
+        $this->get('/admin/pages/create')->assertOk()
+            ->assertSee('Use the menu item “Office Arafat” (it has no link yet)')
+            ->assertSee('Use the menu item “Chat GPT” (its link arafat/sagor goes nowhere)')
+            ->assertSee('Use the menu item “Lost” (its link /arafat/sagor goes nowhere)')
+            ->assertDontSee('Use the menu item “Projects”') // the website answers /projects itself
+            ->assertDontSee('Use the menu item “Maps”')
+            ->assertDontSee('Use the menu item “Story”'); // it has a page
+
+        $this->submitCreateForm('pages', $this->newPage(['menu_place' => 'use:'.$broken->id]))->assertRedirect('/admin/pages')->assertSessionHasNoErrors();
+
+        $this->assertSame('/privacy-policy', $broken->fresh()->url);
+        $this->assertSame('Chat GPT', $broken->fresh()->label); // the name they chose stays
+        $this->assertSame($empty->id, $broken->fresh()->parent_id);
+        $this->assertSame(6, MenuItem::count()); // no extra item
+        $this->assertSame('/projects', $fine->fresh()->url);
+        $this->assertSame('https://maps.example.com', $external->fresh()->url);
+        $this->assertSame('/arafat/sagor', $nowhere->fresh()->url);
+    }
+
+    public function test_the_menu_picker_has_a_search_box_main_items_in_bold_and_sub_items_normal_in_menu_order(): void
+    {
+        $this->signInWithAnEmptyMenu();
+        $home = $this->menuItem(['label' => 'Home', 'url' => '/']);
+        $office = $this->menuItem(['label' => 'Office Arafat']);
+        $chat = $this->menuItem(['label' => 'Chat GPT', 'url' => 'arafat/sagor', 'parent_id' => $office->id]);
+        $this->menuItem(['label' => 'Terms', 'url' => '/terms', 'parent_id' => $home->id]); // has no page, so it waits for one too
+
+        $html = $this->get('/admin/pages/create')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('/<select[^>]*name="menu_place"[^>]*data-combo/', $html);
+        $this->assertMatchesRegularExpression('/<option value="choose"[^>]*data-tier="hidden"/', $html); // the "Choose..." start is not a row
+        $this->assertMatchesRegularExpression('/<option value="top"[^>]*data-tier="main"/', $html);
+        $this->assertDoesNotMatchRegularExpression('/<option value="none"[^>]*data-tier/', $html);
+        $this->assertMatchesRegularExpression('/<option value="under:'.$office->id.'"[^>]*data-tier="main"\s*>Under “Office Arafat”/u', $html);
+        $this->assertMatchesRegularExpression('/<option value="use:'.$office->id.'"[^>]*data-tier="main"\s*>Use the menu item “Office Arafat”/u', $html);
+        $this->assertMatchesRegularExpression('/<option value="use:'.$chat->id.'"[^>]*data-tier="sub"\s*>Use the menu item “Chat GPT”/u', $html);
+
+        // one block per top-level item, in menu order: its "under", its "use", then its sub-menu items
+        $at = fn (string $value) => strpos($html, 'value="'.$value.'"');
+        $this->assertLessThan($at('under:'.$office->id), $at('under:'.$home->id));
+        $this->assertLessThan($at('use:'.$office->id), $at('under:'.$office->id));
+        $this->assertLessThan($at('use:'.$chat->id), $at('use:'.$office->id));
+        $this->assertLessThan($at('under:'.$home->id), $at('top'));
+        $this->assertGreaterThan($at('under:'.$home->id), $at('use:'.MenuItem::where('label', 'Terms')->value('id'))); // a sub item stays with its own parent
+        $this->assertLessThan($at('under:'.$office->id), $at('use:'.MenuItem::where('label', 'Terms')->value('id')));
+    }
+
+    public function test_an_item_of_another_menu_or_one_that_is_not_offered_can_not_be_used(): void
+    {
+        $this->signInWithAnEmptyMenu();
+        $other = $this->menuItem(['label' => 'Footer thing', 'menu' => 'footer']);
+        $fine = $this->menuItem(['label' => 'Projects', 'url' => '/projects']);
+
+        $this->submitCreateForm('pages', $this->newPage(['menu_place' => 'use:'.$other->id]))->assertSessionHasErrors('menu_place');
+        $this->submitCreateForm('pages', $this->newPage(['menu_place' => 'use:'.$fine->id]))->assertSessionHasErrors('menu_place');
+        $this->assertSame(0, Page::count());
+        $this->assertNull($other->fresh()->url);
+        $this->assertSame('/projects', $fine->fresh()->url);
+    }
+
+    public function test_a_second_menu_item_for_an_address_the_menu_already_links_to_is_refused(): void
+    {
+        $this->signInWithAnEmptyMenu();
+        $this->menuItem(['label' => 'Legal', 'url' => '/Privacy-Policy']);
+
+        $this->submitCreateForm('pages', $this->newPage(['menu_place' => 'top']))
+            ->assertSessionHasErrors(['menu_place' => 'The menu already has an item for /privacy-policy: “Legal”. Choose “Use the menu item ...” for it, or “Not in the menu”.']);
+        $this->assertSame(0, Page::count());
+
+        // the page itself is fine: that item shows it
+        $this->submitCreateForm('pages', $this->newPage(['menu_place' => 'none']))->assertRedirect('/admin/pages');
+        $this->assertSame(1, MenuItem::count());
+        $this->getJson('/api/v1/pages/privacy-policy')->assertOk();
+    }
+
+    public function test_the_menu_item_is_not_made_when_the_page_is_refused(): void
+    {
+        $this->signInWithAnEmptyMenu();
+        $this->page(['title' => 'Taken', 'slug' => 'taken', 'path' => 'taken']);
+
+        $this->submitCreateForm('pages', $this->newPage(['menu_place' => 'top', 'slug' => 'taken']))->assertSessionHasErrors('slug');
+        $this->submitCreateForm('pages', $this->newPage(['menu_place' => 'top', 'blocks' => []]))->assertSessionHasErrors('blocks');
+
+        $this->assertSame(0, MenuItem::count());
+    }
+
+    public function test_deleting_a_page_made_here_takes_its_menu_item_with_it_and_keeps_a_sub_menu(): void
+    {
+        $this->signInWithAnEmptyMenu();
+        $this->submitCreateForm('pages', $this->newPage(['menu_place' => 'top']))->assertRedirect('/admin/pages');
+        $this->submitCreateForm('pages', $this->newPage(['menu_place' => 'top', 'title' => 'Terms', 'slug' => 'terms']))->assertRedirect('/admin/pages');
+        $terms = MenuItem::where('url', '/terms')->firstOrFail();
+        $sub = $this->menuItem(['label' => 'Cookies', 'url' => '/cookies', 'parent_id' => $terms->id]);
+        $untouched = $this->menuItem(['label' => 'Projects', 'url' => '/projects']);
+
+        $this->delete('/admin/pages/'.Page::where('slug', 'privacy-policy')->value('id'))->assertRedirect('/admin/pages');
+        $this->assertNull(MenuItem::where('url', '/privacy-policy')->first()); // nothing left that leads nowhere
+
+        $this->delete('/admin/pages/'.Page::where('slug', 'terms')->value('id'))->assertRedirect('/admin/pages');
+        $this->assertNull($terms->fresh()->url); // it has a sub-menu: stays as a heading
+        $this->assertNotNull($sub->fresh());
+        $this->assertSame('/projects', $untouched->fresh()->url);
+    }
+
+    public function test_a_page_without_a_menu_item_says_so_on_its_edit_form(): void
+    {
+        $this->signInWithAnEmptyMenu();
+        $this->submitCreateForm('pages', $this->newPage())->assertRedirect('/admin/pages');
+        $page = Page::firstOrFail();
+        $this->get("/admin/pages/{$page->id}/edit")->assertOk()->assertSee('Not in the menu yet. Add an item in Menu with the link /privacy-policy.');
+
+        $this->menuItem(['label' => 'Legal', 'url' => '/Privacy-Policy', 'is_active' => false]);
+        $this->get("/admin/pages/{$page->id}/edit")->assertOk()->assertSee('Yes: “Legal” (switched off)');
+    }
+
+    public function test_built_in_pages_do_not_show_the_menu_line(): void
+    {
+        $this->signInWithAnEmptyMenu();
+        $page = $this->page();
+
+        $this->get("/admin/pages/{$page->id}/edit")->assertOk()->assertDontSee('In the menu')->assertDontSee('Show in menu');
+    }
+
+    public function test_a_page_with_every_section_switched_off_is_refused_and_flagged_in_the_list(): void
+    {
+        $this->signInWithAnEmptyMenu();
+        $hidden = fn (string $off) => ['n1' => ['type' => 'richtext', 'data' => ['is_hidden' => $off, 'text' => '<p>Hello</p>']]];
+
+        // it would answer "not found" (the website leaves hidden sections out), so the form says so instead of saving it
+        $this->submitCreateForm('pages', $this->newPage(['blocks' => $hidden('1')]))->assertSessionHasErrors('blocks');
+        $this->assertSame(0, Page::count());
+
+        $this->submitCreateForm('pages', $this->newPage(['blocks' => $hidden('0')]))->assertRedirect('/admin/pages');
+        $page = Page::firstOrFail();
+        $this->submitEditForm('pages', $page->id, fn (array $input) => ['blocks' => $hidden('1')] + $input)->assertSessionHasErrors('blocks');
+        $this->assertNotTrue($page->fresh()->blocks[array_key_first($page->fresh()->blocks)]['data']['is_hidden'] ?? false);
+        $this->get('/admin/pages')->assertSee('Visible');
+
+        // a page that got into that state some other way is marked in the list, not shown as "Visible"
+        $page->update(['blocks' => [['id' => 'a', 'type' => 'richtext', 'data' => ['is_hidden' => true, 'text' => 'x']]]]);
+        $this->assertFalse($page->fresh()->hasVisibleSection());
+        $html = $this->get('/admin/pages')->assertOk()->getContent();
+        $this->assertSame(1, preg_match_all('#badge-warning"[^>]*>No section<#', $html));
+        $this->getJson('/api/v1/pages/privacy-policy')->assertOk()->assertJsonCount(0, 'blocks');
+    }
+
+    public function test_a_page_without_the_delete_permission_can_not_delete_its_own_pages(): void
+    {
+        $this->signInAs('Super Admin');
+        $this->submitCreateForm('pages', $this->newPage())->assertRedirect('/admin/pages');
+        $mine = Page::where('slug', 'privacy-policy')->firstOrFail();
+
+        $editor = $this->signInAs('Content Editor');
+        $editor->roles->first()->revokePermissionTo('pages.delete');
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        $this->get("/admin/pages/{$mine->id}/edit")->assertOk()->assertDontSee('Delete page?');
+        $this->delete("/admin/pages/{$mine->id}")->assertForbidden();
+        $this->assertNotNull(Page::find($mine->id));
+    }
+
+    public function test_changing_the_web_address_of_a_page_made_here_moves_it_and_keeps_its_group(): void
+    {
+        $this->signInAs('Content Editor');
+        $this->page(['title' => 'Our Story', 'slug' => 'our-story', 'path' => 'about-us/our-story']);
+        $this->submitCreateForm('pages', $this->newPage(['parent_path' => 'about-us', 'slug' => 'ehs', 'title' => 'EHS']))->assertRedirect('/admin/pages');
+        $page = Page::where('slug', 'ehs')->firstOrFail();
+
+        $this->submitEditForm('pages', $page->id, fn (array $input) => ['slug' => 'health-safety'] + $input)->assertRedirect('/admin/pages')->assertSessionHasNoErrors();
+
+        $this->assertSame('about-us/health-safety', $page->fresh()->path);
+        $this->getJson('/api/v1/pages/about-us/health-safety')->assertOk();
+        $this->getJson('/api/v1/pages/about-us/ehs')->assertNotFound();
+        $this->assertTrue($page->fresh()->data['custom']); // still its own page after an edit
+    }
+
+    public function test_a_page_made_here_keeps_its_sections_form_and_still_needs_one_on_edit(): void
+    {
+        $this->signInAs('Content Editor');
+        $this->submitCreateForm('pages', $this->newPage())->assertRedirect('/admin/pages');
+        $page = Page::where('slug', 'privacy-policy')->firstOrFail();
+
+        $this->get("/admin/pages/{$page->id}/edit")->assertOk()->assertSee('Page sections (in page order)')->assertSee('Web address');
+        $this->submitEditForm('pages', $page->id, function (array $input) {
+            unset($input['blocks']);
+
+            return $input;
+        })->assertSessionHasErrors('blocks');
+        $this->assertCount(1, $page->fresh()->blocks);
+    }
+
+    public function test_a_built_in_page_keeps_its_address_when_its_slug_is_edited(): void
+    {
+        $this->signInAs('Content Editor');
+        $page = $this->page(['title' => 'Our Story', 'slug' => 'our-story', 'path' => 'about-us/our-story', 'blocks' => $this->cmsBlocks()]);
+
+        $this->submitEditForm('pages', $page->id, fn (array $input) => ['slug' => 'our-story-2'] + $input)->assertRedirect('/admin/pages');
+
+        $this->assertSame('about-us/our-story', $page->fresh()->path); // links to built-in pages keep working, as before
     }
 
     public function test_only_the_content_team_may_open_pages(): void
@@ -231,7 +665,7 @@ class PagesTest extends TestCase
             $this->get("/admin/pages/{$plain->id}/edit")->assertOk()->assertDontSee('sections (in page order)')->assertDontSee('<h3>Content</h3>', false);
         }
 
-        $this->get("/admin/pages/{$home->id}/edit")->assertSee('Web address of the page. Changing it later breaks existing links.');
+        $this->get("/admin/pages/{$home->id}/edit")->assertSee('Changing it later breaks existing links');
     }
 
     public function test_the_home_form_lists_every_section_and_each_can_be_added_only_once(): void

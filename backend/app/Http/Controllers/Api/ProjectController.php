@@ -12,6 +12,7 @@ use App\Support\Media;
 use App\Support\ProjectSections;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class ProjectController extends Controller
@@ -129,6 +130,8 @@ class ProjectController extends Controller
 
         // Honeypot: real visitors never fill this hidden field.
         if ($request->filled('website')) {
+            Log::warning('Honeypot field was filled, submission dropped', ['form' => 'project-inquiry:'.$slug, 'ip' => $request->ip(), 'agent' => Str::limit((string) $request->userAgent(), 100, ''), 'value' => Str::limit((string) $request->input('website'), 80, '')]);
+
             return response()->json(['ok' => true]);
         }
 

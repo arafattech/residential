@@ -51,7 +51,8 @@ class AccessTest extends TestCase
         $this->assertContains('leads.view-all', $names);
         $this->assertContains('site-settings.edit', $names);
         $this->assertContains('uploads.use', $names);
-        $this->assertNotContains('pages.create', $names); // pages cannot be added from the admin, so a role cannot be given that
+        $this->assertContains('pages.create', $names); // ordinary pages are made in the admin, and only those can be deleted
+        $this->assertContains('pages.delete', $names);
         $this->assertNotContains('customers.create', $names);
         foreach ($names as $name) {
             $this->assertMatchesRegularExpression('/^[a-z-]+\.[a-z-]+$/', $name);

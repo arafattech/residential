@@ -216,6 +216,124 @@
         });
     });
 
+    // ---- a select with a search box (Field::searchable) -------------------------------------------------------------
+    // The plain <select> stays in the form and keeps the value (the form, "show when" and the live notes read it as before).
+    // This is only its face: a button that shows the chosen text and a list with a search box. data-tier on an option:
+    // "main" = bold, "sub" = normal and indented, "hidden" = not listed.
+    function buildCombo(select) {
+        if (select.dataset.comboReady) return;
+        select.dataset.comboReady = '1';
+        select.classList.add('combo-native');
+
+        const wrap = document.createElement('div');
+        wrap.className = 'combo';
+        wrap.innerHTML = '<button type="button" class="input combo-trigger" aria-haspopup="listbox" aria-expanded="false"><span class="combo-text"></span></button>'
+            + '<div class="combo-panel" hidden><input type="search" class="input combo-search" placeholder="Search…" autocomplete="off" aria-label="Search the list">'
+            + '<ul class="combo-list" role="listbox"></ul><p class="combo-empty muted" hidden>Nothing matches.</p></div>';
+        select.after(wrap);
+        const trigger = wrap.querySelector('.combo-trigger');
+        const text = wrap.querySelector('.combo-text');
+        const panel = wrap.querySelector('.combo-panel');
+        const search = wrap.querySelector('.combo-search');
+        const list = wrap.querySelector('.combo-list');
+        const empty = wrap.querySelector('.combo-empty');
+
+        const rows = [...select.options].filter((o) => o.dataset.tier !== 'hidden').map((o) => {
+            const li = document.createElement('li');
+            li.className = 'combo-opt' + (o.dataset.tier ? ' tier-' + o.dataset.tier : '');
+            li.setAttribute('role', 'option');
+            li.dataset.value = o.value;
+            li.textContent = o.textContent.trim();
+            list.appendChild(li);
+            return li;
+        });
+        let active = -1;
+        const shown = () => rows.filter((li) => !li.hidden);
+
+        function sync() {
+            const chosen = select.options[select.selectedIndex];
+            text.textContent = chosen ? chosen.textContent.trim() : '';
+            trigger.disabled = select.disabled;
+            trigger.classList.toggle('is-invalid', select.classList.contains('is-invalid'));
+            rows.forEach((li) => li.setAttribute('aria-selected', li.dataset.value === select.value ? 'true' : 'false'));
+        }
+        function mark(i) {
+            const visible = shown();
+            if (!visible.length) { active = -1; return; }
+            active = (i + visible.length) % visible.length;
+            visible.forEach((li, n) => li.classList.toggle('is-active', n === active));
+            visible[active].scrollIntoView({ block: 'nearest' });
+        }
+        function place() {
+            const r = trigger.getBoundingClientRect();
+            const room = innerHeight - r.bottom;
+            panel.style.left = r.left + 'px';
+            panel.style.width = r.width + 'px';
+            if (room < 340 && r.top > room) { panel.style.top = 'auto'; panel.style.bottom = (innerHeight - r.top + 4) + 'px'; }
+            else { panel.style.bottom = 'auto'; panel.style.top = (r.bottom + 4) + 'px'; }
+        }
+        function open() {
+            if (select.disabled || !panel.hidden) return;
+            search.value = '';
+            rows.forEach((li) => { li.hidden = false; });
+            empty.hidden = true;
+            panel.hidden = false;
+            trigger.setAttribute('aria-expanded', 'true');
+            place();
+            const at = shown().findIndex((li) => li.dataset.value === select.value);
+            mark(at < 0 ? 0 : at);
+            search.focus();
+        }
+        function close(refocus) {
+            if (panel.hidden) return;
+            panel.hidden = true;
+            trigger.setAttribute('aria-expanded', 'false');
+            if (refocus) trigger.focus();
+        }
+        function pick(li) {
+            if (!li) return;
+            const changed = select.value !== li.dataset.value;
+            select.value = li.dataset.value;
+            sync();
+            close(true);
+            if (changed) select.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+
+        trigger.addEventListener('click', () => (panel.hidden ? open() : close(true)));
+        trigger.addEventListener('keydown', (e) => {
+            if (['ArrowDown', 'ArrowUp'].includes(e.key)) { e.preventDefault(); open(); }
+        });
+        search.addEventListener('input', () => {
+            const q = search.value.trim().toLowerCase();
+            rows.forEach((li) => { li.hidden = q !== '' && !li.textContent.toLowerCase().includes(q); });
+            empty.hidden = shown().length > 0;
+            mark(0);
+        });
+        search.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowDown') { e.preventDefault(); mark(active + 1); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); mark(active - 1); }
+            else if (e.key === 'Enter') { e.preventDefault(); pick(shown()[active]); }
+            else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); }
+            else if (e.key === 'Tab') close(false);
+        });
+        list.addEventListener('mousedown', (e) => e.preventDefault()); // the search box keeps its focus until a row is picked
+        list.addEventListener('click', (e) => pick(e.target.closest('.combo-opt')));
+        list.addEventListener('mousemove', (e) => {
+            const li = e.target.closest('.combo-opt');
+            if (li) mark(shown().indexOf(li));
+        });
+        document.addEventListener('mousedown', (e) => { if (!wrap.contains(e.target)) close(false); });
+        window.addEventListener('resize', () => { if (!panel.hidden) place(); });
+        window.addEventListener('scroll', () => { if (!panel.hidden) place(); }, true);
+        select.addEventListener('change', sync);
+        new MutationObserver(sync).observe(select, { attributes: true, attributeFilter: ['disabled', 'class'] });
+        sync();
+    }
+    Admin.mount((root) => {
+        if (root.matches?.('select[data-combo]')) buildCombo(root);
+        root.querySelectorAll?.('select[data-combo]').forEach(buildCombo);
+    });
+
     // ---- show / hide a password ------------------------------------------------------------------------------------
     document.addEventListener('click', (e) => {
         const b = e.target.closest?.('[data-reveal]');
