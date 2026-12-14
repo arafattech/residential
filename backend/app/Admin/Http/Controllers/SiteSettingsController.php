@@ -23,6 +23,7 @@ class SiteSettingsController extends Controller
     public const GROUPS = [
         'contact' => ['site_name', 'tagline', 'hotline', 'sales_phone', 'whatsapp', 'email', 'land_email', 'address'],
         'social' => ['facebook', 'instagram', 'youtube', 'linkedin', 'tiktok'],
+        'brochure' => ['brochure_file', 'brochure_label', 'brochure_in_header', 'brochure_in_menu'],
         'footer' => ['copyright', 'footer_text'],
         'analytics' => ['gtm_id', 'ga4_id', 'meta_pixel_id', 'clarity_id'],
         'seo' => ['site_title', 'title_suffix', 'meta_description', 'og_default_image', 'twitter_handle', 'search_console_tag', 'bing_verification', 'robots_txt', 'map_api_key'],
@@ -40,7 +41,8 @@ class SiteSettingsController extends Controller
 
         return view('admin.settings.edit', [
             'fields' => $fields,
-            'values' => array_replace(Schema::hydrate($fields, Setting::map()), old()),
+            // a switch that was never saved is ON: the Brochure shows in both places until someone switches one off
+            'values' => array_replace(Schema::hydrate($fields, Setting::map() + ['brochure_in_header' => '1', 'brochure_in_menu' => '1']), old()),
         ]);
     }
 
@@ -92,6 +94,23 @@ class SiteSettingsController extends Controller
                         $url('facebook', 'Facebook'), $url('instagram', 'Instagram'), $url('youtube', 'YouTube'),
                         $url('linkedin', 'LinkedIn'), $url('tiktok', 'TikTok'),
                     ])->columns(2),
+                ]),
+                Field::tab('Brochure', [
+                    Field::section('Brochure button', [
+                        Field::document('brochure_file', 'Brochure (PDF)')
+                            ->help('Upload a PDF (up to 20 MB). Visitors read it on the Brochure page of the website and can download it. Choose below where the Brochure button shows. Click Remove and save to take the Brochure down.')
+                            ->rule(fn (string $attribute, mixed $value, \Closure $fail) => ! str_starts_with((string) $value, 'documents/') || ! str_ends_with(strtolower((string) $value), '.pdf')
+                                ? $fail('Upload the Brochure as a PDF file.')
+                                : null),
+                        Field::text('brochure_label')->label('Button name')->placeholderText('Brochure')
+                            ->help('The words on the button, in the menu and on the Brochure page. Leave empty for “Brochure”.'),
+                    ])->columns(1),
+                    Field::section('Where it shows', [
+                        Field::toggle('brochure_in_header')->label('Show in the top bar (header)')
+                            ->help('A Brochure button next to LIGHT / MENU on every page.'),
+                        Field::toggle('brochure_in_menu')->label('Show in the slide-out menu (sidebar)')
+                            ->help('A Brochure link at the end of the list when the visitor opens MENU.'),
+                    ])->columns(1)->description('Switch them on or off on their own: both, only one, or none. With both off the PDF is still reachable at /brochure for anyone who has the link. Click Remove above to close the page too.'),
                 ]),
                 Field::tab('Footer', [
                     Field::section('Footer', [

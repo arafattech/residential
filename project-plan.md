@@ -16,6 +16,8 @@ Stack: public site in **Next.js**, backend + admin + CRM in **Laravel**.
 
 **Update (2026-12-09, later):** who may do what is no longer written in the code by role name. Every role has a list of permissions (`<area>.<ability>`, for example `pages.edit`, `leads.view-all`) that a Super Admin ticks on the new **Roles** page (`/admin/roles`): make a role, tick what it may do, give it to people on the Users page. The five built-in roles start with exactly what they always had (a migration gives it to the roles that exist). Super Admin may do everything; nobody can give a role that carries more than they have themselves. Details: `backend/README.md` (Roles and permissions).
 
+**Update (2026-12-14):** four things were added after Phase 10 (details in "After Phase 10", before Phase 11). (1) **Pages > New page**: the owner can make a page in the admin (for example Privacy Policy) and choose in the same form where it shows in the menu. (2) A tile picker with search for **Add section** in every page builder. (3) A **Brochure**: upload a PDF in Site settings, a Brochure button / menu link shows on the site, and `/brochure` opens the PDF to read and download; header and sidebar each have their own on/off switch. (4) The project runs on a test server, `http://test.residential.lan` (guide: `backend/server-diploy.md`). Tests: 564 pass.
+
 > Source: every menu item, sub-menu, page, project list (Ongoing, Upcoming, Completed), news page, project detail, dark mode, fonts and colours of the reference site were opened and recorded on 2026-12-07 (sections 1 to 3).
 
 ---
@@ -181,7 +183,7 @@ Nothing is hard-coded in Next.js except layout and animation code. Every string,
 |---|---|
 | Header/menu | Menu builder: items, nested sub-items, order, show/hide, link target. Search box, logo (light + dark), social links, WhatsApp number |
 | Sliders | ~~One generic **Slider** model (`sliders` + `slides`)~~ **Removed later:** the website never read this list; every slider on the site is a section of a page, project or news post. The list, its API and its tables were dropped. Sliders are edited where they appear: home hero and project cards (Pages > Home), Firsts of Shanta (Pages > Why Shanta), testimonials (Pages > Life At Shanta), project photos (Projects), news photos (News & Events). |
-| Pages | `pages` + ordered **blocks** (JSON): hero, text, stats, marquee, cards, team, logo wall, accordion, form, map. Admin adds, removes and reorders blocks |
+| Pages | `pages` + ordered **blocks** (JSON): hero, text, stats, marquee, cards, team, logo wall, accordion, form, map. Admin adds, removes and reorders blocks. **New page** button makes a page with its own address and menu place (see "After Phase 10") |
 | Home sections | Each section is a block with its own on/off switch and ordering |
 | Counters | Block with rows of label / number / suffix |
 | Projects | Full CRUD, filters data (locations, statuses, types) managed as lists |
@@ -189,6 +191,7 @@ Nothing is hard-coded in Next.js except layout and animation code. Every string,
 | Global settings | Hotline, sales number, email, land email, address, footer text, copyright, map coordinates, colours, SEO defaults |
 | SEO | Per page and per project: title, description, OG image |
 | Theme | Light/dark logos and accent colour from settings |
+| Brochure | Site settings > Brochure: PDF, button name, two switches (top bar, slide-out menu). The site shows the button and the `/brochure` page from it |
 
 ---
 
@@ -271,14 +274,16 @@ GET  /api/v1/jobs?department=
 GET  /api/v1/forms/{key}             (field definitions)
 POST /api/v1/forms/{key}/submit      (creates lead; throttled, captcha)
 POST /api/v1/job-applications        (multipart CV)
+GET  /api/v1/brochure/download       (the uploaded Brochure PDF as a file; 404 without one)
 ```
+`GET /api/v1/layout` also carries `brochure` (label, PDF address, download address, `in_header`, `in_menu`; `null` when no PDF is uploaded).
 API Resources for response shapes, cached list endpoints, Form Requests for filter validation, cache busted on every admin save.
 
 ---
 
 ## 7. Frontend (Next.js)
 
-Routes mirror the reference exactly: `/`, `/about-us/{our-story|our-teams|why-shanta|our-businesses|our-clients|ehs|csr}`, `/projects`, `/projects/[slug]`, `/life-at-shanta`, `/career`, `/news-events`, `/contact/{contact-us|landowners|clients}`, `/privacy-policy`, plus `404`, `sitemap.xml`, `robots.txt`, OpenGraph and JSON-LD.
+Routes mirror the reference exactly: `/`, `/about-us/{our-story|our-teams|why-shanta|our-businesses|our-clients|ehs|csr}`, `/projects`, `/projects/[slug]`, `/life-at-shanta`, `/career`, `/news-events`, `/contact/{contact-us|landowners|clients}`, `/privacy-policy`, `/brochure` (only while a PDF is uploaded), plus `404`, `sitemap.xml`, `robots.txt`, OpenGraph and JSON-LD.
 
 Shared: header + slide-in menu panel, light/dark toggle, WhatsApp float button, footer, block renderer (maps CMS block type to React component), slider component (Swiper), scroll animations, skeletons, form toasts, `next/image`.
 
@@ -379,7 +384,7 @@ The reference site is a client-rendered Nuxt SPA; crawlers see an empty body unt
 | 8 | Contact forms + lead capture | 3 forms and the project inquiry form save leads | medium |
 | 9 | CRM | Lead pipeline, dashboard, roles, notifications | large |
 | 10 | SEO + performance + polish | Lighthouse scores, sitemap, JSON-LD, redirects | medium |
-| 11 | Deploy | Live on a server with SSL and backups | medium |
+| 11 | Deploy | Live on a server with SSL and backups (test server `http://test.residential.lan` is up; the live domain is not) | medium |
 | 12 | Later (not now) | Units, bookings, payments, Bangla switch | later |
 
 ---
@@ -799,15 +804,32 @@ The reference site is a client-rendered Nuxt SPA; crawlers see an empty body unt
 
 ---
 
+### After Phase 10 (2026-12-10 to 2026-12-14)
+
+Work done after the phase list above, in the order it was done. The after-deploy check list for the newer features is in `backend/server-diploy.md`.
+
+- **Images**: quality and `sizes` set per component (Pic, home sections, featured projects, hero, stats), team photos fall back when a picture is missing, and the image size rules for the owner are written in `image-size.md`. Home hero and intro: the parallax code was replaced by one motion component (`HomeIntroMotion`).
+- **Home "Businesses" row** (OUR SERVICES): the row now drifts left by itself and never ends (0.22 cards a second). It stops while the mouse is over it, while a card has keyboard focus, and while a "+" popup is open; arrows and swipe still move one card.
+- **Spam trap**: the hidden field of every website form is sent as `hp_check` (a neutral name, so browser autofill does not fill it). A filled trap is dropped and written to the log as a warning (form, IP, browser), for the contact, project inquiry and job application forms.
+- **Admin: Pages > New page**. A page made in the admin (for example Privacy Policy) is a normal page of type "basic". The form asks for a title, the web address (made from the title, editable), where it shows in the menu, Published, and then the sections (at least one section that is shown). **Show in menu** is a searchable list: main menu items in bold, sub-menu items normal and indented, and a search box. The choices are: *Choose* (must pick), *Not in the menu*, *Main menu (top level)*, *Under "X" (sub-menu)*, and *Use the menu item "X"* for an item that exists but has no page yet (its link is set to the new page). The form makes the menu item itself, in the main menu, at the end of its list, with the page title or the label typed in "Menu label". A second menu item for the same address is refused. Deleting a page removes its menu item (an item with a sub-menu stays as a heading without a link). Addresses of built-in pages (`projects`, `career`, `news-events`, `api`, `admin`, `brochure` ...) cannot be used. Roles that existed before need **Pages: Create / Delete** ticked on `/admin/roles`.
+- **Admin: a page whose sections are all switched off** (the switch is now called "Hide this section on the website") would show "not found" on the site. The form refuses to save it, and the Pages list shows a **No section** badge for such a page, so it is easy to find.
+- **Admin: Add section picker** (all builders: Home, Project, News, CMS pages): the flat drop-down is now a panel of tiles (icon, name, one line of what it is), two columns, with a search box when there are more than 6 sections. Arrow keys move between tiles, Enter adds the first match, Esc closes. The panel stays inside the screen (opens upwards when there is no room below). A section that may be used once shows "Already added" after it is added.
+- **Brochure** (Site settings > **Brochure** tab): upload a PDF (up to 20 MB; stored in `storage/app/public/documents`) and, if wanted, a button name (default "Brochure"). Two independent switches under "Where it shows": **Show in the top bar (header)** and **Show in the slide-out menu (sidebar)**; both are on until the owner switches one off, and any of the four combinations works. Header: a round-edged button left of LIGHT / MENU (on phones the words LIGHT / DARK are hidden to make room). Sidebar: a link at the end of the main list. Both open **`/brochure`**: the browser's own PDF reader in the page, **Open in new tab** and **Download PDF** (the file is sent as an attachment named after the site, for example `pilestone-brochure.pdf`). With both switches off the page still opens for anyone with the link; **Remove** the PDF and save to close it (no button, `/brochure` is 404). Only a PDF in the `documents` folder can be used. On phones whose browser cannot show a PDF inside a page, a short note offers "Open it" and "download it".
+- **Admin small fixes**: the "Convert to customer" button keeps readable text on hover. Checked: a lead sent from a website form shows in Leads and the sidebar Leads badge counts the new ones.
+- **Test server**: the project runs on one Ubuntu host, `http://test.residential.lan` (Nginx, PHP 8.3-FPM, Next.js under PM2, queue worker under Supervisor). Step-by-step guide and the after-deploy check list (one line per feature above): `backend/server-diploy.md`. A plain "Server Error" with nothing in `storage/logs/laravel.log` was a log file owned by `root` (made by an `artisan` command run as root) that PHP-FPM could not write; the guide now lists the fix (`chown` of `storage` and `bootstrap/cache` to `www-data`).
+- Tests: 564 pass (new: `PagesTest` for New page, `BrochureTest` for the Brochure).
+
+---
+
 ### Phase 11: Deploy
 
 **Tasks:** server setup (Nginx, PHP-FPM, Node/PM2 or Vercel), domain, SSL, production `.env`, queue worker, scheduler, backups, error monitoring, final smoke test.
 
 **Owner check:** open the live domain, click through every menu item, submit one test lead, log in to admin, confirm a backup file exists.
 
-**Backend deploy guide:** written in `backend/server-diploy.md` (server needs, `.env` production values, migrate + seed, `storage:link`, Filament optimize, queue worker under Supervisor, scheduler cron, Nginx + HTTPS, admin hardening, frontend link, backups, update steps, after-deploy check list, common problems).
+**Backend deploy guide:** written in `backend/server-diploy.md` (server needs, `.env` production values, migrate + seed, `storage:link`, optimize, queue worker under Supervisor, scheduler cron, Nginx + HTTPS, admin hardening, frontend link, backups, update steps, after-deploy check list, common problems).
 
-**Deploy files added:** `TRUSTED_PROXIES` setting in `backend/bootstrap/app.php` + `backend/.env.example` (needed when HTTPS ends at Cloudflare / a load balancer); `frontend/.env.production.example`; `frontend/ecosystem.config.js` (PM2 start file). Nothing is deployed yet, these are ready for the server day.
+**Deploy files added:** `TRUSTED_PROXIES` setting in `backend/bootstrap/app.php` + `backend/.env.example` (needed when HTTPS ends at Cloudflare / a load balancer); `frontend/.env.production.example`; `frontend/ecosystem.config.js` (PM2 start file). The test server (`http://test.residential.lan`) is deployed with them; the live domain, SSL and backups are still to do.
 
 ---
 

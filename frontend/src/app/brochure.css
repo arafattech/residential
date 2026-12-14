@@ -1,0 +1,48 @@
+/* Brochure: the button in the top bar and the page that shows the PDF */
+.brochure-button {
+  display: inline-flex;
+  align-items: center;
+  padding: 9px 18px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  color: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  white-space: nowrap;
+  transition: background-color 0.25s, color 0.25s;
+}
+.brochure-button:hover,
+.brochure-button:focus-visible { background: var(--accent); color: #fff; }
+@media (max-width: 767px) {
+  .brochure-button { padding: 7px 12px; font-size: 11px; }
+}
+/* phones: the logo, Brochure, the theme switch and Menu must all fit in one row, so the words LIGHT / DARK go (the switch stays) */
+@media (max-width: 520px) {
+  .site-header[data-brochure] .header-actions { gap: 10px; }
+  .site-header[data-brochure] .theme-toggle > span:first-child { display: none; }
+  .brochure-button { padding: 6px 10px; font-size: 10px; letter-spacing: 0.03em; }
+}
+@media (max-width: 360px) {
+  .site-header[data-brochure] .brand img { width: 96px; }
+  .site-header[data-brochure] .header-actions { gap: 9px; }
+  .site-header[data-brochure] .menu-label { display: none; }
+}
+
+.bro { padding: calc(var(--header-h) + 10px) var(--gutter) clamp(40px, 5vw, 80px); }
+.bro-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 30px; padding-bottom: 22px; }
+.bro-title { margin: 0; font-size: clamp(26px, 3vw, 48px); font-weight: 400; line-height: 1.15; text-transform: uppercase; }
+.bro-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.bro-btn { display: inline-flex; align-items: center; padding: 12px 22px; border: 1px solid var(--accent); font-size: 13px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; transition: background-color 0.25s, color 0.25s; }
+.bro-btn:hover, .bro-btn:focus-visible { background: var(--accent); color: #fff; }
+.bro-btn--solid { background: var(--accent); color: #fff; }
+.bro-btn--solid:hover, .bro-btn--solid:focus-visible { background: transparent; color: inherit; }
+.bro-frame { display: block; width: 100%; height: calc(100svh - var(--header-h) - 150px); min-height: 520px; border: 1px solid var(--grey); background: var(--footer-bg); }
+.bro-fallback { margin: 0; padding: 40px 24px; text-align: center; line-height: 1.7; }
+.bro-fallback a { color: var(--accent); font-weight: 700; text-decoration: underline; }
+@media (max-width: 767px) {
+  .bro-frame { min-height: 420px; height: calc(100svh - var(--header-h) - 190px); }
+  .bro-actions { width: 100%; }
+  .bro-btn { flex: 1 1 140px; justify-content: center; padding: 12px 10px; font-size: 12px; letter-spacing: 0.03em; white-space: nowrap; }
+}

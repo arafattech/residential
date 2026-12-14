@@ -28,7 +28,7 @@ use Illuminate\Validation\ValidationException;
 class PageResource extends Resource
 {
     /** First part of an address the website itself answers (its own routes and files): no page may sit there. */
-    private const RESERVED = ['admin', 'api', 'career', 'news-events', 'projects', 'sitemaps', 'sitemap.xml', 'robots.txt', '_next'];
+    private const RESERVED = ['admin', 'api', 'brochure', 'career', 'news-events', 'projects', 'sitemaps', 'sitemap.xml', 'robots.txt', '_next'];
 
     /** Whole addresses that the website redirects somewhere else (next.config.ts). */
     private const REDIRECTED = ['about-us', 'contact'];

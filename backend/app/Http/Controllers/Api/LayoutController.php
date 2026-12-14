@@ -64,6 +64,27 @@ class LayoutController extends Controller
                 'loader' => $this->fileUrl($s['loader'] ?? null),
             ],
             'menu' => MenuItem::tree(),
+            'brochure' => $this->brochure($s),
+        ];
+    }
+
+    /** The Brochure (Admin > Site settings > Brochure): the PDF, its name and where it shows; null = no PDF uploaded, nothing shows. */
+    private function brochure(array $settings): ?array
+    {
+        $path = BrochureController::path($settings);
+        if ($path === null) {
+            return null;
+        }
+
+        // a switch that was never saved counts as ON (Admin > Site settings > Brochure > Where it shows)
+        $on = fn (string $key) => ! array_key_exists($key, $settings) || filter_var($settings[$key], FILTER_VALIDATE_BOOLEAN);
+
+        return [
+            'label' => trim((string) ($settings['brochure_label'] ?? '')) ?: 'Brochure',
+            'url' => $this->fileUrl($path),
+            'download_url' => rtrim((string) config('app.url'), '/').'/api/v1/brochure/download',
+            'in_header' => $on('brochure_in_header'),
+            'in_menu' => $on('brochure_in_menu'),
         ];
     }
 

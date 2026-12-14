@@ -446,6 +446,7 @@
         const kind = box.dataset.kind;
         if (!path) { prev.innerHTML = ''; return; }
         if (kind === 'video') prev.innerHTML = '<video src="' + Admin.esc(url) + '" muted loop playsinline controls preload="metadata"></video>';
+        else if (kind === 'document') prev.innerHTML = '<a class="file-chip" href="' + Admin.esc(url) + '" target="_blank" rel="noopener" title="' + Admin.esc(path.split('/').pop()) + '">View uploaded PDF</a>';
         else if (kind === 'file' && !/\.(jpe?g|png|gif|webp|avif|svg|bmp)$/i.test(path)) prev.innerHTML = '<span class="file-chip">' + Admin.esc(path.split('/').pop()) + '</span>';
         else prev.innerHTML = '<img src="' + Admin.esc(url) + '" alt="">';
     }

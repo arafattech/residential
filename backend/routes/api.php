@@ -12,6 +12,7 @@ Route::get('/user', function (Request $request) {
 Route::prefix('v1')->group(function () {
     Route::get('/layout', [LayoutController::class, 'layout']);
     Route::get('/home', [\App\Http\Controllers\Api\HomeController::class, 'show']);
+    Route::get('/brochure/download', [\App\Http\Controllers\Api\BrochureController::class, 'download'])->middleware('throttle:30,1');
     Route::get('/seo/sitemap', [\App\Http\Controllers\Api\SeoController::class, 'sitemap']);
     Route::get('/seo/paths', [\App\Http\Controllers\Api\SeoController::class, 'paths']);
     Route::get('/seo/off-paths', [\App\Http\Controllers\Api\SeoController::class, 'offPaths']);

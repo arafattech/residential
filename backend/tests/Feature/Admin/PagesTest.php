@@ -216,7 +216,7 @@ class PagesTest extends TestCase
         $this->page(['title' => 'Other', 'slug' => 'other', 'path' => 'legal/other']);
 
         // not an address of the website itself
-        foreach (['projects', 'career', 'news-events', 'api', 'about-us', 'contact'] as $reserved) {
+        foreach (['projects', 'career', 'news-events', 'api', 'brochure', 'about-us', 'contact'] as $reserved) {
             $this->submitCreateForm('pages', $this->newPage(['slug' => $reserved]))->assertSessionHasErrors('slug');
         }
         // letters, numbers and single dashes only
