@@ -66,7 +66,9 @@ class SeoController extends Controller
                 ->where(fn ($w) => $w->whereNull('published_at')->orWhere('published_at', '<=', now()))->pluck('slug')->map(fn ($s) => '/career/'.$s);
             $locations = Location::whereIn('id', Project::published()->select('location_id'))->pluck('slug')->map(fn ($s) => '/projects/location/'.$s);
 
-            return $pages->merge($projects)->merge($news)->merge($jobs)->merge($locations)->map(fn ($p) => strtolower($p))->unique()->values()->all();
+            $brochure = collect(BrochureController::path() ? ['/brochure'] : []); // the Brochure page exists only while a PDF is uploaded
+
+            return $pages->merge($projects)->merge($news)->merge($jobs)->merge($locations)->merge($brochure)->map(fn ($p) => strtolower($p))->unique()->values()->all();
         });
 
         return response()->json($paths);

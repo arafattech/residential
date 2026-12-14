@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Storage;
 class UploadController extends Controller
 {
     /** Folders on the public disk a form may write to. */
-    public const DIRECTORIES = ['projects', 'news', 'team', 'pages', 'home', 'seo', 'videos', 'branding'];
+    public const DIRECTORIES = ['projects', 'news', 'team', 'pages', 'home', 'seo', 'videos', 'branding', 'documents'];
 
     public function __invoke(Request $request): JsonResponse
     {
@@ -26,6 +26,7 @@ class UploadController extends Controller
         $rules = match ($request->input('kind')) {
             'video' => ['required', 'file', 'mimetypes:video/mp4,video/webm', 'max:51200'],
             'file' => ['required', 'file', 'mimes:svg,png,webp,jpg,jpeg,gif', 'max:5120'],
+            'document' => ['required', 'file', 'mimes:pdf', 'mimetypes:application/pdf', 'max:20480'],
             default => ['required', 'file', 'mimes:jpg,jpeg,png,gif,webp,avif,svg,bmp', 'max:15360'],
         };
         $request->validate(['file' => $rules], [

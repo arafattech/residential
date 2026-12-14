@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
-import type { MenuNode } from "@/lib/api";
+import type { Layout, MenuNode } from "@/lib/api";
 import { ChevronLeft, ChevronRight, CloseIcon, SearchIcon, type SocialKey } from "./Icons";
 import { SocialIcons } from "./SocialIcons";
 import { ThemeToggle } from "./ThemeToggle";
@@ -14,6 +14,7 @@ type Props = {
   logoDark: string | null;
   menu: MenuNode[];
   social: { key: SocialKey; url: string }[];
+  brochure: Layout["brochure"];
 };
 
 function isInternal(url: string) {
@@ -36,7 +37,7 @@ function MenuLink({ node, onNavigate }: { node: MenuNode; onNavigate: () => void
   );
 }
 
-export function SiteHeader({ siteName, logoLight, logoDark, menu, social }: Props) {
+export function SiteHeader({ siteName, logoLight, logoDark, menu, social, brochure }: Props) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<number | null>(null); // id of the open sub-menu, null = top level
@@ -98,7 +99,7 @@ export function SiteHeader({ siteName, logoLight, logoDark, menu, social }: Prop
 
   return (
     <>
-      <header className="site-header" data-scrolled={scrolled} data-hidden={hidden && !open}>
+      <header className="site-header" data-scrolled={scrolled} data-hidden={hidden && !open} data-brochure={brochure?.in_header ? "true" : undefined}>
         <Link href="/" className="brand" aria-label={`${siteName} home`}>
           {logoLight ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -113,6 +114,11 @@ export function SiteHeader({ siteName, logoLight, logoDark, menu, social }: Prop
         </Link>
 
         <div className="header-actions">
+          {brochure?.in_header && (
+            <Link href="/brochure" className="brochure-button">
+              {brochure.label}
+            </Link>
+          )}
           <ThemeToggle />
           <button
             ref={menuButtonRef}
@@ -122,7 +128,7 @@ export function SiteHeader({ siteName, logoLight, logoDark, menu, social }: Prop
             aria-expanded={open}
             aria-controls="site-menu"
           >
-            Menu
+            <span className="menu-label">Menu</span>
             <span className="burger" aria-hidden>
               <i />
               <i />
@@ -169,6 +175,13 @@ export function SiteHeader({ siteName, logoLight, logoDark, menu, social }: Prop
                   )}
                 </li>
               ))}
+              {brochure?.in_menu && (
+                <li style={{ "--i": menu.length + 1 } as CSSProperties}>
+                  <Link href="/brochure" onClick={close}>
+                    {brochure.label}
+                  </Link>
+                </li>
+              )}
             </ul>
           </div>
 

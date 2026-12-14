@@ -54,7 +54,7 @@ php artisan migrate --force
 | Hosts file (server) | `/etc/hosts` |
 | Scheduler cron of `www-data` | changed with `crontab -u www-data` (stored by cron in `/var/spool/cron/crontabs/www-data`, never edit that file by hand) |
 | Uploaded media | `/var/www/html/residential/backend/storage/app/public` (served as `/storage/...`) |
-| Laravel log | `/var/www/html/residential/backend/storage/logs/laravel-YYYY-MM-DD.log` |
+| Laravel log | the newest file in `/var/www/html/residential/backend/storage/logs/`: `laravel-YYYY-MM-DD.log` when `.env` has `LOG_CHANNEL=daily`, otherwise one file `laravel.log` (list them with `ls -lt /var/www/html/residential/backend/storage/logs/`) |
 | Worker log | `/var/www/html/residential/backend/storage/logs/worker.log` |
 | Nginx logs | `/var/log/nginx/error.log` and `/var/log/nginx/access.log` |
 | PM2 logs | `pm2 logs residential-web` (files in `~/.pm2/logs/` of the user that started PM2) |
@@ -594,6 +594,7 @@ curl -I http://test.residential.lan           # 200 OK
 - [ ] Submitting the Contact form on `http://test.residential.lan/contact/contact-us` creates a lead in `/admin`
 - [ ] `http://test.residential.lan/admin/roles` (Super Admin) lists the 5 built-in roles, and opening Admin shows its permissions ticked
 - [ ] `http://test.residential.lan/admin/pages` has a **New page** button (Super Admin). Roles that existed before the button (Admin, Content Editor) only get it after a Super Admin ticks **Pages → Create** (and **Delete**) for them on `http://test.residential.lan/admin/roles`. In the form, **Show in menu** lists the items of `/admin/menu-items`, so make the menu item first or let the form make it
+- [ ] **Brochure button** (needs the frontend rebuild of the Update procedure, no migration): on `http://test.residential.lan/admin/site-settings`, tab **Brochure**, upload a PDF (up to 20 MB; stored in `/var/www/html/residential/backend/storage/app/public/documents`) and **Save settings**. The tab has two switches, **Show in the top bar (header)** and **Show in the slide-out menu (sidebar)**: both on by default, each can be turned off on its own. A **Brochure** button / menu link then shows on `http://test.residential.lan`, and `http://test.residential.lan/brochure` shows the PDF with **Open in new tab** and **Download PDF** (with both switches off the page still opens for anyone with the link). Without a PDF there is no button and `/brochure` is 404. A role needs **Site settings → Edit** and **Pictures and files** (uploads) to change it
 - [ ] `sudo supervisorctl status` shows `residential-worker` `RUNNING`, and `pm2 status` shows `residential-web` `online` (both commands: any folder)
 
 ---
@@ -694,4 +695,5 @@ Unless a row says otherwise: `php artisan ...` runs in `/var/www/html/residentia
 | `supervisorctl`: `unix:///var/run/supervisor.sock no such file`, or the worker is not listed | Supervisor is not running: `sudo systemctl enable --now supervisor`, then redo Step 8.1 (the file is written with `sudo tee`, nothing to save in an editor) |
 | `Failed to enable unit: Unit file supervisor.service does not exist` | Supervisor is not installed (the `apt install` line of Step 3 stopped early). `sudo apt update && sudo apt install -y supervisor`. If apt says `Unable to locate package`: `sudo add-apt-repository -y universe && sudo apt update`, then install again. Then `sudo systemctl enable --now supervisor` |
 | 502 Bad Gateway | On `/admin` or `/api/v1`: check `sudo systemctl status php8.3-fpm` and `/run/php/php8.3-fpm.sock`. On `/`: check `pm2 status` (`127.0.0.1:3000`) |
-| 500 error on `/admin` or `/api/v1`, no details on screen | Read the newest file in `/var/www/html/residential/backend/storage/logs/` (`laravel-YYYY-MM-DD.log`). A `Permission denied` there means `storage/` belongs to the wrong user: run Step 7.4 again |
+| 500 error on `/admin` or `/api/v1`, no details on screen | Read the newest file in `/var/www/html/residential/backend/storage/logs/` (`laravel.log` or `laravel-YYYY-MM-DD.log`, see the file table at the top). A `Permission denied` there means `storage/` belongs to the wrong user: run Step 7.4 again |
+| Plain page `Server Error` (Laravel's 500) but the log has no new line for it | PHP-FPM (`www-data`) could not write the log, so the error vanished. Run on the server, any folder: `ls -l /var/www/html/residential/backend/storage/logs/`. A log file owned by `root` (made by an `artisan` command run as root) is the cause. Fix, any folder: `sudo chown -R www-data:www-data /var/www/html/residential/backend/storage /var/www/html/residential/backend/bootstrap/cache`. Repeat the page request: the real error now appears in the log. Prevent it by running that `chown` after every `artisan` run as root (it is already in the Update procedure) |

@@ -43,6 +43,8 @@ export type Layout = {
     loader: string | null;
   };
   menu: MenuNode[];
+  /** The Brochure (Admin > Site settings > Brochure): in_header / in_menu are its two switches; null = no PDF uploaded. */
+  brochure: { label: string; url: string; download_url: string; in_header: boolean; in_menu: boolean } | null;
 };
 
 export const API_URL = process.env.API_URL ?? "http://localhost:8000/api/v1";
@@ -79,4 +81,5 @@ export const FALLBACK_LAYOUT: Layout = {
   map_api_key: "",
   theme: { colors: {}, css_variables: {}, font_family: "Avenir", logo_light: null, logo_dark: null, favicon: null, loader: null },
   menu: [],
+  brochure: null,
 };

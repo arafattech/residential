@@ -117,7 +117,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <img src={loaderSrc} alt="" width={100} height={100} />
         </div>
 
-        <SiteHeader siteName={site.site_name} logoLight={theme.logo_light} logoDark={theme.logo_dark} menu={layout.menu} social={socialList(layout.social)} />
+        <SiteHeader siteName={site.site_name} logoLight={theme.logo_light} logoDark={theme.logo_dark} menu={layout.menu} social={socialList(layout.social)} brochure={layout.brochure} />
         <main id="main" className="flex-1">
           {children}
         </main>
