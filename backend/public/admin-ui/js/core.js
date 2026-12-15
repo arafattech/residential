@@ -153,6 +153,22 @@
             });
         }
 
+        // The menu scrolls on its own and every link reloads the page: remember where it was (the layout puts it back before the first paint),
+        // and make sure the current page's item is in view (a first visit, or the menu got shorter when it was collapsed).
+        const nav = document.querySelector('.nav');
+        if (nav) {
+            const save = () => { try { sessionStorage.setItem('admin.nav.scroll', String(nav.scrollTop)); } catch (e) { /* private mode */ } };
+            nav.addEventListener('click', save);
+            window.addEventListener('pagehide', save);
+            const on = nav.querySelector('.nav-item.is-active');
+            if (on) {
+                const a = on.getBoundingClientRect();
+                const n = nav.getBoundingClientRect();
+                if (a.top < n.top) nav.scrollTop -= n.top - a.top + 8;
+                else if (a.bottom > n.bottom) nav.scrollTop += a.bottom - n.bottom + 8;
+            }
+        }
+
         try {
             JSON.parse(document.getElementById('initial-toasts')?.textContent || '[]').forEach(Admin.toast);
         } catch (e) { /* ignore */ }

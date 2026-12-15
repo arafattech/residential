@@ -51,6 +51,8 @@
             </form>
         </div>
     </aside>
+    {{-- Every menu click loads a new page, and a new page starts the scrollable menu at the top. Put it back where it was before the first paint (core.js saves the position). It sits after the whole sidebar: before the user box below the menu exists, the menu is taller and the saved position would be cut short. --}}
+    <script>(function () { var n = document.querySelector('.nav'), y = null; try { y = sessionStorage.getItem('admin.nav.scroll'); } catch (e) {} if (n && y !== null) n.scrollTop = +y || 0; })();</script>
 
     <div class="main">
         <header class="topbar">

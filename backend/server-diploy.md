@@ -530,6 +530,47 @@ Then hard-refresh the browser (`Ctrl`+`Shift`+`R`). Still broken? See "Images br
 
 > Do **not** run `php artisan shanta:import` — that command belonged to the old Shanta dataset.
 
+### 10.1 Upload only the new images / files from your PC (any time later)
+
+Use this after you added or changed pictures or PDFs on your PC (the `/admin` uploads, hero slides, brochure) and the server shows the old ones or broken images. It copies **files only**: the database is not touched. The server must also have the matching database rows (the paths), so for a new page or slide either import the database (Step 10) or enter the same content in the server's `/admin`.
+
+The server here is `root@192.168.100.45`. `rsync` asks for the root password of the server (the same one you use for `ssh root@192.168.100.45`). Run the dry run first: it only lists what would be copied.
+
+```bash
+# Run on: YOUR PC      Folder: /var/www/html/residential   (the folder that contains backend/ and frontend/)
+cd /var/www/html/residential
+
+# 1) Dry run: lists the files that would be copied, copies nothing
+rsync -avhn --itemize-changes backend/storage/app/public/ root@192.168.100.45:/var/www/html/residential/backend/storage/app/public/
+
+# 2) The real copy (only new / changed files are sent; the owner is set to www-data on arrival)
+rsync -avh --progress --chown=www-data:www-data --chmod=D755,F644 backend/storage/app/public/ root@192.168.100.45:/var/www/html/residential/backend/storage/app/public/
+```
+
+Only one folder changed (faster)? Copy just that folder, for example `pilestone/`:
+
+```bash
+# Run on: YOUR PC      Folder: /var/www/html/residential
+cd /var/www/html/residential
+rsync -avh --progress --chown=www-data:www-data --chmod=D755,F644 backend/storage/app/public/pilestone/ root@192.168.100.45:/var/www/html/residential/backend/storage/app/public/pilestone/
+```
+
+Then check on the server (no restart, no rebuild needed for pictures):
+
+```bash
+# Run on: SERVER      Folder: any
+ls -l /var/www/html/residential/backend/public/storage                                # must be a link -> /var/www/html/residential/backend/storage/app/public (if missing: Step 10, "php artisan storage:link")
+find /var/www/html/residential/backend/storage/app/public -type f | wc -l            # at least the number on your PC (more is fine: files uploaded on the server itself)
+ls -l /var/www/html/residential/backend/storage/app/public | head                     # owner must be www-data
+curl -I http://test.residential.lan/storage/pilestone/images/hero-foundation.webp     # must return 200 (image/webp)
+```
+
+Then hard-refresh the browser (`Ctrl`+`Shift`+`R`).
+
+- **Never add `--delete`** to these commands: it would remove files that exist only on the server (for example pictures uploaded in the server's own `/admin`).
+- `Permission denied (publickey,password)` = wrong password or root login by password is disabled on the server; use the login your admin gave you (`user@192.168.100.45`): then the target folder must be writable for that user, or copy into `/tmp/media/` first and move the files with `sudo` on the server.
+- No password prompt each time: run once on your PC, any folder: `ssh-copy-id root@192.168.100.45`.
+
 ---
 
 ## Step 11. Frontend setup (`frontend/`)
@@ -657,6 +698,8 @@ pm2 restart residential-web
 
 If a command fails between `php artisan down` and `php artisan up`, the site stays in maintenance mode: fix the error, then run `php artisan up` in `/var/www/html/residential/backend`.
 
+Pictures and PDFs you uploaded on your PC are **not in git**, so `git pull` does not bring them: copy them with Step 10.1 (`rsync` from your PC).
+
 ---
 
 ## Backups
@@ -687,7 +730,7 @@ Unless a row says otherwise: `php artisan ...` runs in `/var/www/html/residentia
 | Invalid URL error on `npm run build` (`http:test.residential.lan...`) | Missing `//` after `http:`. Must be `API_URL=http://test.residential.lan/api/v1` in `frontend/.env.production` |
 | `npm run build` fails with `ENOTFOUND test.residential.lan` or `fetch failed` | Add `127.0.0.1 test.residential.lan` to `/etc/hosts` on the server (Step 0) and verify `curl http://test.residential.lan/api/v1/ping` returns `200` before building |
 | Contact form / inquiry / revalidate returns 404 | Nginx sent all `/api/*` to Laravel. Only `/api/v1/*` and `/api/user` should go to Laravel (Step 9), so `/api/form/*`, `/api/inquiry`, `/api/news`, `/api/revalidate` reach Next.js |
-| Images broken after importing the database (page loads, every picture is missing) | The database holds only the image **paths**. The files are not in git (`backend/storage/app/public/` is git-ignored): copy them from your PC (the `rsync` line of Step 10), then run in `/var/www/html/residential/backend`: `php artisan storage:link`, `sudo chown -R www-data:www-data storage`, `php artisan optimize:clear && php artisan optimize`. Test one file: `curl -I http://test.residential.lan/storage/pilestone/images/hero-foundation.webp`. `404` = file not copied or `public/storage` link missing. `403` = permissions (Step 7.4). `200` but the site still shows no images = look at the address of a broken image in the browser: it starts with `http://localhost:8000/...` -> `APP_URL` in `backend/.env` is wrong or stale (fix it, then `php artisan optimize:clear && php artisan optimize`); it is a failing `/_next/image?...` (400/500) -> see the next row |
+| Images broken after importing the database (page loads, every picture is missing) | The database holds only the image **paths**. The files are not in git (`backend/storage/app/public/` is git-ignored): copy them from your PC (Step 10.1: `rsync` to `root@192.168.100.45`), then run in `/var/www/html/residential/backend`: `php artisan storage:link`, `sudo chown -R www-data:www-data storage`, `php artisan optimize:clear && php artisan optimize`. Test one file: `curl -I http://test.residential.lan/storage/pilestone/images/hero-foundation.webp`. `404` = file not copied or `public/storage` link missing. `403` = permissions (Step 7.4). `200` but the site still shows no images = look at the address of a broken image in the browser: it starts with `http://localhost:8000/...` -> `APP_URL` in `backend/.env` is wrong or stale (fix it, then `php artisan optimize:clear && php artisan optimize`); it is a failing `/_next/image?...` (400/500) -> see the next row |
 | Images broken (`/_next/image` 400 / invalid src) | Ensure `APP_URL=http://test.residential.lan` (no `/api/v1`) in `backend/.env`, `php artisan storage:link` was run, `127.0.0.1 test.residential.lan` is in `/etc/hosts` of the server (Step 0: Next.js fetches the image from there), and `NEXT_IMAGE_ALLOW_LOCAL=1` is in `frontend/.env.production` before `npm run build` (then `pm2 restart residential-web`) |
 | Sidebar empty after login | The user has no role, or the role has no permissions yet. No role: `php artisan tinker` -> `App\Models\User::where('email','...')->first()->assignRole('Super Admin');` -> `php artisan permission:cache-reset`. Role without permissions (a database imported from before the Roles page): `php artisan migrate --force` gives the built-in roles their starting permissions; or tick them on `/admin/roles` as Super Admin |
 | Saving a page in `/admin` says `Please fix the highlighted fields.` | At least one field is invalid; the red message under each field says which one (open the collapsed sections, and the **SEO** part at the bottom). On the Home page, `The link field must be a valid URL.` under the **Businesses** links came from an old rule that refused site paths like `/about-us/our-services`: get the fixed code with the Update procedure (backend only, no frontend rebuild) |
