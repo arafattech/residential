@@ -8,7 +8,7 @@ import { CmsPage } from "@/components/cms/CmsPage";
 import { getPage, getPagePaths } from "@/lib/cms";
 
 /**
- * Every page that is built from admin blocks (About Shanta pages, Privacy ...), found by its path.
+ * Every page that is built from admin blocks (About pages, Privacy ...), found by its path.
  * Pages whose content is not converted yet (built in later phases) still show a "coming soon" stand-in (noindex).
  */
 export async function generateStaticParams() {

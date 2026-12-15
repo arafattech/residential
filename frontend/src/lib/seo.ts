@@ -31,7 +31,8 @@ export async function pageMeta(o: {
   const { site } = await getLayout();
   const image = o.image ?? (site.og_default_image ? { url: site.og_default_image } : null);
   const title = o.title || site.site_title || site.site_name;
-  const description = shortDescription(o.description || site.meta_description);
+  // "{site}" in a description stands for the site name from Site settings
+  const description = shortDescription((o.description || site.meta_description)?.replaceAll("{site}", site.site_name));
   return {
     // a title that already names the site is not given the ending again
     title: o.title ? (o.title.toLowerCase().includes(site.site_name.toLowerCase()) ? { absolute: o.title } : o.title) : undefined,

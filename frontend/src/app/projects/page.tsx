@@ -8,7 +8,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const page = await getCmsPage("projects");
   return pageMeta({
     title: page?.seo.title || "Projects",
-    description: page?.seo.description || "Ongoing, upcoming and completed residential and commercial projects by Shanta Holdings in Dhaka.",
+    description: page?.seo.description || "Ongoing, upcoming and completed projects by {site}.",
     path: "/projects",
     image: page?.seo.image,
   });

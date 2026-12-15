@@ -73,7 +73,7 @@ export async function getLayout(): Promise<Layout> {
 }
 
 export const FALLBACK_LAYOUT: Layout = {
-  site: { site_name: "Shanta Holdings", tagline: "setting standards", site_title: "Shanta Holdings | setting standards", title_suffix: "", meta_description: "", og_default_image: null, twitter_handle: "", search_console_tag: "", bing_verification: "" },
+  site: { site_name: "Pilestone", tagline: "Strong foundations. Lasting impressions.", site_title: "Pilestone | Engineering & Construction in Bangladesh", title_suffix: "", meta_description: "", og_default_image: null, twitter_handle: "", search_console_tag: "", bing_verification: "" },
   contact: { hotline: "", sales_phone: "", whatsapp: "", email: "", land_email: "", address: "" },
   social: { facebook: "", instagram: "", youtube: "", linkedin: "", tiktok: "" },
   footer: { copyright: "", footer_text: "" },

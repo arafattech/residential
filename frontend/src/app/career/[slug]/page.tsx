@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { ApplyForm } from "@/components/career/ApplyForm";
+import { getLayout } from "@/lib/api";
 import { getJob, getJobSlugs } from "@/lib/jobs";
 import { breadcrumbLd, pageMeta, SITE_URL } from "@/lib/seo";
 
@@ -26,6 +27,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const job = await getJob(slug);
   if (!job) notFound();
+  const { site } = await getLayout();
   const ld = [
     breadcrumbLd([
       { name: "Career", path: "/career" },
@@ -38,7 +40,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
     datePosted: job.published_at ?? undefined,
     validThrough: job.deadline ?? undefined,
     employmentType: job.type?.toLowerCase().includes("contract") ? "CONTRACTOR" : "FULL_TIME",
-    hiringOrganization: { "@type": "Organization", name: "Shanta Holdings", sameAs: SITE_URL },
+    hiringOrganization: { "@type": "Organization", name: site.site_name, sameAs: SITE_URL },
     jobLocation: { "@type": "Place", address: { "@type": "PostalAddress", addressLocality: job.location || "Dhaka", addressCountry: "BD" } },
     directApply: true,
     },

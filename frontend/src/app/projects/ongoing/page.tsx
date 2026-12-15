@@ -4,7 +4,7 @@ import { pageMeta } from "@/lib/seo";
 import { ProjectsHero, ProjectsResults } from "@/components/projects/ProjectsListing";
 
 export function generateMetadata(): Promise<Metadata> {
-  return pageMeta({ title: "Ongoing Projects", description: "Ongoing residential and commercial projects by Shanta Holdings in Dhaka.", path: "/projects/ongoing" });
+  return pageMeta({ title: "Ongoing Projects", description: "Ongoing projects by {site}.", path: "/projects/ongoing" });
 }
 
 export default function Page({ searchParams }: PageProps<"/projects/ongoing">) {

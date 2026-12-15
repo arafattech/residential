@@ -10,8 +10,8 @@ use Tests\TestCase;
 
 /**
  * The menu. In the old admin it was one page with pop-up forms; here the list has a normal create and edit page.
- * The site menu from the seeder: Home, About Shanta (7 children), Projects (3), Life At Shanta, Careers, News & Events,
- * Contact Us (3), Privacy Policy.
+ * The site menu from the seeder: Home, About Pilestone (5 children), Projects (3), Careers, News & Events,
+ * Contact Us, Privacy Policy.
  */
 class MenuItemsTest extends TestCase
 {
@@ -46,11 +46,11 @@ class MenuItemsTest extends TestCase
         $this->signInAs('Admin');
 
         $html = $this->get('/admin/menu-items')->assertOk()
-            ->assertSeeInOrder(['Home', 'About Shanta', '— Our Story', '— Our Team', 'Projects', '— Ongoing', 'Life At Shanta'])
+            ->assertSeeInOrder(['Home', 'About Pilestone', '— Who We Are', '— Our Team', 'Projects', '— Ongoing', 'Careers'])
             ->assertSee('Reorder')
             ->getContent();
-        $this->assertStringContainsString('<span class="cell-text is-bold">About Shanta</span>', $html);   // top level: bold
-        $this->assertStringContainsString('<span class="cell-text">— Our Story</span>', $html);            // sub item: dash
+        $this->assertStringContainsString('<span class="cell-text is-bold">About Pilestone</span>', $html);   // top level: bold
+        $this->assertStringContainsString('<span class="cell-text">— Who We Are</span>', $html);            // sub item: dash
         $this->assertStringNotContainsString('per-page', $html);                                            // not paged
         $this->assertSame(MenuItem::count(), substr_count($html, '<tr data-id='));
     }
@@ -59,7 +59,7 @@ class MenuItemsTest extends TestCase
     {
         $this->signInAs('Admin');
 
-        $this->get('/admin/menu-items?search=landowners')->assertSee('Landowners')->assertDontSee('Our Story');
+        $this->get('/admin/menu-items?search=equipment')->assertSee('Our Equipment')->assertDontSee('Who We Are');
     }
 
     public function test_a_new_top_level_item_goes_to_the_end_of_the_menu(): void
@@ -88,14 +88,14 @@ class MenuItemsTest extends TestCase
     public function test_the_parent_choice_offers_the_top_level_items_only(): void
     {
         $this->signInAs('Admin');
-        $about = $this->item('About Shanta');
-        $story = $this->item('Our Story');
+        $about = $this->item('About Pilestone');
+        $story = $this->item('Who We Are');
 
         $html = $this->get('/admin/menu-items/create')->getContent();
         preg_match('#<select[^>]*name="parent_id".*?</select>#s', $html, $m);
-        $this->assertStringContainsString('About Shanta', $m[0]);
+        $this->assertStringContainsString('About Pilestone', $m[0]);
         $this->assertStringContainsString('Privacy Policy', $m[0]);
-        $this->assertStringNotContainsString('Our Story', $m[0]);
+        $this->assertStringNotContainsString('Who We Are', $m[0]);
 
         $this->post('/admin/menu-items', $this->form(['label' => 'Sub page', 'parent_id' => (string) $about->id]))->assertRedirect('/admin/menu-items');
         $this->assertSame($about->id, $this->item('Sub page')->parent_id);
@@ -153,22 +153,22 @@ class MenuItemsTest extends TestCase
     public function test_the_switch_in_the_list_hides_an_item_from_the_website(): void
     {
         $this->signInAs('Admin');
-        $story = $this->item('Our Story');
+        $story = $this->item('Who We Are');
         $this->getJson('/api/v1/layout'); // fills the cache
 
         $this->postJson("/admin/menu-items/{$story->id}/toggle", ['field' => 'is_active', 'value' => 0])->assertOk();
 
         $this->assertFalse($story->fresh()->is_active);
         $children = collect($this->getJson('/api/v1/layout')->json('menu.1.children'))->pluck('label')->all();
-        $this->assertNotContains('Our Story', $children);
+        $this->assertNotContains('Who We Are', $children);
     }
 
     public function test_the_switch_in_the_list_also_switches_the_page_of_the_item_off(): void
     {
         $this->signInAs('Admin');
-        Page::create(['slug' => 'our-story', 'path' => 'about-us/our-story', 'type' => 'basic', 'title' => 'Our Story', 'is_published' => true,
-            'blocks' => [['id' => 'b1', 'type' => 'banner', 'data' => ['title' => 'Our Story']]]]);
-        $story = $this->item('Our Story');
+        Page::create(['slug' => 'our-story', 'path' => 'about-us/our-story', 'type' => 'basic', 'title' => 'Who We Are', 'is_published' => true,
+            'blocks' => [['id' => 'b1', 'type' => 'banner', 'data' => ['title' => 'Who We Are']]]]);
+        $story = $this->item('Who We Are');
         $this->getJson('/api/v1/pages/about-us/our-story')->assertOk();
 
         $this->postJson("/admin/menu-items/{$story->id}/toggle", ['field' => 'is_active', 'value' => 0])->assertOk();
@@ -184,9 +184,9 @@ class MenuItemsTest extends TestCase
     {
         $this->signInAs('Admin');
         $this->getJson('/api/v1/layout'); // fills the cache
-        $about = $this->item('About Shanta');
+        $about = $this->item('About Pilestone');
         $team = $this->item('Our Team');
-        $why = $this->item('Why Shanta?');
+        $why = $this->item('Our Equipment');
 
         $order = MenuItem::orderBy('sort_order')->pluck('id')->all();
         $a = array_search($team->id, $order);
@@ -198,8 +198,8 @@ class MenuItemsTest extends TestCase
 
         $this->assertSame(range(1, count($order)), MenuItem::orderBy('sort_order')->pluck('sort_order')->all());
         $children = collect($this->getJson('/api/v1/layout')->json('menu.1.children'))->pluck('label')->all();
-        $this->assertSame('Why Shanta?', $children[1]);
         $this->assertSame('Our Team', $children[2]);
+        $this->assertSame('Our Equipment', $children[3]);
         $this->assertSame($about->id, $team->fresh()->parent_id);
     }
 

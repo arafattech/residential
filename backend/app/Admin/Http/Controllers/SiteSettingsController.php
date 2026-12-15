@@ -127,11 +127,11 @@ class SiteSettingsController extends Controller
                     ])->columns(2)->description('Leave empty to disable. Nothing is loaded without an ID.'),
                     Field::section('Search', [
                         Field::text('site_title')->label('Default page title'),
-                        Field::text('title_suffix')->label('Title ending on every page')->placeholderText('| Shanta Holdings')
-                            ->help('Added after each page title, for example "Gulshan Tower | Shanta Holdings". Leave empty for none.'),
+                        Field::text('title_suffix')->label('Title ending on every page')->placeholderText('| Pilestone')
+                            ->help('Added after each page title, for example "Gulshan Tower | Pilestone". Leave empty for none.'),
                         Field::textarea('meta_description', 3)->label('Default meta description'),
                         $logo('og_default_image', 'Default share image (used when a page has none)')->help('1200 x 630 px works best.'),
-                        Field::text('twitter_handle')->label('X (Twitter) handle')->placeholderText('@shantaholdings'),
+                        Field::text('twitter_handle')->label('X (Twitter) handle')->placeholderText('@pilestone'),
                         Field::text('search_console_tag')->label('Google Search Console verification code')->help('Only the content value of the meta tag.'),
                         Field::text('bing_verification')->label('Bing Webmaster verification code')->help('Only the content value of the meta tag.'),
                         Field::textarea('robots_txt', 6)->label('robots.txt')->placeholderText("User-agent: *\nAllow: /\nDisallow: /admin")

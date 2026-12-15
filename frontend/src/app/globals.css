@@ -12,7 +12,7 @@
 /* ------------------------------------------------------------------
    Design tokens. The real values come from the Laravel admin (Site Settings > Theme)
    through GET /api/v1/layout; <ThemeStyle/> writes them as --site-* variables.
-   The fallbacks below are Shanta's measured values (project-plan.md 1.1).
+   The fallbacks below are the design's measured values (project-plan.md 1.1).
    ------------------------------------------------------------------ */
 :root {
   --background: var(--site-bg, #fffaf4);

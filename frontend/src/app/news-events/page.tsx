@@ -8,7 +8,7 @@ import { pageMeta } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const page = await getCmsPage("news-events");
-  return pageMeta({ title: page?.seo.title || "News & Events", description: page?.seo.description || "News, press coverage and events from Shanta Holdings.", path: "/news-events", image: page?.seo.image });
+  return pageMeta({ title: page?.seo.title || "News & Events", description: page?.seo.description || "News, press coverage and events from {site}.", path: "/news-events", image: page?.seo.image });
 }
 
 const TABS = [

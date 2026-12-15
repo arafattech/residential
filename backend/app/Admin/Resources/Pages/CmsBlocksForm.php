@@ -108,7 +108,7 @@ class CmsBlocksForm
                 ])->itemLabel('title')->addLabel('Add card'),
             ], 'grid'),
 
-            Block::make('firsts', 'Slider with big names (Firsts of Shanta)', [
+            Block::make('firsts', 'Slider with big names', [
                 $active(),
                 Field::text('title'),
                 SectionFields::rows('slides', [

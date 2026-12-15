@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: PageProps<"/projects/location
   const { location, list } = data;
   return pageMeta({
     title: `Projects in ${location.name}, Dhaka`,
-    description: `${list.meta.total} residential and commercial project${list.meta.total === 1 ? "" : "s"} by Shanta Holdings in ${location.name}, Dhaka. See ongoing, upcoming and completed developments.`,
+    description: `${list.meta.total} project${list.meta.total === 1 ? "" : "s"} by {site} in ${location.name}. See ongoing, upcoming and completed projects.`,
     path: `/projects/location/${slug}`,
     image: list.data[0]?.image,
   });

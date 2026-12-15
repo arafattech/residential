@@ -9,7 +9,7 @@ import { pageMeta } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const page = await getPage("career");
-  return pageMeta({ title: page?.seo.title || "Careers", description: page?.seo.description || "Current job openings at Shanta Holdings.", path: "/career", image: page?.seo.image });
+  return pageMeta({ title: page?.seo.title || "Careers", description: page?.seo.description || "Current job openings at {site}.", path: "/career", image: page?.seo.image });
 }
 
 async function Top() {

@@ -126,7 +126,7 @@ export function ProjectsMap({ title, pins, statuses, locations, types }: Props) 
       </p>
       <h2 className="sr-only-text">{title}</h2>
       <div className="pmap-wrap" ref={wrap}>
-        <div className="pmap-canvas" ref={host} role="application" aria-label="Map of Shanta projects" />
+        <div className="pmap-canvas" ref={host} role="application" aria-label="Map of projects" />
         <div className="pmap-bar">
           {sel("location", "All Locations", locations)}
           {sel("status", "Project Status", statuses)}

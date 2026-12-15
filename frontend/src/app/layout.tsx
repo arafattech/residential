@@ -41,7 +41,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const title = site.site_title || site.site_name;
   return {
     metadataBase: new URL(SITE_URL),
-    // pages set their own title; the ending from Site settings is added to it ("Gulshan Tower | Shanta Holdings")
+    // pages set their own title; the ending from Site settings is added to it ("Gulshan Tower | Pilestone")
     title: { default: title, template: suffix ? `%s ${suffix}` : "%s" },
     description: site.meta_description || undefined,
     applicationName: site.site_name,

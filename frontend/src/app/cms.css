@@ -101,7 +101,7 @@ body:has(.cb) .site-header { animation: cb-header 0.6s ease 0.7s backwards; }
 .cvl-text p { margin: 0 0 22px; line-height: 1.7; }
 @media (max-width: 900px) { .cvl-grid { grid-template-columns: 1fr; } }
 
-/* ------------------------------------------------------------------ why shanta cards / tiles */
+/* ------------------------------------------------------------------ why-us cards / tiles */
 .ccd, .ctl { padding: clamp(30px, 4vw, 70px) var(--gutter) clamp(50px, 6vw, 100px); }
 .ccd ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin: 0; padding: 0; list-style: none; }
 .ccd li, .ctl-grid > li { position: relative; aspect-ratio: 395 / 289; overflow: hidden; background: var(--grey); color: #fff; }

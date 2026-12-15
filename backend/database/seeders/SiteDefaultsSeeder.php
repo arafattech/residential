@@ -6,7 +6,7 @@ use App\Models\MenuItem;
 use App\Models\Setting;
 use Illuminate\Database\Seeder;
 
-/** Theme tokens, logos, extra settings and the main menu copied from shantaholdings.com. Safe to re-run (only fills what is missing). */
+/** Theme tokens, logos, extra settings and the starting main menu. Safe to re-run (only fills what is missing). */
 class SiteDefaultsSeeder extends Seeder
 {
     public function run(): void
@@ -32,7 +32,7 @@ class SiteDefaultsSeeder extends Seeder
             ],
             'footer' => ['footer_text' => ''],
             'seo' => [
-                'site_title' => 'Shanta Holdings | setting standards',
+                'site_title' => 'Pilestone | Engineering & Construction in Bangladesh',
                 'meta_description' => '',
                 'search_console_tag' => '',
                 'map_api_key' => '',
@@ -57,11 +57,11 @@ class SiteDefaultsSeeder extends Seeder
         };
 
         $add('Home', '/');
-        $about = $add('About Shanta', null);
+        $about = $add('About Pilestone', null);
         foreach ([
-            ['Our Story', '/about-us/our-story'], ['Our Team', '/about-us/our-teams'],
-            ['Why Shanta?', '/about-us/why-shanta'], ['Our Businesses', '/about-us/our-businesses'],
-            ['Our Clients', '/about-us/our-clients'], ['EHS', '/about-us/ehs'], ['CSR', '/about-us/csr'],
+            ['Who We Are', '/about-us/our-story'], ['Our Services', '/about-us/our-services'],
+            ['Our Equipment', '/about-us/our-equipment'], ['Our Team', '/about-us/our-teams'],
+            ['Our Clients', '/about-us/our-clients'],
         ] as [$l, $u]) {
             $add($l, $u, $about);
         }
@@ -69,13 +69,9 @@ class SiteDefaultsSeeder extends Seeder
         foreach ([['Ongoing', '/projects/ongoing'], ['Upcoming', '/projects/upcoming'], ['Completed', '/projects/completed']] as [$l, $u]) {
             $add($l, $u, $projects);
         }
-        $add('Life At Shanta', '/life-at-shanta');
         $add('Careers', '/career');
         $add('News & Events', '/news-events');
-        $contact = $add('Contact Us', null);
-        foreach ([['Contact', '/contact/contact-us'], ['Landowners', '/contact/landowners'], ['Clients', '/contact/clients']] as [$l, $u]) {
-            $add($l, $u, $contact);
-        }
+        $add('Contact Us', '/contact/contact-us');
         $add('Privacy Policy', '/privacy-policy');
     }
 }

@@ -33,8 +33,8 @@ class Phase2ApiTest extends TestCase
         $this->assertSame('#8E8A1F', $json['theme']['colors']['color_accent']);
         $this->assertSame('#8E8A1F', $json['theme']['css_variables']['--site-accent']);
         $this->assertSame('Home', $json['menu'][0]['label']);
-        $this->assertSame('About Shanta', $json['menu'][1]['label']);
-        $this->assertCount(7, $json['menu'][1]['children']);
+        $this->assertSame('About Pilestone', $json['menu'][1]['label']);
+        $this->assertCount(5, $json['menu'][1]['children']);
     }
 
     public function test_changing_setting_changes_api(): void
