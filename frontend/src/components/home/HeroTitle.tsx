@@ -29,8 +29,12 @@ export const isDefaultHeroTitle = (t: string) => t.trim().toLowerCase().replace(
 
 /** Width of each character in Avenir Roman, in em (measured). Anything else counts as 0.6. */
 const ADV: Record<string, number> = { "0": 0.556, "1": 0.556, "2": 0.556, "3": 0.556, "4": 0.556, "5": 0.556, "6": 0.556, "7": 0.556, "8": 0.556, "9": 0.556, a: 0.519, b: 0.611, c: 0.482, d: 0.611, e: 0.556, f: 0.315, g: 0.611, h: 0.556, i: 0.24, j: 0.24, k: 0.5, l: 0.24, m: 0.852, n: 0.556, o: 0.594, p: 0.611, q: 0.611, r: 0.352, s: 0.426, t: 0.352, u: 0.556, v: 0.482, w: 0.741, x: 0.5, y: 0.482, z: 0.444, " ": 0.278, ".": 0.278, ",": 0.278, "-": 0.333, "–": 0.5, "—": 1, "&": 0.722, "'": 0.278, "’": 0.278, '"': 0.519, "!": 0.278, "?": 0.482, ":": 0.278, ";": 0.278, "/": 0.37, "(": 0.278, ")": 0.278, "%": 0.833, "+": 0.666, "@": 0.8, "#": 0.556 };
+/** Space between the edge of a character's cell and its ink (left, right), in em, measured in Avenir Roman. Anything else counts as 0.04. */
+const BEAR: Record<string, [number, number]> = { "0": [0.031, 0.025], "1": [0.094, 0.181], "2": [0.047, 0.04], "3": [0.031, 0.056], "4": [0.031, 0.025], "5": [0.047, 0.056], "6": [0.031, 0.04], "7": [0.047, 0.072], "8": [0.047, 0.04], "9": [0.031, 0.04], a: [0.047, 0.05], b: [0.063, 0.033], c: [0.047, -0.002], d: [0.047, 0.064], e: [0.047, 0.04], f: [0, -0.029], g: [0.047, 0.064], h: [0.063, 0.072], i: [0.063, 0.052], j: [-0.047, 0.052], k: [0.063, 0], l: [0.078, 0.068], m: [0.063, 0.071], n: [0.063, 0.072], o: [0.047, 0.031], p: [0.063, 0.033], q: [0.047, 0.064], r: [0.063, 0.008], s: [0.016, 0.02], t: [0, 0.008], u: [0.063, 0.056], v: [0, -0.002], w: [0, 0.007], x: [0, 0], y: [0, -0.002], z: [0.016, 0.022], ".": [0.078, 0.075], ",": [0.047, 0.059], "-": [0.031, 0.036], "&": [0.047, 0.003], "!": [0.078, 0.075], "?": [0.016, 0.044], ":": [0.078, 0.075], ";": [0.047, 0.059], "%": [0.031, 0.036] };
+/** The page-colour stroke that thins the letters (see .hh-text in home.css) eats this much of each edge of the ink. */
+const STROKE = 0.015;
 /** Letter height of the reference lettering: the font is 8.186% of the title width, so the picture and words line up. */
-const FULL = (1 / 0.08186) * 0.99; // title width in em at that size (1% spare)
+const FULL = 1 / 0.08186; // title width in em at that size
 
 /**
  * Plain-text headline that looks like the reference lettering: thin strokes (see .hh-text in home.css),
@@ -43,15 +47,20 @@ export function HeroTitleText({ text }: { text: string }) {
   const chars = [...words.join(" ").toLowerCase()];
   const adv = chars.reduce((sum, c) => sum + (ADV[c] ?? 0.6), 0);
   const gaps = Math.max(1, chars.length - 1);
-  let ls = (FULL - adv) / gaps;
+  // the ink of the first and last letter, not their cells, is what has to touch the edges of the picture
+  const left = (BEAR[chars[0]]?.[0] ?? 0.04) + STROKE;
+  const right = (BEAR[chars[chars.length - 1]]?.[1] ?? 0.04) + STROKE;
+  let ls = (FULL + left + right - adv) / gaps;
   let k = 1;
   if (ls > 0.5) ls = 0.5;
   if (ls < 0.08) {
     ls = 0.08;
-    k = FULL / (adv + gaps * ls);
+    k = FULL / (adv + gaps * ls - left - right);
   }
+  // the cell row is centred: move it so the ink, not the cell, is centred
+  const shift = (right - left) / 2;
   return (
-    <span className="hh-text" style={{ "--ls": ls.toFixed(3), "--k": k.toFixed(3) } as CSSProperties}>
+    <span className="hh-text" style={{ "--ls": ls.toFixed(3), "--k": k.toFixed(3), "--sh": shift.toFixed(3) } as CSSProperties}>
       {words.map((w, i) => (
         <Fragment key={i}>
           {i > 0 && " "}

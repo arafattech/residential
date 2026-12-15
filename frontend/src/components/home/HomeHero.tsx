@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Img } from "@/lib/projects";
 import { HeroTitleSvg, HeroTitleText, isDefaultHeroTitle } from "./HeroTitle";
 
@@ -12,36 +12,55 @@ const FLIP_MS = 1000;
 const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 
+/** Aspect ratio of the primary slide (defaults to 16:9). */
+const ratio = (s?: Img) => Math.min(3, Math.max(0.5, s?.width && s?.height ? s.width / s.height : 16 / 9));
+
 /** Optimised copy of a slide for the canvas (the originals are 3 to 4 MB). */
 const sized = (url: string) => `/_next/image?url=${encodeURIComponent(url)}&w=2048&q=90`;
 
 /**
- * Home hero: a huge thin headline and a framed picture that widens to full width as the page scrolls.
+ * Home hero: a huge thin headline and a full-aspect picture that widens to full screen width as the page scrolls.
  * Slides change on a timer with a WebGL "glass slat" transition.
  * The first slide is plain HTML (fast first paint, crawlers); the canvas fades in over it.
  */
 export function HomeHero({ title, slides }: { title: string; slides: Img[] }) {
   const frame = useRef<HTMLDivElement>(null);
+  const reveal = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
   const [current, setCurrent] = useState(0);
 
-  // widen the frame while scrolling
+  // widen the frame to full bleed once the full picture has come into view while scrolling
   useEffect(() => {
     const el = frame.current;
-    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const rev = reveal.current;
+    if (!el || !rev || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let raf = 0;
+    const syncScale = () => {
+      const rw = rev.clientWidth;
+      if (rw > 0) {
+        el.style.setProperty("--s", Math.max(0, (el.clientWidth - rw) / rw).toFixed(4));
+      }
+    };
     const update = () => {
       raf = 0;
-      const p = clamp(window.scrollY / (window.innerHeight * 0.3));
+      const start = Math.max(0, el.offsetTop + el.offsetHeight - window.innerHeight);
+      const p = clamp((window.scrollY - start) / (window.innerHeight * 0.3));
       el.style.setProperty("--p", p.toFixed(3));
     };
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(update);
     };
+    syncScale();
     update();
+    const ro = new ResizeObserver(() => {
+      syncScale();
+      update();
+    });
+    ro.observe(el);
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
+      ro.disconnect();
       window.removeEventListener("scroll", onScroll);
       if (raf) cancelAnimationFrame(raf);
     };
@@ -50,7 +69,7 @@ export function HomeHero({ title, slides }: { title: string; slides: Img[] }) {
   // slide engine: WebGL, vertical glass slats that refract from one picture into the next
   useEffect(() => {
     const cv = canvas.current;
-    const host = frame.current;
+    const host = reveal.current;
     if (!cv || !host || slides.length === 0) return;
     const gl = cv.getContext("webgl", { alpha: false, antialias: false, premultipliedAlpha: false });
     if (!gl) return; // no WebGL: the first picture stays as plain HTML
@@ -195,14 +214,15 @@ void main(){
       resize();
       draw(shown, shown, 0);
     };
-    window.addEventListener("resize", onResize);
+    const ro = new ResizeObserver(onResize);
+    ro.observe(host);
     const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting), { threshold: 0.05 });
     io.observe(host);
     const timer = reduced ? 0 : window.setInterval(advance, HOLD_MS);
 
     return () => {
       disposed = true;
-      window.removeEventListener("resize", onResize);
+      ro.disconnect();
       io.disconnect();
       if (timer) clearInterval(timer);
       textures.forEach((t) => t && gl.deleteTexture(t));
@@ -223,8 +243,8 @@ void main(){
           <HeroTitleText text={title} />
         )}
       </h1>
-      <div className="hh-frame" ref={frame}>
-        <div className="hh-reveal">
+      <div className="hh-frame" ref={frame} style={{ "--ar": ratio(first) } as CSSProperties}>
+        <div className="hh-reveal" ref={reveal} data-ready={ready}>
           {first && <Image src={first.url} alt={first.alt || title} fill priority sizes="100vw" quality={90} className="hh-first" />}
           <canvas ref={canvas} className="hh-canvas" data-ready={ready} aria-hidden />
         </div>

@@ -1,26 +1,22 @@
 /* ------------------------------------------------------------------ hero */
-/* headline + picture are one screen tall: the picture takes what the headline leaves, so it is on screen before the visitor scrolls */
-.hh { padding-top: 0; padding-bottom: clamp(14px, 1.4vw, 26px); overflow: clip; display: flex; flex-direction: column; min-height: 100svh; }
+.hh { padding-top: 0; padding-bottom: clamp(14px, 1.4vw, 26px); overflow: clip; }
 /* title 104px from the top (100px on phones), 30px gap to the picture (the reference has 150px and 50px; less so the picture is taller), as wide as the picture */
 .hh-title { display: flex; justify-content: center; container-type: inline-size; margin: 0; padding: 104px var(--gutter) 30px; text-align: center; text-transform: lowercase; }
 /* plain-text headline: Avenir Roman is heavier than the reference's thin lettering, so each word is thinned with a stroke in the page colour */
-.hh-text { font-size: 6.6vw; font-size: calc(8.186cqw * var(--k, 1)); line-height: 0.953; letter-spacing: calc(var(--ls, 0.22) * 1em); margin-right: calc(var(--ls, 0.22) * -1em); white-space: nowrap; }
+.hh-text { font-size: 6.6vw; font-size: calc(8.186cqw * var(--k, 1)); line-height: 0.953; letter-spacing: calc(var(--ls, 0.22) * 1em); margin-right: calc(var(--ls, 0.22) * -1em); translate: calc(var(--sh, 0) * 1em) 0; white-space: nowrap; }
 .hh-text > span { -webkit-text-stroke: 0.03em var(--background); }
 .hh-svg { display: block; width: 100%; height: auto; color: var(--foreground); overflow: visible; }
 .hh-w1 { animation: hh-word 0.9s ease 0.1s both; }
 .hh-w2 { animation: hh-word 1.2s ease 0.5s both; }
 @keyframes hh-word { from { opacity: 0; } to { opacity: 1; } }
 @media (max-width: 576px) { .hh-title { padding-top: 100px; padding-bottom: 30px; } }
-/* The frame is what is left of the screen under the headline, full width. It is never flatter than 2.4:1 (min-height), so the picture is cut by at most ~25% top and bottom. --p (0 to 1, set while scrolling) is how far the frame has widened. */
-.hh-frame { --p: 0; position: relative; flex: 1 1 auto; min-height: max(360px, calc((100vw - 2 * var(--gutter)) / 2.4)); clip-path: inset(0 calc(var(--gutter) * (1 - var(--p)))); }
+/* The frame matches the picture's full aspect ratio (--ar, 16:9) at the headline width, so the entire picture shows uncropped with no side bars; --p (0 to 1, set while scrolling) widens it to full screen width. */
+.hh-frame { --p: 0; position: relative; width: 100%; clip-path: inset(0 calc(var(--gutter) * (1 - var(--p)))); }
+.hh-frame::before { content: ""; display: block; width: calc(100% - 2 * var(--gutter)); aspect-ratio: var(--ar, 16 / 9); margin: 0 auto; }
 .hh-first { object-fit: cover; }
+.hh-reveal[data-ready="true"] .hh-first { visibility: hidden; transition: visibility 0s 0.5s; }
 /* page-load: the picture opens from the middle to both sides, after the words have faded in (same as the reference) */
-.hh-reveal { position: absolute; inset: 0; background: var(--grey); animation: hh-open 1s cubic-bezier(0.77, 0, 0.18, 1) 0.7s backwards; }
-/* tall (phone) screens: the picture is wider than it is high, so the frame is only as tall as a 16:9 picture and the page below comes up under it */
-@media (max-aspect-ratio: 1/1) {
-  .hh { min-height: 0; }
-  .hh-frame { flex: none; min-height: 0; height: calc((100vw - 2 * var(--gutter)) * 9 / 16); }
-}
+.hh-reveal { position: absolute; top: 0; bottom: 0; left: 50%; width: calc(100% - 2 * var(--gutter)); translate: -50% 0; scale: calc(1 + var(--s, 0.18) * var(--p)); background: var(--grey); animation: hh-open 1s cubic-bezier(0.77, 0, 0.18, 1) 0.7s backwards; }
 @keyframes hh-open { from { clip-path: inset(0 50% 0 50%); } to { clip-path: inset(0 0 0 0); } }
 /* on the home page the headline is the loader: no logo overlay, and the header slides in with the picture */
 body:has(.hh) .site-loader { display: none; }

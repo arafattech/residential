@@ -96,8 +96,8 @@ body:has(.cb) .site-header { animation: cb-header 0.6s ease 0.7s backwards; }
 .cvl-img { position: relative; aspect-ratio: 3 / 2; margin-bottom: 24px; }
 .cvl-list { margin: 0; padding: 0; list-style: none; }
 .cvl-list li { border-bottom: 1px solid var(--grey); }
-.cvl-list button { display: flex; width: 100%; justify-content: space-between; align-items: center; background: none; border: 0; color: inherit; font: inherit; font-size: 18px; padding: 20px 0; cursor: pointer; text-align: left; }
-.cvl-icon { display: grid; place-items: center; width: 24px; height: 24px; border: 1px solid currentColor; border-radius: 50%; font-size: 16px; line-height: 1; }
+.cvl-list button { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 16px; background: none; border: 0; color: inherit; font: inherit; font-size: 18px; padding: 20px 0; cursor: pointer; text-align: left; }
+.cvl-icon { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border: 1px solid currentColor; border-radius: 50%; font-size: 16px; line-height: 1; }
 .cvl-text p { margin: 0 0 22px; line-height: 1.7; }
 @media (max-width: 900px) { .cvl-grid { grid-template-columns: 1fr; } }
 
