@@ -700,6 +700,19 @@ If a command fails between `php artisan down` and `php artisan up`, the site sta
 
 Pictures and PDFs you uploaded on your PC are **not in git**, so `git pull` does not bring them: copy them with Step 10.1 (`rsync` from your PC).
 
+**Once, for the "Our Equipment" picture cards** (this release): the page shows its equipment as small picture cards instead of a plain list. The 19 pictures are in `/var/www/html/residential/backend/storage/app/public/pilestone/images/equipment/` (not in git): copy them first with Step 10.1 (the whole-folder `rsync` already includes them). Then, once on each database (your PC and the server), a command rewrites the list on the page. It only touches the page `our-equipment`, can be run again without harm, and `--dry-run` shows what it would do without saving:
+
+```bash
+# Run on: SERVER      Folder: /var/www/html/residential/backend   (on your PC: the same folder there, without sudo)
+cd /var/www/html/residential/backend
+php artisan pages:equipment-cards --dry-run
+php artisan pages:equipment-cards
+sudo chown -R www-data:www-data /var/www/html/residential/backend/storage      # artisan ran as root / your user
+php artisan optimize:clear && php artisan optimize
+```
+
+The last line of the page lists the photo credits (the pictures that are not ours come from Wikimedia Commons). In `/admin` → Pages → Our Equipment each card can be edited: its picture, name, small label and text, and the whole block can be set to 3 or 4 cards per row. The frontend needs the rebuild of the Update procedure (new card style).
+
 ---
 
 ## Backups

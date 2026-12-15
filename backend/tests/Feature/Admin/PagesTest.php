@@ -75,7 +75,7 @@ class PagesTest extends TestCase
             ['id' => 'c05', 'type' => 'vision_mission', 'data' => $h + ['items' => [['title' => 'Vision', 'text' => 'To be the best.', 'image' => ['path' => 'pages/v.png']], ['title' => 'Mission', 'text' => 'To build.', 'image' => null]]]],
             ['id' => 'c06', 'type' => 'values', 'data' => $h + ['title' => 'Values', 'image' => ['path' => 'pages/val.jpg'], 'text' => '<p>Under</p>', 'items' => [['title' => 'Integrity', 'text' => 'We are honest.']]]],
             ['id' => 'c07', 'type' => 'intro', 'data' => $h + ['title' => 'Why Shanta?', 'text' => '<p>Because.</p>']],
-            ['id' => 'c08', 'type' => 'cards', 'data' => $h + ['items' => [['title' => 'Quality', 'text' => 'Best.', 'image' => ['path' => 'pages/q.png']]]]],
+            ['id' => 'c08', 'type' => 'cards', 'data' => $h + ['columns' => 3, 'items' => [['title' => 'Quality', 'badge' => null, 'text' => 'Best.', 'image' => ['path' => 'pages/q.png']]]]],
             ['id' => 'c09', 'type' => 'firsts', 'data' => $h + ['title' => 'Firsts', 'slides' => [['name' => 'Pinnacle', 'headline' => 'First', 'place' => 'Gulshan', 'image' => ['path' => 'pages/p1.jpg'], 'left_image' => ['path' => 'pages/p2.jpg'], 'right_image' => null]]]],
             ['id' => 'c10', 'type' => 'tiles', 'data' => $h + ['title' => 'Businesses', 'columns' => 4, 'items' => [['title' => 'Retail', 'text' => null, 'image' => ['path' => 'pages/r.jpg'], 'links' => [['label' => 'Shop', 'url' => 'https://x.test']]]]]],
             ['id' => 'c11', 'type' => 'logos', 'data' => $h + ['title' => 'Clients', 'text' => 'Trusted by.', 'images' => [['path' => 'pages/l1.png'], ['path' => 'pages/l2.png']]]],

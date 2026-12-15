@@ -101,9 +101,11 @@ class CmsBlocksForm
 
             Block::make('cards', 'Cards (image, title, text)', [
                 $active(),
+                Field::select('columns', [3 => '3 per row', 4 => '4 per row (smaller cards)'])->default(3),
                 SectionFields::rows('items', [
                     Field::text('title')->required(),
-                    Field::textarea('text', 3),
+                    Field::text('badge')->label('Small label on the picture')->help('Optional, for example "24 sets" or "500 ton".'),
+                    Field::textarea('text', 3)->label('Text shown on hover or tap'),
                     $this->img(),
                 ])->itemLabel('title')->addLabel('Add card'),
             ], 'grid'),

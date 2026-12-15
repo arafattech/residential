@@ -76,20 +76,26 @@ export function Values({ data }: { data: Of<"values"> }) {
 
 export function Cards({ data }: { data: Of<"cards"> }) {
   const [open, setOpen] = useState<number | null>(null);
+  const small = data.columns === 4;
   return (
-    <section className="ccd">
+    <section className={small ? "ccd ccd--4" : "ccd"}>
       <ul>
         {data.items.map((c, i) => (
           <li key={i} data-open={open === i}>
-            {c.image && <Pic img={c.image} alt="" cover sizes="(min-width:1024px) 30vw, 90vw" />}
+            {c.image && <Pic img={c.image} alt="" cover sizes={small ? "(min-width:1024px) 22vw, 45vw" : "(min-width:1024px) 30vw, 90vw"} />}
+            {c.badge && <span className="ccd-badge">{c.badge}</span>}
             <span className="ccd-bar">{c.title}</span>
-            <button type="button" className="ccd-plus" aria-expanded={open === i} aria-label={`${open === i ? "Hide" : "Show"} details: ${c.title}`} onClick={() => setOpen(open === i ? null : i)}>
-              {open === i ? "−" : "+"}
-            </button>
-            <div className="ccd-pop">
-              <b>{c.title}</b>
-              <Rich html={c.text} />
-            </div>
+            {c.text && (
+              <button type="button" className="ccd-plus" aria-expanded={open === i} aria-label={`${open === i ? "Hide" : "Show"} details: ${c.title}`} onClick={() => setOpen(open === i ? null : i)}>
+                {open === i ? "−" : "+"}
+              </button>
+            )}
+            {c.text && (
+              <div className="ccd-pop">
+                <b>{c.title}</b>
+                <Rich html={c.text} />
+              </div>
+            )}
           </li>
         ))}
       </ul>

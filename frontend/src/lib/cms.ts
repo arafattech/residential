@@ -12,7 +12,7 @@ export type CmsBlock =
   | { id: string; type: "vision_mission"; data: { items: { title: string; text: string; image: Img | null }[] } }
   | { id: string; type: "values"; data: { title?: string; text?: string; image?: Img | null; items: { title: string; text: string }[] } }
   | { id: string; type: "intro"; data: { title?: string; text?: string } }
-  | { id: string; type: "cards"; data: { items: { title: string; text: string; image: Img | null }[] } }
+  | { id: string; type: "cards"; data: { columns?: number; items: { title: string; text: string; badge?: string; image: Img | null }[] } }
   | { id: string; type: "firsts"; data: { title?: string; slides: { headline: string; place: string; name: string; image: Img | null; left_image: Img | null; right_image: Img | null }[] } }
   | { id: string; type: "tiles"; data: { title?: string; columns?: number; items: { title: string; text: string; image: Img | null; links: { label: string; url: string }[] }[] } }
   | { id: string; type: "logos"; data: { title?: string; text?: string; images: Img[] } }
