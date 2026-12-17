@@ -64,7 +64,7 @@ const THEME_INIT = `try{var t=localStorage.getItem("site-theme");if(t==="dark"||
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const layout = await getLayout();
   const { theme, site } = layout;
-  const loaderSrc = theme.loader ?? "/img/loader.gif";
+  const loaderSrc = theme.loader ?? "/img/loader.png";
   preload(loaderSrc, { as: "image" }); // the loader must be on screen the moment it is needed, not after it has downloaded
 
   // Theme colours chosen in the admin become CSS variables (--site-bg, --site-accent ...).

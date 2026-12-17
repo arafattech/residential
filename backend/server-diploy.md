@@ -358,6 +358,8 @@ php artisan storage:link
 php artisan forms:install
 ```
 
+`db:seed` also fills the default logos (light, dark, favicon) and loader image, the footer contact lines and the copyright line (all editable in Admin > Site settings). The four images are kept in git in **`/var/www/html/residential/backend/database/seeders/assets/branding/`**; seeding copies them to `storage/app/public/branding/` and sets them, so there is nothing to copy by hand for them. A logo or loader you uploaded in the admin is never replaced. Running `php artisan db:seed --class=SiteDefaultsSeeder --force` from **`/var/www/html/residential/backend`** again is safe (it only fills what is empty).
+
 `db:seed` creates the 5 roles and the **Super Admin**. The login is fixed in **`/var/www/html/residential/backend/database/seeders/SuperAdminSeeder.php`** (email `admin@admin.test`, password in the `PASSWORD` line): nothing about it lives in `.env`. The user is created once, so running `db:seed` again never resets a password. **Sign in at `/admin` and change the password (Users) right away** on any server people can reach.
 
 ### 7.4 Permissions & cache
