@@ -16,7 +16,7 @@ Everything below is editable from the admin: **Admin > Site settings > Analytics
 | Microsoft Clarity (heatmaps, recordings) | Microsoft Clarity ID | letters/digits, 6–20 | when the browser is idle (does not slow the page) |
 
 Rules:
-- **Empty ID = that tool is not loaded at all.** No ID is set now, so nothing tracks today. (No Shanta IDs were copied, on purpose.)
+- **Empty ID = that tool is not loaded at all.** No ID is set now, so nothing tracks today.
 - An ID that does not match the format is ignored, so a typo can never inject code into the site.
 - Use **either** GTM **or** GA4 direct, not both with the same GA4 tag inside GTM, or every visit is counted twice. Best practice: put only the GTM ID, and add GA4, Meta Pixel and Clarity as tags inside GTM. The separate fields exist for owners who do not use GTM.
 - Code: `frontend/src/components/Analytics.tsx` (loaded once in `app/layout.tsx`), events in `frontend/src/lib/track.ts`.
@@ -50,7 +50,7 @@ Even with no analytics ID, every website lead stores in the CRM: the page it cam
 
 One helper (`pageMeta` in `frontend/src/lib/seo.ts`) builds all of this the same way on every page, so nothing is forgotten:
 
-- **Title**: page title + the ending from settings (for example `| Shanta Holdings`). If the title already contains the site name it is not doubled.
+- **Title**: page title + the ending from settings (for example `| Pilestone`). If the title already contains the site name it is not doubled.
 - **Meta description**: one line, max about 160 characters, cut at a word (long imported text is shortened automatically).
 - **Canonical URL**: always the clean address of the page (no `?filter` copies).
 - **Open Graph + Twitter card**: title, description, image, site name. Link previews on Facebook, WhatsApp, LinkedIn, X use this.
@@ -61,7 +61,7 @@ One helper (`pageMeta` in `frontend/src/lib/seo.ts`) builds all of this the same
 
 | Content | Admin place | Fields | If left empty |
 |---|---|---|---|
-| Pages (About, Life at Shanta, Privacy, ...) | Pages > edit > SEO box | page title (max 70), description (max 200), share image | default title / description / image from settings |
+| Pages (Who We Are, Our Services, Privacy, ...) | Pages > edit > SEO box | page title (max 70), description (max 200), share image | default title / description / image from settings |
 | Projects | Projects > edit | SEO title, SEO description, share image | project name + location, default description, project picture |
 | News posts | News > edit | page title (max 160), meta description (max 300), social share image | post title, first part of the text, post picture |
 | Home, Projects lists, Careers | set in the code (Home uses Site settings default title) | the Home page title and description come from Site settings; the list pages use fixed titles | ask a developer to change a list page title |
@@ -73,10 +73,10 @@ Good habit: title 50–60 characters, description 120–160 characters, one sent
 | Field | What it does |
 |---|---|
 | Default page title | title for pages that have none (the Home page) |
-| Title ending on every page | for example `\| Shanta Holdings` |
+| Title ending on every page | for example `\| Pilestone` |
 | Default meta description | fallback description |
 | Default share image | fallback share picture (1200 x 630) |
-| X (Twitter) handle | `@shantaholdings`, used on cards |
+| X (Twitter) handle | `@pilestone`, used on cards |
 | Google Search Console verification code | prints the verification tag in the page head |
 | Bing Webmaster verification code | prints the `msvalidate.01` tag |
 | robots.txt | free text; empty = the default below |

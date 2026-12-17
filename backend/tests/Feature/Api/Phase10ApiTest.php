@@ -150,14 +150,14 @@ class Phase10ApiTest extends TestCase
 
     public function test_seo_settings_reach_the_layout_api(): void
     {
-        Setting::put('title_suffix', '| Shanta Holdings', 'seo');
+        Setting::put('title_suffix', '| Pilestone', 'seo');
         Setting::put('bing_verification', 'abc123', 'seo');
-        Setting::put('twitter_handle', '@shanta', 'seo');
+        Setting::put('twitter_handle', '@pilestone', 'seo');
 
         $this->getJson('/api/v1/layout')->assertOk()
-            ->assertJsonPath('site.title_suffix', '| Shanta Holdings')
+            ->assertJsonPath('site.title_suffix', '| Pilestone')
             ->assertJsonPath('site.bing_verification', 'abc123')
-            ->assertJsonPath('site.twitter_handle', '@shanta')
+            ->assertJsonPath('site.twitter_handle', '@pilestone')
             ->assertJsonPath('site.og_default_image', null);
     }
 

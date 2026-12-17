@@ -115,14 +115,13 @@ class HomeBlocks
         return preg_match('#/projects/([^/?\#]+)#', $url, $m) ? $m[1] : '';
     }
 
-    /** Links to the old site become site-relative paths. */
+    /** Old absolute links become site-relative paths. */
     public static function normalizeUrl(string $url): string
     {
         $url = trim($url);
         if ($url === '') {
             return '';
         }
-        $url = preg_replace('#^https?://(www\.)?shantaholdings\.com#i', '', $url);
         $url = preg_replace('#^/projects/\?#', '/projects?', $url);
         if (str_starts_with($url, '/projects?')) {
             parse_str(substr($url, 10), $q);

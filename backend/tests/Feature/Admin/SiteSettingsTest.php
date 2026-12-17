@@ -67,11 +67,11 @@ class SiteSettingsTest extends TestCase
         $this->signInAs('Admin');
 
         $this->put('/admin/site-settings', [
-            'title_suffix' => '| Shanta', 'twitter_handle' => '@shanta', 'bing_verification' => 'bing-code',
+            'title_suffix' => '| Pilestone', 'twitter_handle' => '@pilestone', 'bing_verification' => 'bing-code',
             'robots_txt' => "User-agent: *\nDisallow: /private",
         ])->assertSessionHasNoErrors();
 
-        $this->assertSame('| Shanta', Setting::map()['title_suffix']);
+        $this->assertSame('| Pilestone', Setting::map()['title_suffix']);
         $this->getJson('/api/v1/seo/robots')->assertJsonPath('custom', true);
         $this->getJson('/api/v1/layout')->assertJsonPath('site.bing_verification', 'bing-code');
     }

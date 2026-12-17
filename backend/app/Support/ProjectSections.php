@@ -3,7 +3,7 @@
 namespace App\Support;
 
 /**
- * Project pages are built from "sections" (blocks). The importer copied Shanta's CMS blocks as they were,
+ * Project pages are built from "sections" (blocks). Older project data kept the blocks of its source CMS as they were,
  * with different key names per layout. This turns them into ONE canonical shape that both the admin form
  * and the API use. Canonical block types:
  *

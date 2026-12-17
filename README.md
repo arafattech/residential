@@ -21,12 +21,6 @@ cp .env.example .env        # first time only
 php artisan key:generate    # first time only
 php artisan migrate --seed
 php artisan storage:link
-php artisan shanta:import        # content + ~2,133 images (1.4 GB, resumable); --skip-images to skip downloads
-php artisan shanta:import-icons  # 57 amenity SVG icons
-php artisan projects:canonicalize && php artisan projects:fix-coords
-php artisan home:canonicalize --download   # home blocks + 11 videos (about 20 MB)
-php artisan pages:canonicalize             # About / Life at Shanta page blocks (safe to run again)
-php artisan news:canonicalize              # news photo sliders (safe to run again)
 php artisan forms:install                  # Contact / Landowners / Clients forms (safe to run again)
 php artisan serve --host=127.0.0.1 --port=8000
 
@@ -36,6 +30,8 @@ npm install                 # first time only
 cp .env.example .env.local  # first time only (REVALIDATE_SECRET must match backend/.env)
 npm run dev
 ```
+
+Content: the site text and pictures are not created by these commands. Import the Pilestone database dump and copy `backend/storage/app/public/` (pictures, PDFs): see Step 10 in [backend/server-diploy.md](backend/server-diploy.md).
 
 Admin login: the seeder creates the Super Admin and the 5 roles. Email and password are fixed in `backend/database/seeders/SuperAdminSeeder.php` (nothing in `.env`). The user is created once: seeding again does not reset a password you changed in /admin.
 

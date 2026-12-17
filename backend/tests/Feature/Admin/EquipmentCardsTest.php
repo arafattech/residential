@@ -26,21 +26,33 @@ class EquipmentCardsTest extends TestCase
         ]);
     }
 
-    public function test_the_list_becomes_cards_in_the_same_place_and_credits_are_added(): void
+    public function test_the_list_becomes_cards_in_the_same_place(): void
     {
         $this->equipmentPage();
 
         $this->artisan('pages:equipment-cards')->assertSuccessful();
 
         $blocks = Page::where('slug', 'our-equipment')->first()->blocks;
-        $this->assertSame(['banner', 'intro', 'cards', 'full_image', 'richtext'], array_column($blocks, 'type'));
+        $this->assertSame(['banner', 'intro', 'cards', 'full_image'], array_column($blocks, 'type'));
         $cards = $blocks[2]['data'];
         $this->assertSame(4, $cards['columns']);
         $this->assertCount(19, $cards['items']);
         $this->assertSame('Sunward HSPD', $cards['items'][0]['title']);
         $this->assertSame('500 ton', $cards['items'][0]['badge']);
         $this->assertSame('pilestone/images/equipment/sunward-hspd.webp', $cards['items'][0]['image']['path']);
-        $this->assertStringContainsString('Wikimedia Commons', $blocks[4]['data']['text']);
+    }
+
+    public function test_a_photo_credit_paragraph_from_an_older_run_is_dropped(): void
+    {
+        $page = $this->equipmentPage();
+        $page->blocks = array_merge($page->blocks, [['id' => 'equipment-credits', 'type' => 'richtext', 'data' => ['text' => '<p><small>Photos from somewhere.</small></p>']]]);
+        $page->save();
+
+        $this->artisan('pages:equipment-cards')->assertSuccessful();
+
+        $blocks = Page::where('slug', 'our-equipment')->first()->blocks;
+        $this->assertSame(['banner', 'intro', 'cards', 'full_image'], array_column($blocks, 'type'));
+        $this->assertNotContains('equipment-credits', array_column($blocks, 'id'));
     }
 
     public function test_running_it_again_changes_nothing(): void

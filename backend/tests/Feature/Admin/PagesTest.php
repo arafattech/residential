@@ -57,7 +57,7 @@ class PagesTest extends TestCase
             ['id' => 'b-stats', 'type' => 'stats', 'data' => $h + ['heading' => "Witness, As We\n**Transform Your** Land", 'image' => ['path' => 'home/s.png'], 'items' => [['label' => 'Years', 'value' => 21, 'prefix' => null, 'suffix' => '+'], ['label' => 'Projects', 'value' => 115, 'prefix' => null, 'suffix' => '+']]]],
             ['id' => 'b-map', 'type' => 'projects_map', 'data' => $h + ['title' => 'Projects']],
             ['id' => 'b-explore', 'type' => 'explore', 'data' => $h + ['title' => 'Explore', 'items' => [['title' => 'Dhaka Tower', 'url' => 'https://dhaka-tower.com/', 'image' => null, 'video_file' => 'videos/dt.mp4', 'vimeo_id' => '949577866']]]],
-            ['id' => 'b-biz', 'type' => 'businesses', 'data' => $h + ['title' => 'Businesses', 'items' => [['name' => 'Retail', 'image' => ['path' => 'home/r.png'], 'companies' => [['label' => 'Shanta Lifestyle', 'url' => 'https://shantalifestyle.com/']]]]]],
+            ['id' => 'b-biz', 'type' => 'businesses', 'data' => $h + ['title' => 'Businesses', 'items' => [['name' => 'Retail', 'image' => ['path' => 'home/r.png'], 'companies' => [['label' => 'Pilestone Lifestyle', 'url' => 'https://example.com/']]]]]],
             ['id' => 'b-connect', 'type' => 'connect', 'data' => $h + ['title' => "Let's Connect", 'image' => ['path' => 'home/c.png'], 'links' => [['title' => 'Clients', 'brief' => 'Discover.', 'url' => '/contact/clients']]]],
         ];
     }
@@ -74,7 +74,7 @@ class PagesTest extends TestCase
             ['id' => 'c04', 'type' => 'logo_rationale', 'data' => $h + ['image' => ['path' => 'pages/logo.png'], 'text' => '<h2>Our Logo</h2><p>Because.</p>']],
             ['id' => 'c05', 'type' => 'vision_mission', 'data' => $h + ['items' => [['title' => 'Vision', 'text' => 'To be the best.', 'image' => ['path' => 'pages/v.png']], ['title' => 'Mission', 'text' => 'To build.', 'image' => null]]]],
             ['id' => 'c06', 'type' => 'values', 'data' => $h + ['title' => 'Values', 'image' => ['path' => 'pages/val.jpg'], 'text' => '<p>Under</p>', 'items' => [['title' => 'Integrity', 'text' => 'We are honest.']]]],
-            ['id' => 'c07', 'type' => 'intro', 'data' => $h + ['title' => 'Why Shanta?', 'text' => '<p>Because.</p>']],
+            ['id' => 'c07', 'type' => 'intro', 'data' => $h + ['title' => 'Why Pilestone?', 'text' => '<p>Because.</p>']],
             ['id' => 'c08', 'type' => 'cards', 'data' => $h + ['columns' => 3, 'items' => [['title' => 'Quality', 'badge' => null, 'text' => 'Best.', 'image' => ['path' => 'pages/q.png']]]]],
             ['id' => 'c09', 'type' => 'firsts', 'data' => $h + ['title' => 'Firsts', 'slides' => [['name' => 'Pinnacle', 'headline' => 'First', 'place' => 'Gulshan', 'image' => ['path' => 'pages/p1.jpg'], 'left_image' => ['path' => 'pages/p2.jpg'], 'right_image' => null]]]],
             ['id' => 'c10', 'type' => 'tiles', 'data' => $h + ['title' => 'Businesses', 'columns' => 4, 'items' => [['title' => 'Retail', 'text' => null, 'image' => ['path' => 'pages/r.jpg'], 'links' => [['label' => 'Shop', 'url' => 'https://x.test']]]]]],
@@ -599,7 +599,7 @@ class PagesTest extends TestCase
     public function test_the_list_says_which_pages_are_on_the_website(): void
     {
         $this->signInAs('Content Editor');
-        $this->page(['title' => 'Why Shanta', 'slug' => 'why-shanta', 'path' => 'about-us/why-shanta', 'is_published' => true]); // its menu item is on
+        $this->page(['title' => 'Why Pilestone', 'slug' => 'why-pilestone', 'path' => 'about-us/why-pilestone', 'is_published' => true]); // its menu item is on
         $this->page(['title' => 'Our Team', 'slug' => 'our-teams', 'path' => 'about-us/our-teams', 'is_published' => true]);
         $this->page(['title' => 'Old Draft', 'slug' => 'old-draft', 'path' => 'old-draft', 'is_published' => false]);
         MenuItem::where('url', '/about-us/our-teams')->update(['is_active' => false]);
@@ -762,7 +762,7 @@ class PagesTest extends TestCase
             ['type' => 'richtext_block', 'value' => ['text' => '<p data-block-key="x">Hello <script>alert(1)</script><b>world</b></p>']],
             ['type' => 'business_list', 'value' => ['items' => [['title' => 'Retail', 'description' => '', 'image' => null, 'cta' => [['label' => 'Shop', 'link' => ['link' => 'https://x.test']]]]], 'settings' => ['column' => '4']]],
         ]);
-        $this->page(['slug' => 'about-us', 'path' => 'about-us', 'type' => 'basic', 'title' => 'About Shanta']);
+        $this->page(['slug' => 'about-us', 'path' => 'about-us', 'type' => 'basic', 'title' => 'About Pilestone']);
         $ourStory = $this->page(['slug' => 'our-story', 'path' => 'about-us/our-story', 'type' => 'basic', 'title' => 'Our Story', 'blocks' => $about]);
 
         $this->submitEditForm('pages', $ourStory->id)->assertRedirect('/admin/pages')->assertSessionHasNoErrors();
@@ -773,7 +773,7 @@ class PagesTest extends TestCase
         $this->assertStringNotContainsString('data-block-key', $ourStory->blocks[1]['data']['text']);
 
         $json = $this->getJson('/api/v1/pages/about-us/our-story')->assertOk()->json();
-        $this->assertSame('Our Story | About Shanta', $json['seo']['title']);
+        $this->assertSame('Our Story | About Pilestone', $json['seo']['title']);
         $this->assertSame('Shop', $json['blocks'][2]['data']['items'][0]['links'][0]['label']);
     }
 

@@ -1,6 +1,6 @@
 # Residential backend (Laravel 12, PHP 8.2)
 
-API (`/api/v1/*`, read by the Next.js site in `../frontend`), admin panel (`/admin`) and CRM for the Shanta site.
+API (`/api/v1/*`, read by the Next.js site in `../frontend`), admin panel (`/admin`) and CRM for the Pilestone site.
 
 It does the same work, the same way, as `../backend-old` (Filament). Differences: **there is no Filament**. The admin is plain Laravel
 (controllers, Blade views, one CSS file, a few small JS files, no build step) and anything that does the same job lives in ONE place.
@@ -18,7 +18,7 @@ php artisan serve --host=127.0.0.1 --port=8000
 
 - Admin: http://localhost:8000/admin (login = the email and password in `database/seeders/SuperAdminSeeder.php`; change the password in /admin after the first login)
 - API: http://localhost:8000/api/v1/ping
-- Tests: `php artisan test` (sqlite in memory, no MySQL or Redis needed). Importers and the rest of the setup (`shanta:import`, `forms:install` ...) are the same as in the root `README.md`.
+- Tests: `php artisan test` (sqlite in memory, no MySQL or Redis needed). The rest of the setup (`forms:install` ...) is the same as in the root `README.md`.
 - No `npm install` is needed for the admin. Its files are `public/admin-ui/admin.css` and `public/admin-ui/js/*.js`
   (the folder is not called `public/admin` because that would hide the `/admin` route on PHP's built-in server).
 

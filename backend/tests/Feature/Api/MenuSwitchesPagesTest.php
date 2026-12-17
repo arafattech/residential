@@ -51,16 +51,16 @@ class MenuSwitchesPagesTest extends TestCase
     public function test_the_page_leaves_every_list_the_site_is_built_from(): void
     {
         $this->page('about-us/our-story');
-        $this->page('about-us/why-shanta');
+        $this->page('about-us/why-pilestone');
         $story = $this->item('Our Story', '/about-us/our-story');
-        $this->item('Why Shanta?', '/about-us/why-shanta');
+        $this->item('Why Pilestone?', '/about-us/why-pilestone');
         $this->getJson('/api/v1/seo/paths'); // fills the cache the proxy reads
 
         $story->update(['is_active' => false]);
 
-        $this->assertSame(['about-us/why-shanta'], array_column($this->getJson('/api/v1/pages-paths')->json(), 'path'));
-        $this->assertSame(['/about-us/why-shanta'], $this->getJson('/api/v1/seo/paths')->json());
-        $this->assertSame(['/about-us/why-shanta'], array_column($this->getJson('/api/v1/seo/sitemap')->json('pages'), 'path'));
+        $this->assertSame(['about-us/why-pilestone'], array_column($this->getJson('/api/v1/pages-paths')->json(), 'path'));
+        $this->assertSame(['/about-us/why-pilestone'], $this->getJson('/api/v1/seo/paths')->json());
+        $this->assertSame(['/about-us/why-pilestone'], array_column($this->getJson('/api/v1/seo/sitemap')->json('pages'), 'path'));
         $this->assertSame(['/about-us/our-story'], $this->getJson('/api/v1/seo/off-paths')->assertOk()->json());
 
         $story->update(['is_active' => true]);
@@ -81,7 +81,7 @@ class MenuSwitchesPagesTest extends TestCase
     public function test_switching_a_parent_off_takes_its_sub_menu_pages_with_it(): void
     {
         $this->page('about-us/our-story');
-        $about = $this->item('About Shanta', null);
+        $about = $this->item('About Pilestone', null);
         $this->item('Our Story', '/about-us/our-story', ['parent_id' => $about->id]); // the item itself stays on
         $this->assertTrue($this->opens('about-us/our-story'));
 
@@ -116,7 +116,7 @@ class MenuSwitchesPagesTest extends TestCase
     public function test_home_web_addresses_and_anchors_are_never_switched_off(): void
     {
         $this->item('Home', '/', ['is_active' => false]);
-        $this->item('Facebook', 'https://facebook.com/shanta', ['is_active' => false]);
+        $this->item('Facebook', 'https://facebook.com/pilestone', ['is_active' => false]);
         $this->item('Same host', '//cdn.test/x', ['is_active' => false]);
         $this->item('Top', '#top', ['is_active' => false]);
         $this->item('No link', null, ['is_active' => false]);
@@ -160,14 +160,14 @@ class MenuSwitchesPagesTest extends TestCase
 
     public function test_the_menu_api_is_unchanged(): void
     {
-        $about = $this->item('About Shanta', null);
+        $about = $this->item('About Pilestone', null);
         $this->item('Our Story', '/about-us/our-story', ['parent_id' => $about->id]);
         $this->item('Our Team', '/about-us/our-teams', ['parent_id' => $about->id, 'is_active' => false]);
         $this->item('Careers', '/career', ['open_in_new_tab' => true]);
 
         $menu = $this->getJson('/api/v1/layout')->assertOk()->json('menu');
 
-        $this->assertSame(['About Shanta', 'Careers'], array_column($menu, 'label'));
+        $this->assertSame(['About Pilestone', 'Careers'], array_column($menu, 'label'));
         $this->assertSame(['Our Story'], array_column($menu[0]['children'], 'label'));
         $this->assertSame(['id', 'label', 'url', 'new_tab', 'children'], array_keys($menu[1]));
         $this->assertTrue($menu[1]['new_tab']);

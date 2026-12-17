@@ -14,7 +14,7 @@ class CmsBlocks
     /** Old block types this converter understands. */
     public const KNOWN = [
         'basicpage_banner', 'image_text_with_overflow_section', 'two_column_title_text', 'image_rich_text_with_logo', 'floating_card_slider',
-        'floated_image_title', 'image_with_collapsible_list', 'title_description_block', 'why_shanta_card', 'floating_image_slider',
+        'floated_image_title', 'image_with_collapsible_list', 'title_description_block', 'floating_image_slider',
         'business_list', 'work_portfolio', 'full_width_text', 'image_grid_with_text', 'text_with_one_sided_image',
         'richtext_with_floating_image', 'richtext_block', 'animated_heading', 'team_members', 'full_width_image', 'info_slider', 'contact_us', 'general_contact_form', 'land_owners_contact_form', 'client_contact_form', 'find_us',
     ];
@@ -56,7 +56,6 @@ class CmsBlocks
                 'image_with_collapsible_list' => ['values', ['title' => $v['title'] ?? '', 'text' => $v['text'] ?? '', 'image' => $v['image'] ?? null,
                     'items' => collect($v['list'] ?? [])->map(fn ($i) => ['title' => $i['title'] ?? '', 'text' => $i['text'] ?? ''])->values()->all()]],
                 'title_description_block' => ['intro', ['title' => $v['title'] ?? '', 'text' => $v['description'] ?? '']],
-                'why_shanta_card' => ['cards', ['items' => collect($v['cards'] ?? [])->map(fn ($c) => ['title' => $c['title'] ?? '', 'text' => $c['description'] ?? '', 'image' => $c['image'] ?? null])->values()->all()]],
                 'floating_image_slider' => ['firsts', ['title' => $v['title'] ?? '', 'slides' => collect($v['slides'] ?? [])->map(fn ($s) => [
                     'headline' => $s['title'] ?? '', 'place' => $s['subtitle'] ?? '', 'name' => $s['image_title'] ?? '',
                     'image' => $s['image'] ?? null, 'left_image' => $s['left_image'] ?? null, 'right_image' => $s['right_image'] ?? null,
