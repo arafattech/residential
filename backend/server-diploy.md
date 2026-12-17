@@ -555,6 +555,17 @@ cd /var/www/html/residential
 rsync -avh --progress --chown=www-data:www-data --chmod=D755,F644 backend/storage/app/public/pilestone/ root@192.168.100.45:/var/www/html/residential/backend/storage/app/public/pilestone/
 ```
 
+This release's new pictures only (the 19 equipment card pictures and the default share image), nothing else is sent:
+
+```bash
+# Run on: YOUR PC      Folder: /var/www/html/residential
+cd /var/www/html/residential
+rsync -avh --progress --chown=www-data:www-data --chmod=D755,F644 backend/storage/app/public/pilestone/images/equipment/ root@192.168.100.45:/var/www/html/residential/backend/storage/app/public/pilestone/images/equipment/
+rsync -avh --progress --chown=www-data:www-data --chmod=F644 backend/storage/app/public/pilestone/images/share-default.webp root@192.168.100.45:/var/www/html/residential/backend/storage/app/public/pilestone/images/share-default.webp
+```
+
+If the server says `rsync: mkdir ... failed: No such file or directory` for the first line, the `equipment/` folder does not exist there yet: run `ssh root@192.168.100.45 "mkdir -p /var/www/html/residential/backend/storage/app/public/pilestone/images/equipment"` once on your PC, then repeat the `rsync`.
+
 Then check on the server (no restart, no rebuild needed for pictures):
 
 ```bash
@@ -698,6 +709,17 @@ pm2 restart residential-web
 
 If a command fails between `php artisan down` and `php artisan up`, the site stays in maintenance mode: fix the error, then run `php artisan up` in `/var/www/html/residential/backend`.
 
+The `npm ci` warnings `npm warn ERESOLVE overriding peer dependency ... eslint` are harmless (eslint 10 against plugins that list eslint 9): npm continues and installs. Only a line starting with `npm error` is a failure.
+
+The frontend build takes a few minutes and needs about 2 GB of free memory (RAM + swap). If your SSH window closes while it runs (`client_loop: send disconnect: Broken pipe`) the build is killed half way: start it so that it survives a dropped connection, then watch the log:
+
+```bash
+# Run on: SERVER      Folder: any (the block moves into /var/www/html/residential/frontend itself)
+cd /var/www/html/residential/frontend
+nohup bash -c 'npm ci && rm -rf .next && npm run build && pm2 restart residential-web' > /tmp/frontend-build.log 2>&1 &
+tail -f /tmp/frontend-build.log          # Ctrl+C leaves the log, the build keeps running; the last line must be the pm2 table with residential-web "online"
+```
+
 Pictures and PDFs you uploaded on your PC are **not in git**, so `git pull` does not bring them: copy them with Step 10.1 (`rsync` from your PC).
 
 **Once, for the "Our Equipment" picture cards** (this release): the page shows its equipment as small picture cards instead of a plain list. The 19 pictures are in `/var/www/html/residential/backend/storage/app/public/pilestone/images/equipment/` (not in git): copy them first with Step 10.1 (the whole-folder `rsync` already includes them). Then, once on each database (your PC and the server), a command rewrites the list on the page. It only touches the page `our-equipment`, can be run again without harm, and `--dry-run` shows what it would do without saving:
@@ -754,3 +776,4 @@ Unless a row says otherwise: `php artisan ...` runs in `/var/www/html/residentia
 | 500 error on `/admin` or `/api/v1`, no details on screen | Read the newest file in `/var/www/html/residential/backend/storage/logs/` (`laravel.log` or `laravel-YYYY-MM-DD.log`, see the file table at the top). A `Permission denied` there means `storage/` belongs to the wrong user: run Step 7.4 again |
 | Plain page `Server Error` (Laravel's 500) but the log has no new line for it | PHP-FPM (`www-data`) could not write the log, so the error vanished. Run on the server, any folder: `ls -l /var/www/html/residential/backend/storage/logs/`. A log file owned by `root` (made by an `artisan` command run as root) is the cause. Fix, any folder: `sudo chown -R www-data:www-data /var/www/html/residential/backend/storage /var/www/html/residential/backend/bootstrap/cache`. Repeat the page request: the real error now appears in the log. Prevent it by running that `chown` after every `artisan` run as root (it is already in the Update procedure) |
 | `git pull` / `git clone` / `composer install` / `npm ci` fails with `Could not resolve host: github.com` (or `packagist.org`, `registry.npmjs.org`) | The server cannot turn names into addresses (DNS), or it has no internet at all. Not a git or project problem. Run on the server, any folder: `ping -c 2 8.8.8.8` (internet?) and `getent hosts github.com` (DNS?). **Ping works, `getent` prints nothing** = DNS is missing: `ip -br a` shows the network card name (for example `ens18`), then `sudo resolvectl dns ens18 8.8.8.8 1.1.1.1` and repeat `getent hosts github.com` (it must print an address; the setting is lost at reboot). Make it permanent, any folder: `sudo mkdir -p /etc/systemd/resolved.conf.d && printf '[Resolve]\nDNS=8.8.8.8 1.1.1.1\n' | sudo tee /etc/systemd/resolved.conf.d/dns.conf && sudo systemctl restart systemd-resolved`. **Ping fails too** = no way out to the internet: `ip route` must show a `default via <router-ip>` line; if not, the cable, the router or the server's network setting is the cause (ask whoever runs the office network). A router or firewall that blocks `github.com` also gives this error; then ask for it to be allowed, or copy the code from your PC with `rsync` instead of `git pull` |
+| SSH window closes during `npm ci` / `npm run build` (`client_loop: send disconnect: Broken pipe`), the build never finishes | The connection dropped (idle timeout, Wi-Fi, or the server ran out of memory and froze) and the shell killed the build. `npm ci` deletes `node_modules` first, so after a kill the folder is incomplete: the running site can error until a build finishes. Check memory, any folder: `free -h` (need about 2 GB free including Swap) and `sudo dmesg -T \| grep -i -E 'out of memory\|killed process' \| tail -5`. Little RAM and no Swap: add 2 GB, any folder: `sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile && echo '/swapfile none swap sw 0 0' \| sudo tee -a /etc/fstab`, then `free -h` must show Swap 2.0Gi. Then run the build with `nohup` as shown under the Update procedure (it survives a closed window). On your PC, keep the session alive: `ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=6 root@192.168.100.45` |
