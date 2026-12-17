@@ -4,7 +4,7 @@ Whole project on one Ubuntu server under **`http://test.residential.lan`**:
 
 | Part | URL / Role | Folder / Service | Port |
 |---|---|---|---|
-| Frontend (Website) | `http://test.residential.lan` | `frontend/` (Next.js 16, kept alive by PM2) | `127.0.0.1:3000` (default; set `WEB_PORT` in `frontend/.env.production` if 3000 is taken, see Step 11) |
+| Frontend (Website) | `http://test.residential.lan` | `frontend/` (Next.js 16, kept alive by PM2) | `127.0.0.1:3000` (default; set `WEB_PORT` in `frontend/.env` if 3000 is taken, see Step 11) |
 | Backend Admin | `http://test.residential.lan/admin/login` | `backend/` (Laravel 12 custom admin, no Filament) | PHP 8.3-FPM socket |
 | Backend API | `http://test.residential.lan/api/v1` (`/api/v1/ping`, `/api/v1/layout`, ...) | `backend/` | PHP 8.3-FPM socket |
 | Uploaded Media | `http://test.residential.lan/storage/...` | `backend/public/storage` -> `backend/storage/app/public` | static via Nginx |
@@ -643,8 +643,6 @@ cd /var/www/html/residential/frontend
 SECRET=$(grep '^REVALIDATE_SECRET=' ../backend/.env | cut -d= -f2-)
 
 cat > .env.production <<EOF
-WEB_PORT=3000
-WEB_NAME=residential-web
 API_URL=http://test.residential.lan/api/v1
 NEXT_PUBLIC_SITE_URL=http://test.residential.lan
 REVALIDATE_SECRET=${SECRET}
@@ -657,24 +655,24 @@ grep -nE '^(API_URL|NEXT_PUBLIC_SITE_URL|NEXT_IMAGE_ALLOW_LOCAL)=' .env.producti
 
 What the values mean:
 
-- `WEB_PORT` — port the site listens on (`127.0.0.1`). Read by `ecosystem.config.js`, default 3000. Nginx `proxy_pass` must use the same number.
-- `WEB_NAME` — PM2 process name, default `residential-web`. Two sites in one PM2 need two different names.
+- `WEB_PORT`, `WEB_NAME` — **not** in this file: they go in **`/var/www/html/residential/frontend/.env`** (see the next box), and only when 3000 is taken. Without them the site uses port 3000 and the PM2 name `residential-web`.
 - `API_URL` — Laravel API endpoint (**with** `/api/v1`).
 - `NEXT_PUBLIC_SITE_URL` — public site URL.
 - `REVALIDATE_SECRET` — must match `REVALIDATE_SECRET` in `backend/.env`.
 - `NEXT_IMAGE_ALLOW_LOCAL=1` — required on `test.residential.lan` / LAN IPs so `next/image` may load `/storage/...` from a local address.
 - `NEXT_PUBLIC_TURNSTILE_SITE_KEY` — optional Cloudflare Turnstile site key.
 
-**Port 3000 already used, or another site already runs in PM2 as `residential-web`?** (e.g. this project is deployed a second time on a machine that already has one.) Do this **before** the first `pm2 start`: choose a free port and a process name nobody uses, and write them into `.env.production`. Otherwise the new app would fail with `EADDRINUSE ... :3000`, or PM2 would take over the other site's process because the name is the same.
+**Port 3000 already used, or another site already runs in PM2 as `residential-web`?** (e.g. this project is deployed a second time on a machine that already has one.) Do this **before** the first `pm2 start`: choose a free port and a process name nobody uses, and write them into **`/var/www/html/residential/frontend/.env`** (`ecosystem.config.js` reads only this file for them). Otherwise the new app would fail with `EADDRINUSE ... :3000`, or PM2 would take over the other site's process because the name is the same.
 
 ```bash
 # Run on: SERVER      Folder: /var/www/html/residential/frontend
 cd /var/www/html/residential/frontend
 pm2 status                                    # names already taken (do not reuse them)
 ss -ltn | grep -E ':(3000|3010)\b'          # a line = that port is taken. Try the next number until nothing is printed
-sed -i -e '/^WEB_PORT=/d' -e '/^WEB_NAME=/d' .env.production
-printf 'WEB_PORT=3010\nWEB_NAME=pilestone-web\n' >> .env.production
-grep -nE '^WEB_' .env.production              # WEB_PORT=3010 and WEB_NAME=pilestone-web
+touch .env
+sed -i -e '/^WEB_PORT=/d' -e '/^WEB_NAME=/d' .env
+printf 'WEB_PORT=3010\nWEB_NAME=pilestone-web\n' >> .env
+grep -nE '^WEB_' .env              # WEB_PORT=3010 and WEB_NAME=pilestone-web
 ```
 
 Then do the `sed` in the Nginx step (same port), and use your `WEB_NAME` wherever this guide says `residential-web` (`pm2 restart`, `pm2 logs`, the update commands).
@@ -700,7 +698,7 @@ pm2 status                                    # residential-web (or your WEB_NAM
 curl -I http://test.residential.lan           # 200 OK
 ```
 
-Already started on the wrong port or name? `pm2 restart` keeps the old settings. Delete **only your own** process (name from `pm2 status`, never the other site's), fix `.env.production`, and start again:
+Already started on the wrong port or name? `pm2 restart` keeps the old settings. Delete **only your own** process (name from `pm2 status`, never the other site's), fix `frontend/.env`, and start again:
 
 ```bash
 # Run on: SERVER      Folder: /var/www/html/residential/frontend
