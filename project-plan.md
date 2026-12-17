@@ -401,11 +401,11 @@ The reference site is a client-rendered Nuxt SPA; crawlers see an empty body unt
 - Checked: API returns 200, admin redirects to login, site shows "API connected: Residential (ok)", admin user password and role verified, lint and typecheck clean.
 
 **Pending**
-- ~~MySQL~~ Resolved in Phase 1: owner set MySQL credentials in `backend/.env`; database `residential` is in use.
+- ~~MySQL~~ Resolved in Phase 1: owner set MySQL credentials in `backend/.env`; database `residential` was in use (renamed to `pilestonebd` on 2026-12-17, same data).
 
 **Notes**
 - Empty `backend-crm/` folder is gone (owner removed it). `backend/` serves both API and CRM.
-- Admin login email and password are in `backend/.env` (`ADMIN_EMAIL`, `ADMIN_PASSWORD`).
+- Admin login email and password are fixed in `backend/database/seeders/SuperAdminSeeder.php` (changed on 2026-12-17: the `ADMIN_*` keys are gone from `.env`).
 
 **Goal:** both apps exist, run, and talk to each other.
 
@@ -432,7 +432,7 @@ The reference site is a client-rendered Nuxt SPA; crawlers see an empty body unt
 **Status: COMPLETED (2026-12-07), waiting for owner check.**
 
 **What was built**
-- MySQL 8 now in use (db `residential`). Migrations + models: locations, project_statuses, media_assets, icons, settings, projects, pages, team_members, news_posts, job_departments, job_types, jobs_listings, leads, lead_activities, lead_tasks.
+- MySQL 8 now in use (db `residential`, since renamed `pilestonebd`). Migrations + models: locations, project_statuses, media_assets, icons, settings, projects, pages, team_members, news_posts, job_departments, job_types, jobs_listings, leads, lead_activities, lead_tasks.
 - `php artisan shanta:import [--skip-images] [--fresh]`: reads Shanta's public Wagtail CMS API (`cms.shantaholdings.com/api/v2`), so no HTML scraping was needed. Caches raw JSON, downloads every image, fills all tables, prints a report. Safe to re-run (resumable).
 - `php artisan shanta:import-icons`: rebuilds the 57 amenity SVG icons from Shanta's JS chunks.
 - Imported and verified in DB: **95 projects** (23 ongoing / 8 upcoming / 64 completed), 15 locations, 3 statuses, 8 team, 73 news/event/blog, 9 job departments, 20 jobs, 21 pages, **57 icons (57 with SVG)**, **2,133 images (1.4 GB, 0 failed)**, 18 settings (contacts + social links; analytics IDs left empty on purpose).

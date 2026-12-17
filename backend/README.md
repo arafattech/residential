@@ -10,13 +10,13 @@ Database, models, API controllers, console commands, migrations and seeders are 
 
 ```bash
 composer install
-cp .env.example .env && php artisan key:generate     # then set DB_*, ADMIN_EMAIL, ADMIN_PASSWORD, FRONTEND_URL, REVALIDATE_SECRET
-php artisan migrate --seed                           # tables, 5 roles, first admin user from ADMIN_*
+cp .env.example .env && php artisan key:generate     # then set DB_*, FRONTEND_URL, REVALIDATE_SECRET
+php artisan migrate --seed                           # tables, 5 roles, the Super Admin (SuperAdminSeeder)
 php artisan storage:link
 php artisan serve --host=127.0.0.1 --port=8000
 ```
 
-- Admin: http://localhost:8000/admin (login = `ADMIN_EMAIL` / `ADMIN_PASSWORD` from `.env`)
+- Admin: http://localhost:8000/admin (login = the email and password in `database/seeders/SuperAdminSeeder.php`; change the password in /admin after the first login)
 - API: http://localhost:8000/api/v1/ping
 - Tests: `php artisan test` (sqlite in memory, no MySQL or Redis needed). Importers and the rest of the setup (`shanta:import`, `forms:install` ...) are the same as in the root `README.md`.
 - No `npm install` is needed for the admin. Its files are `public/admin-ui/admin.css` and `public/admin-ui/js/*.js`

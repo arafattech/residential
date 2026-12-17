@@ -37,7 +37,7 @@ cp .env.example .env.local  # first time only (REVALIDATE_SECRET must match back
 npm run dev
 ```
 
-Admin login: email and password are in `backend/.env` (`ADMIN_EMAIL`, `ADMIN_PASSWORD`). The seeder creates the user and the 5 roles.
+Admin login: the seeder creates the Super Admin and the 5 roles. Email and password are fixed in `backend/database/seeders/SuperAdminSeeder.php` (nothing in `.env`). The user is created once: seeding again does not reset a password you changed in /admin.
 
 ## CRM
 
@@ -52,7 +52,7 @@ Sales Agent users get leads in turn (round-robin). Follow-up reminders need the 
 
 ## Requirements
 
-PHP 8.2+, Composer 2, Node 20+, MySQL 8 (db `residential`, set in `backend/.env`), Redis 7 (cache and queue, via predis).
+PHP 8.2+, Composer 2, Node 20+, MySQL 8 (db `pilestonebd`, set in `backend/.env`), Redis 7 (cache and queue, via predis).
 
 ## Notes
 

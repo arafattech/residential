@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use App\Admin\Access;
-use App\Models\User;
 use App\Support\FormDefaults;
 use Illuminate\Database\Seeder;
 
@@ -16,12 +15,7 @@ class DatabaseSeeder extends Seeder
             Access::role($role);
         }
 
-        $user = User::updateOrCreate(
-            ['email' => env('ADMIN_EMAIL', 'admin@residential.test')],
-            ['name' => env('ADMIN_NAME', 'Super Admin'), 'password' => env('ADMIN_PASSWORD', 'change-me')],
-        );
-        $user->assignRole('Super Admin');
-
+        $this->call(SuperAdminSeeder::class); // the first login, fixed in that file (nothing from .env)
         $this->call(SiteDefaultsSeeder::class);
         FormDefaults::install();
     }

@@ -4,13 +4,13 @@ Whole project on one Ubuntu server under **`http://test.residential.lan`**:
 
 | Part | URL / Role | Folder / Service | Port |
 |---|---|---|---|
-| Frontend (Website) | `http://test.residential.lan` | `frontend/` (Next.js 16, kept alive by PM2) | `127.0.0.1:3000` |
+| Frontend (Website) | `http://test.residential.lan` | `frontend/` (Next.js 16, kept alive by PM2) | `127.0.0.1:3000` (default; set `WEB_PORT` in `frontend/.env.production` if 3000 is taken, see Step 11) |
 | Backend Admin | `http://test.residential.lan/admin/login` | `backend/` (Laravel 12 custom admin, no Filament) | PHP 8.3-FPM socket |
 | Backend API | `http://test.residential.lan/api/v1` (`/api/v1/ping`, `/api/v1/layout`, ...) | `backend/` | PHP 8.3-FPM socket |
 | Uploaded Media | `http://test.residential.lan/storage/...` | `backend/public/storage` -> `backend/storage/app/public` | static via Nginx |
 | Admin CSS / JS | `http://test.residential.lan/admin-ui/...` | `backend/public/admin-ui` | static via Nginx |
 | Health Check | `http://test.residential.lan/up` | `backend/` | PHP 8.3-FPM socket |
-| Database | MySQL (`residential`) | `mysql-server` | `3306` |
+| Database | MySQL (`pilestonebd`) | `mysql-server` | `3306` |
 | Queue & Cache | Redis + Supervisor worker | `redis-server`, `supervisor` | `6379` |
 
 > **Folder note:** Always use **`backend/`** and **`frontend/`**. The `backend-old/` folder is the old Filament 5 backend kept for reference only — **do not delete it and do not run deploy commands inside `backend-old/`**.
@@ -191,9 +191,9 @@ sudo mysql
 That opens the `mysql>` prompt. Type (or paste) these lines at that prompt; `EXIT;` brings you back to the normal shell:
 
 ```sql
-CREATE DATABASE residential CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE pilestonebd CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE USER 'residential'@'localhost' IDENTIFIED BY 'CHANGE_THIS_STRONG_PASSWORD';
-GRANT ALL PRIVILEGES ON residential.* TO 'residential'@'localhost';
+GRANT ALL PRIVILEGES ON pilestonebd.* TO 'residential'@'localhost';
 FLUSH PRIVILEGES;
 EXIT;
 ```
@@ -204,10 +204,53 @@ Test:
 
 ```bash
 # Run on: SERVER      Folder: any
-mysql -u residential -p residential -e "select 1"
+mysql -u residential -p pilestonebd -e "select 1"
 ```
 
 (If MySQL is on a separate machine, e.g. `192.168.100.216`, set `DB_HOST` to that IP and allow `'residential'@'<web-server-ip>'`.)
+
+### 5.1 A server that already runs with the database `residential`: rename it, keep all data
+
+MySQL cannot rename a database, so the data is copied into a new database `pilestonebd` and the app is pointed at it. The tables, rows, indexes and the MySQL user (`residential`) stay exactly the same; only the database name changes. The old `residential` database is left untouched as a backup until you drop it yourself. The site is in maintenance mode for about a minute.
+
+```bash
+# Run on: SERVER      Folder: /var/www/html/residential/backend
+cd /var/www/html/residential/backend
+php artisan down --retry=60
+sudo mysql -N -e "SHOW CREATE DATABASE residential" | grep -o 'CHARACTER SET [a-z0-9_]* COLLATE [a-z0-9_]*'      # note this CHARACTER SET / COLLATE
+sudo mysql -e "CREATE DATABASE pilestonebd CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"                      # use the SAME CHARACTER SET / COLLATE as the line above printed
+sudo mysqldump --single-transaction --routines --triggers --events --default-character-set=utf8mb4 --hex-blob residential | sudo mysql --default-character-set=utf8mb4 pilestonebd
+sudo mysql -e "GRANT ALL PRIVILEGES ON pilestonebd.* TO 'residential'@'localhost'; FLUSH PRIVILEGES;"
+```
+
+Check that nothing was lost: both rows must show the same three numbers.
+
+```bash
+# Run on: SERVER      Folder: any
+sudo mysql -N -e "select 'residential', (select count(*) from residential.pages), (select count(*) from residential.projects), (select count(*) from residential.users) union all select 'pilestonebd', (select count(*) from pilestonebd.pages), (select count(*) from pilestonebd.projects), (select count(*) from pilestonebd.users)"
+sudo mysql -N -e "select table_schema, count(*) from information_schema.tables where table_schema in ('residential','pilestonebd') group by 1"      # both: the same number of tables
+```
+
+Then point the app at it and bring the site back:
+
+```bash
+# Run on: SERVER      Folder: /var/www/html/residential/backend
+cd /var/www/html/residential/backend
+sed -i 's/^DB_DATABASE=residential$/DB_DATABASE=pilestonebd/' /var/www/html/residential/backend/.env
+grep -n '^DB_DATABASE=' /var/www/html/residential/backend/.env                  # must show DB_DATABASE=pilestonebd
+php artisan optimize:clear && php artisan optimize
+sudo chown -R www-data:www-data /var/www/html/residential/backend/storage /var/www/html/residential/backend/bootstrap/cache
+php artisan queue:restart                                                        # the queue worker reads .env only when it starts
+php artisan up
+curl -s -o /dev/null -w "%{http_code}\n" http://test.residential.lan/api/v1/layout     # must print 200
+```
+
+Run the **Backups** block below again: the nightly dump now takes `pilestonebd` (it also removes the old `mysqldump residential` line). When the site has worked on `pilestonebd` for a few days and you are sure, remove the old copy (this cannot be undone):
+
+```bash
+# Run on: SERVER      Folder: any
+sudo mysql -e "DROP DATABASE residential"
+```
 
 ---
 
@@ -238,7 +281,7 @@ composer install --no-dev --optimize-autoloader --no-scripts
 
 ### 7.2 Create `backend/.env`
 
-File: **`/var/www/html/residential/backend/.env`** (written by the command below). Fill the two passwords first, then run the whole block. The block uses these values (**`APP_URL` must NOT have `/api/v1`**, and `SESSION_SECURE_COOKIE` must be `false` on plain `http://`, `true` only on HTTPS).
+File: **`/var/www/html/residential/backend/.env`** (written by the command below). Fill the database password first, then run the whole block. The block uses these values (**`APP_URL` must NOT have `/api/v1`**, and `SESSION_SECURE_COOKIE` must be `false` on plain `http://`, `true` only on HTTPS).
 
 ```bash
 # Run on: SERVER      Folder: /var/www/html/residential/backend
@@ -246,7 +289,6 @@ cd /var/www/html/residential/backend
 
 # 1) Your own values. Letters and digits only (no spaces, quotes, $ # & | \ characters).
 DB_PASS=CHANGE_THIS_STRONG_PASSWORD        # the MySQL password you set in Step 5
-ADMIN_PASS=CHANGE_THIS_ADMIN_PASSWORD      # the password for the first /admin login
 SECRET=$(openssl rand -hex 32)             # REVALIDATE_SECRET; Step 11 copies it from this file into the frontend
 
 # 2) Write the file
@@ -264,7 +306,7 @@ LOG_LEVEL=warning
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
 DB_PORT=3306
-DB_DATABASE=residential
+DB_DATABASE=pilestonebd
 DB_USERNAME=residential
 DB_PASSWORD=${DB_PASS}
 
@@ -285,10 +327,6 @@ MAIL_USERNAME=
 MAIL_PASSWORD=
 MAIL_FROM_ADDRESS=no-reply@test.residential.lan
 MAIL_FROM_NAME="\${APP_NAME}"
-
-ADMIN_NAME="Super Admin"
-ADMIN_EMAIL=admin@admin.test
-ADMIN_PASSWORD=${ADMIN_PASS}
 
 FRONTEND_URL=http://test.residential.lan
 REVALIDATE_SECRET=${SECRET}
@@ -319,6 +357,8 @@ php artisan db:seed --force
 php artisan storage:link
 php artisan forms:install
 ```
+
+`db:seed` creates the 5 roles and the **Super Admin**. The login is fixed in **`/var/www/html/residential/backend/database/seeders/SuperAdminSeeder.php`** (email `admin@admin.test`, password in the `PASSWORD` line): nothing about it lives in `.env`. The user is created once, so running `db:seed` again never resets a password. **Sign in at `/admin` and change the password (Users) right away** on any server people can reach.
 
 ### 7.4 Permissions & cache
 
@@ -394,7 +434,7 @@ sudo crontab -u www-data -l          # must print the line above
 
 ## Step 9. Nginx (single domain `test.residential.lan` for Backend + Frontend)
 
-Because both Backend (`/admin/login`, `/api/v1/...`, `/storage/...`, `/admin-ui/...`) and Frontend (`/`) share **`http://test.residential.lan`**, configure **one** Nginx site that sends backend paths to PHP-FPM and everything else (including Next.js's own `/api/revalidate`, `/api/form/*`, `/api/inquiry`, `/api/news`) to Next.js on `127.0.0.1:3000`.
+Because both Backend (`/admin/login`, `/api/v1/...`, `/storage/...`, `/admin-ui/...`) and Frontend (`/`) share **`http://test.residential.lan`**, configure **one** Nginx site that sends backend paths to PHP-FPM and everything else (including Next.js's own `/api/revalidate`, `/api/form/*`, `/api/inquiry`, `/api/news`) to Next.js on `127.0.0.1:3000`. **Port 3000 already used on this machine?** Pick a free port (Step 11, "If port 3000 is already used"), then run the `sed` right after the block below to put that number in `proxy_pass`.
 
 File: **`/etc/nginx/sites-available/residential`** (written by the command below, so there is no editor to save in and no stray letter can get into line 1):
 
@@ -463,6 +503,15 @@ server {
 EOF
 ```
 
+Only when the frontend port is **not** 3000 (the number you will put in `WEB_PORT` in Step 11):
+
+```bash
+# Run on: SERVER      Folder: any
+WEB_PORT=3010      # your free port
+sudo sed -i "s#proxy_pass http://127.0.0.1:[0-9]*;#proxy_pass http://127.0.0.1:${WEB_PORT};#" /etc/nginx/sites-available/residential
+grep -n proxy_pass /etc/nginx/sites-available/residential      # must show your port
+```
+
 Enable and reload Nginx:
 
 ```bash
@@ -496,8 +545,8 @@ Replace `user@server` with your SSH login, for example `root@<SERVER_LAN_IP>`.
 ```bash
 # Run on: YOUR PC      Folder: /var/www/html/residential   (your project folder on your PC: the folder that contains backend/ and frontend/)
 cd /var/www/html/residential
-mysqldump -u root -p residential > residential.sql
-scp residential.sql user@server:/tmp/residential.sql
+mysqldump -u root -p pilestonebd > pilestonebd.sql
+scp pilestonebd.sql user@server:/tmp/pilestonebd.sql
 rsync -av backend/storage/app/public/ user@server:/var/www/html/residential/backend/storage/app/public/
 ```
 
@@ -506,8 +555,8 @@ Then on the server:
 ```bash
 # Run on: SERVER      Folder: /var/www/html/residential/backend
 cd /var/www/html/residential/backend
-mysql -u residential -p residential < /tmp/residential.sql
-rm -f /tmp/residential.sql
+mysql -u residential -p pilestonebd < /tmp/pilestonebd.sql
+rm -f /tmp/pilestonebd.sql
 php artisan migrate --force        # migrations newer than the dump (for example: the permissions of the built-in roles). Nothing to do if there are none.
 php artisan storage:link           # "link already exists" is fine
 sudo chown -R www-data:www-data /var/www/html/residential/backend/storage
@@ -594,6 +643,8 @@ cd /var/www/html/residential/frontend
 SECRET=$(grep '^REVALIDATE_SECRET=' ../backend/.env | cut -d= -f2-)
 
 cat > .env.production <<EOF
+WEB_PORT=3000
+WEB_NAME=residential-web
 API_URL=http://test.residential.lan/api/v1
 NEXT_PUBLIC_SITE_URL=http://test.residential.lan
 REVALIDATE_SECRET=${SECRET}
@@ -606,11 +657,27 @@ grep -nE '^(API_URL|NEXT_PUBLIC_SITE_URL|NEXT_IMAGE_ALLOW_LOCAL)=' .env.producti
 
 What the values mean:
 
+- `WEB_PORT` — port the site listens on (`127.0.0.1`). Read by `ecosystem.config.js`, default 3000. Nginx `proxy_pass` must use the same number.
+- `WEB_NAME` — PM2 process name, default `residential-web`. Two sites in one PM2 need two different names.
 - `API_URL` — Laravel API endpoint (**with** `/api/v1`).
 - `NEXT_PUBLIC_SITE_URL` — public site URL.
 - `REVALIDATE_SECRET` — must match `REVALIDATE_SECRET` in `backend/.env`.
 - `NEXT_IMAGE_ALLOW_LOCAL=1` — required on `test.residential.lan` / LAN IPs so `next/image` may load `/storage/...` from a local address.
 - `NEXT_PUBLIC_TURNSTILE_SITE_KEY` — optional Cloudflare Turnstile site key.
+
+**Port 3000 already used, or another site already runs in PM2 as `residential-web`?** (e.g. this project is deployed a second time on a machine that already has one.) Do this **before** the first `pm2 start`: choose a free port and a process name nobody uses, and write them into `.env.production`. Otherwise the new app would fail with `EADDRINUSE ... :3000`, or PM2 would take over the other site's process because the name is the same.
+
+```bash
+# Run on: SERVER      Folder: /var/www/html/residential/frontend
+cd /var/www/html/residential/frontend
+pm2 status                                    # names already taken (do not reuse them)
+ss -ltn | grep -E ':(3000|3010)\b'          # a line = that port is taken. Try the next number until nothing is printed
+sed -i -e '/^WEB_PORT=/d' -e '/^WEB_NAME=/d' .env.production
+printf 'WEB_PORT=3010\nWEB_NAME=pilestone-web\n' >> .env.production
+grep -nE '^WEB_' .env.production              # WEB_PORT=3010 and WEB_NAME=pilestone-web
+```
+
+Then do the `sed` in the Nginx step (same port), and use your `WEB_NAME` wherever this guide says `residential-web` (`pm2 restart`, `pm2 logs`, the update commands).
 
 Build and start with PM2:
 
@@ -629,8 +696,18 @@ Check:
 
 ```bash
 # Run on: SERVER      Folder: any
-pm2 status                                    # residential-web  online
+pm2 status                                    # residential-web (or your WEB_NAME)  online
 curl -I http://test.residential.lan           # 200 OK
+```
+
+Already started on the wrong port or name? `pm2 restart` keeps the old settings. Delete **only your own** process (name from `pm2 status`, never the other site's), fix `.env.production`, and start again:
+
+```bash
+# Run on: SERVER      Folder: /var/www/html/residential/frontend
+cd /var/www/html/residential/frontend
+pm2 delete pilestone-web           # YOUR WEB_NAME only
+pm2 start ecosystem.config.js && pm2 save
+curl -I http://127.0.0.1:3010      # 200 OK, straight from the app (your WEB_PORT, no Nginx)
 ```
 
 ---
@@ -744,8 +821,8 @@ Daily database dump (02:00) into `/backup/` and daily copy of the uploaded media
 ```bash
 # Run on: SERVER      Folder: any
 sudo mkdir -p /backup/storage
-( sudo crontab -l 2>/dev/null | grep -v -e 'mysqldump residential' -e '/backup/storage/'; cat <<'EOF'
-0 2 * * * mysqldump residential | gzip > /backup/residential-$(date +\%F).sql.gz
+( sudo crontab -l 2>/dev/null | grep -v -e 'mysqldump residential' -e 'mysqldump pilestonebd' -e '/backup/storage/'; cat <<'EOF'
+0 2 * * * mysqldump pilestonebd | gzip > /backup/pilestonebd-$(date +\%F).sql.gz
 0 3 * * * rsync -a /var/www/html/residential/backend/storage/app/public/ /backup/storage/
 EOF
 ) | sudo crontab -
@@ -772,7 +849,7 @@ Unless a row says otherwise: `php artisan ...` runs in `/var/www/html/residentia
 | `nginx -t`: `unknown directive "oserver"` (or any other stray letters in line 1) | Something got typed into the file while editing it with an editor (in `nano` the plain letter `o` types an `o`; saving is `Ctrl`+`O`). Write the file again with the `sudo tee` command of Step 9, or fix the one line: `sudo sed -i --follow-symlinks '1s/^oserver/server/' /etc/nginx/sites-available/residential`, then `sudo nginx -t && sudo systemctl reload nginx` |
 | `supervisorctl`: `unix:///var/run/supervisor.sock no such file`, or the worker is not listed | Supervisor is not running: `sudo systemctl enable --now supervisor`, then redo Step 8.1 (the file is written with `sudo tee`, nothing to save in an editor) |
 | `Failed to enable unit: Unit file supervisor.service does not exist` | Supervisor is not installed (the `apt install` line of Step 3 stopped early). `sudo apt update && sudo apt install -y supervisor`. If apt says `Unable to locate package`: `sudo add-apt-repository -y universe && sudo apt update`, then install again. Then `sudo systemctl enable --now supervisor` |
-| 502 Bad Gateway | On `/admin` or `/api/v1`: check `sudo systemctl status php8.3-fpm` and `/run/php/php8.3-fpm.sock`. On `/`: check `pm2 status` (`127.0.0.1:3000`) |
+| 502 Bad Gateway | On `/admin` or `/api/v1`: check `sudo systemctl status php8.3-fpm` and `/run/php/php8.3-fpm.sock`. On `/`: check `pm2 status` (`127.0.0.1:3000`, or your `WEB_PORT`, which must match `proxy_pass` in `/etc/nginx/sites-available/residential`) |
 | 500 error on `/admin` or `/api/v1`, no details on screen | Read the newest file in `/var/www/html/residential/backend/storage/logs/` (`laravel.log` or `laravel-YYYY-MM-DD.log`, see the file table at the top). A `Permission denied` there means `storage/` belongs to the wrong user: run Step 7.4 again |
 | Plain page `Server Error` (Laravel's 500) but the log has no new line for it | PHP-FPM (`www-data`) could not write the log, so the error vanished. Run on the server, any folder: `ls -l /var/www/html/residential/backend/storage/logs/`. A log file owned by `root` (made by an `artisan` command run as root) is the cause. Fix, any folder: `sudo chown -R www-data:www-data /var/www/html/residential/backend/storage /var/www/html/residential/backend/bootstrap/cache`. Repeat the page request: the real error now appears in the log. Prevent it by running that `chown` after every `artisan` run as root (it is already in the Update procedure) |
 | `git pull` / `git clone` / `composer install` / `npm ci` fails with `Could not resolve host: github.com` (or `packagist.org`, `registry.npmjs.org`) | The server cannot turn names into addresses (DNS), or it has no internet at all. Not a git or project problem. Run on the server, any folder: `ping -c 2 8.8.8.8` (internet?) and `getent hosts github.com` (DNS?). **Ping works, `getent` prints nothing** = DNS is missing: `ip -br a` shows the network card name (for example `ens18`), then `sudo resolvectl dns ens18 8.8.8.8 1.1.1.1` and repeat `getent hosts github.com` (it must print an address; the setting is lost at reboot). Make it permanent, any folder: `sudo mkdir -p /etc/systemd/resolved.conf.d && printf '[Resolve]\nDNS=8.8.8.8 1.1.1.1\n' | sudo tee /etc/systemd/resolved.conf.d/dns.conf && sudo systemctl restart systemd-resolved`. **Ping fails too** = no way out to the internet: `ip route` must show a `default via <router-ip>` line; if not, the cable, the router or the server's network setting is the cause (ask whoever runs the office network). A router or firewall that blocks `github.com` also gives this error; then ask for it to be allowed, or copy the code from your PC with `rsync` instead of `git pull` |

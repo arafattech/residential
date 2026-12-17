@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // PM2 process file: plain CommonJS run by PM2 on the server, not part of the app.
+    "ecosystem.config.js",
   ]),
 ]);
 
