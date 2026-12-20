@@ -41,7 +41,8 @@ return [
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),
-            'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/storage',
+            // a trailing /api/v1 on APP_URL is dropped (see config/app.php): the files are served at https://site/storage/...
+            'url' => rtrim(preg_replace('#/api/v1/?$#', '', (string) env('APP_URL', 'http://localhost')), '/').'/storage',
             'visibility' => 'public',
             'throw' => false,
             'report' => false,

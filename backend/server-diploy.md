@@ -17,6 +17,7 @@ Whole project on one Ubuntu server under **`http://test.residential.lan`**:
 
 > **Important (`APP_URL` vs `API_URL`):**
 > - In **`backend/.env`**: set `APP_URL=http://test.residential.lan` (**without** `/api/v1`, and with `http://`). Laravel uses `APP_URL` for `/admin/login`, `/admin-ui/...`, and `/storage/...` image URLs.
+> - If `APP_URL` ends in `/api/v1` by mistake (for example `https://pilestonebd.com/api/v1`), the code drops that part (`config/app.php` and `config/filesystems.php`), so images still come out as `https://pilestonebd.com/storage/...`. After a `git pull` of that change run `php artisan optimize:clear && php artisan optimize` in **`/var/www/html/residential/backend`** (the old value is cached). Keep `APP_URL` clean anyway.
 > - In **`frontend/.env.production`**: set `API_URL=http://test.residential.lan/api/v1` (**with** `/api/v1`, and with `http://`). Next.js uses `API_URL` to call the Laravel API.
 
 ---

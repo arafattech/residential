@@ -52,7 +52,9 @@ return [
     |
     */
 
-    'url' => env('APP_URL', 'http://localhost'),
+    // APP_URL is the address of the website, not of the API. A trailing /api/v1 (easy to copy from the frontend's API_URL) is dropped,
+    // so the media links come out as https://site/storage/... and the brochure link is not doubled. Same rule in config/filesystems.php.
+    'url' => rtrim(preg_replace('#/api/v1/?$#', '', (string) env('APP_URL', 'http://localhost')), '/'),
 
     /*
     |--------------------------------------------------------------------------
