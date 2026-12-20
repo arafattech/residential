@@ -8,12 +8,16 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * The starting pages of the website: Home, Who We Are, Our Services, Our Equipment, Our Team, Our Clients, Projects (its header),
- * Contact and Contact Us.
+ * The starting pages of the website, one for each address the seeded menu (SiteDefaultsSeeder) links to: Home, Who We Are,
+ * Our Services, Our Equipment, Our Team, Our Clients, Projects (its header), Contact Us and Privacy Policy.
  *
- * A new database has no pages at all, and the admin cannot create these ones (only edit them), so every menu link would answer
- * "not found". The pages are in database/seeders/assets/pages/pages.json and their images in assets/pages/images/ (both kept in
- * git); an image keeps the same path on the public disk (storage/app/public, which git ignores), so no file is copied by hand.
+ * A new database has no pages at all, and the admin cannot create Home or the Projects list (only edit them), so every menu
+ * link would answer "not found". The pages are in database/seeders/assets/pages/pages.json and their images in
+ * assets/pages/images/ (both kept in git); an image keeps the same path on the public disk (storage/app/public, which git
+ * ignores), so no file is copied by hand.
+ *
+ * Every page but Home and Projects is saved as a page "made in the admin" (data.custom), so the admin can edit, rename and
+ * delete it like any page it made itself.
  *
  * Safe to re-run: a page whose address already exists (the admin may have edited it) is never touched, and an image already on
  * the disk is never replaced. A featured project or team member that is not in the database yet is simply left out of the page.

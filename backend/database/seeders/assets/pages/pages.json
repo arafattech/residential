@@ -278,7 +278,8 @@
     "seo_title": "About Pilestone",
     "seo_description": "Pilestone Engineering & Construction is an independent Bangladesh firm working across engineering, geotechnical investigation, hydrology, surveying and construction.",
     "data": {
-      "page_brief": "Engineering and construction firm in Bangladesh"
+      "page_brief": "Engineering and construction firm in Bangladesh",
+      "custom": true
     },
     "blocks": [
       {
@@ -351,11 +352,13 @@
   {
     "slug": "our-teams",
     "path": "about-us/our-teams",
-    "type": "team_index",
+    "type": "basic",
     "title": "Our Team",
     "seo_title": "Our Team",
     "seo_description": "Leadership and team at Pilestone.",
-    "data": null,
+    "data": {
+      "custom": true
+    },
     "blocks": [
       {
         "id": "67a25838-a33a-4ce7-a26b-4190ce233001",
@@ -399,7 +402,8 @@
     "seo_title": "Our Equipment",
     "seo_description": "Pilestone piling equipment and site machinery register.",
     "data": {
-      "page_brief": ""
+      "page_brief": "",
+      "custom": true
     },
     "blocks": [
       {
@@ -606,7 +610,8 @@
     "seo_title": "Our Services",
     "seo_description": "Piling, load testing, soil testing, geotechnical investigation, hydrology and surveying services across Bangladesh.",
     "data": {
-      "page_brief": ""
+      "page_brief": "",
+      "custom": true
     },
     "blocks": [
       {
@@ -697,7 +702,8 @@
     "seo_title": "Our Clients",
     "seo_description": "Major clients and joint-venture partners of Pilestone.",
     "data": {
-      "page_brief": ""
+      "page_brief": "",
+      "custom": true
     },
     "blocks": [
       {
@@ -1101,19 +1107,6 @@
     "og_image": null
   },
   {
-    "slug": "contact",
-    "path": "contact",
-    "type": "basic",
-    "title": "Contact",
-    "seo_title": null,
-    "seo_description": null,
-    "data": {
-      "page_brief": ""
-    },
-    "blocks": [],
-    "og_image": null
-  },
-  {
     "slug": "contact-us",
     "path": "contact/contact-us",
     "type": "basic",
@@ -1121,7 +1114,8 @@
     "seo_title": "Contact Us",
     "seo_description": "Contact Pilestone Engineering & Construction, House 19, Road 1, Block C, Banasree, Dhaka 1219.",
     "data": {
-      "page_brief": "Request a consultation"
+      "page_brief": "Request a consultation",
+      "custom": true
     },
     "blocks": [
       {
@@ -1154,6 +1148,38 @@
           "title": "FIND US"
         },
         "type": "map"
+      }
+    ],
+    "og_image": null
+  },
+  {
+    "slug": "privacy-policy",
+    "path": "privacy-policy",
+    "type": "basic",
+    "title": "Privacy Policy",
+    "seo_title": "Privacy Policy | Pilestone",
+    "seo_description": "How Pilestone collects, uses and protects the information you send through this website.",
+    "data": {
+      "page_brief": "",
+      "custom": true
+    },
+    "blocks": [
+      {
+        "id": "520e4d77-ad4a-4a88-af5e-771eaa485870",
+        "type": "banner",
+        "data": {
+          "title": "Privacy Policy",
+          "image": null,
+          "is_hidden": false
+        }
+      },
+      {
+        "id": "c2cb6192-193d-4523-8b19-73bb3d49f9f4",
+        "type": "richtext",
+        "data": {
+          "text": "<h2>Who we are</h2><p>This website is run by Pilestone Engineering &amp; Construction, Dhaka, Bangladesh. This page explains what personal information the website collects and what we do with it.</p><h2>What we collect</h2><ul><li><strong>Contact and consultation forms:</strong> your name, email address, phone number and the message you write.</li><li><strong>Job applications:</strong> the details you type and the CV or documents you upload.</li><li><strong>Visit data:</strong> pages visited, device and browser type, collected through cookies and analytics tools when they are switched on for this website.</li></ul><h2>How we use it</h2><p>We use the information to answer your enquiry, to consider your job application, to keep the website secure and working, and to understand which pages are useful. We do not sell your personal information.</p><h2>Sharing</h2><p>We share information only with the people who help us run the website and answer you (for example hosting and email services), or when the law requires it.</p><h2>Cookies</h2><p>The website may use cookies for basic operation and for visit statistics. You can block or delete cookies in your browser settings; the website still works without them.</p><h2>Keeping and removing your information</h2><p>We keep enquiries and applications only as long as we need them for the reason you sent them. To see, correct or delete what we hold about you, write to us at the email address on the Contact Us page.</p><h2>Changes</h2><p>We may update this page. The latest version is always the one on this address.</p>",
+          "is_hidden": false
+        }
       }
     ],
     "og_image": null
