@@ -1,0 +1,1161 @@
+[
+  {
+    "slug": "home",
+    "path": "home",
+    "type": "home",
+    "title": "Home",
+    "seo_title": "Pilestone | Engineering & Construction in Bangladesh",
+    "seo_description": "Pilestone provides geotechnical investigation, piling, structural engineering, hydrology and surveying services for construction projects across Bangladesh.",
+    "data": null,
+    "blocks": [
+      {
+        "id": "3da7a802-2ea8-4894-881e-3a95381eea56",
+        "data": {
+          "title": "Strong foundations",
+          "slides": [
+            {
+              "image": {
+                "alt": "Pilestone rotary piling rigs and deep foundation works in Bangladesh",
+                "path": "home/home-slider-1.webp",
+                "width": 2560,
+                "height": 1100
+              }
+            },
+            {
+              "image": {
+                "alt": "High-rise commercial and residential foundation construction in Dhaka",
+                "path": "home/home-slider-2.webp",
+                "width": 2560,
+                "height": 1100
+              }
+            },
+            {
+              "image": {
+                "alt": "Major steel truss river bridge infrastructure in Bangladesh",
+                "path": "home/home-slider-3.webp",
+                "width": 2560,
+                "height": 1100
+              }
+            },
+            {
+              "image": {
+                "alt": "Heavy hydraulic excavation and geotechnical earthworks machinery",
+                "path": "home/home-slider-4.webp",
+                "width": 2560,
+                "height": 1100
+              }
+            }
+          ],
+          "is_hidden": false
+        },
+        "type": "hero"
+      },
+      {
+        "id": "120058a4-e01d-4aa3-ab16-cfd9ad9f75c4",
+        "data": {
+          "text": "Pilestone is an independent Bangladesh firm offering geotechnical investigation, engineering and construction, hydrology and surveying. The best projects begin with a clear understanding of what lies beneath.",
+          "image": {
+            "path": "pilestone/images/about-piling-rig-intro.webp"
+          },
+          "marquee": [
+            "Geotechnical Investigation",
+            "Piling & Foundation Works",
+            "Hydrology & Water",
+            "Surveying & Land",
+            "Safety & Quality"
+          ],
+          "vimeo_id": null,
+          "is_hidden": false,
+          "video_file": null
+        },
+        "type": "intro"
+      },
+      {
+        "id": "623f9ea3-816b-447a-8e8e-63d43d2b23cd",
+        "data": {
+          "items": [
+            {
+              "project": "hydrochina",
+              "video_file": null,
+              "mobile_image": {
+                "path": "pilestone/images/project-hydrochina-mobile.webp"
+              },
+              "video_poster": null,
+              "background_image": {
+                "path": "pilestone/images/project-hydrochina.webp"
+              }
+            },
+            {
+              "project": "purbachal",
+              "video_file": null,
+              "mobile_image": {
+                "path": "pilestone/images/project-purbachal-mobile.webp"
+              },
+              "video_poster": null,
+              "background_image": {
+                "path": "pilestone/images/project-purbachal.webp"
+              }
+            },
+            {
+              "project": "the-regal",
+              "video_file": null,
+              "mobile_image": {
+                "path": "pilestone/images/project-regal-mobile.webp"
+              },
+              "video_poster": null,
+              "background_image": {
+                "path": "pilestone/images/project-regal.webp"
+              }
+            }
+          ],
+          "title": "Featured Projects",
+          "is_hidden": false
+        },
+        "type": "featured_projects"
+      },
+      {
+        "id": "b1f313f9-b0ed-47da-af44-56d037e6cb8d",
+        "data": {
+          "image": {
+            "path": "pilestone/images/equipment-piling-site.webp"
+          },
+          "items": [
+            {
+              "label": "Years of Field Experience",
+              "value": 25,
+              "prefix": null,
+              "suffix": "+"
+            },
+            {
+              "label": "Completed Projects",
+              "value": 2500,
+              "prefix": null,
+              "suffix": "+"
+            },
+            {
+              "label": "Piling Rig Machines",
+              "value": 26,
+              "prefix": null,
+              "suffix": null
+            },
+            {
+              "label": "Equipment & Machinery Entries",
+              "value": 19,
+              "prefix": null,
+              "suffix": null
+            }
+          ],
+          "heading": "Built On\n**Evidence,** Made\nFor The **Long Run**",
+          "is_hidden": false
+        },
+        "type": "stats"
+      },
+      {
+        "id": "7695b164-494e-47ad-bf73-d968d323a276",
+        "data": {
+          "title": "Projects",
+          "is_hidden": false
+        },
+        "type": "projects_map"
+      },
+      {
+        "id": "b18ab979-03d0-4f0e-b89e-9404a6a2d204",
+        "data": {
+          "items": [
+            {
+              "name": "Piling & Foundation",
+              "image": {
+                "path": "pilestone/images/drilling-rig.webp"
+              },
+              "companies": [
+                {
+                  "url": "/about-us/our-services",
+                  "label": "Cast-in-Situ Piling Work"
+                },
+                {
+                  "url": "/about-us/our-services",
+                  "label": "Driving of Precast Piling Work"
+                },
+                {
+                  "url": "/about-us/our-services",
+                  "label": "PHC HSPD Pile Driving"
+                }
+              ]
+            },
+            {
+              "name": "Testing",
+              "image": {
+                "path": "pilestone/images/equipment-piling-site-card.webp"
+              },
+              "companies": [
+                {
+                  "url": "/about-us/our-services",
+                  "label": "Soil Test"
+                },
+                {
+                  "url": "/about-us/our-services",
+                  "label": "Load Test"
+                },
+                {
+                  "url": "/about-us/our-services",
+                  "label": "Lateral Pile Load Test"
+                },
+                {
+                  "url": "/about-us/our-services",
+                  "label": "Static Axial Compression Test"
+                }
+              ]
+            },
+            {
+              "name": "Geotechnical & Engineering",
+              "image": {
+                "path": "pilestone/images/about-piling-rig-card.webp"
+              },
+              "companies": [
+                {
+                  "url": "/about-us/our-services",
+                  "label": "Geotechnical Investigation"
+                },
+                {
+                  "url": "/about-us/our-services",
+                  "label": "Engineering & Construction"
+                }
+              ]
+            },
+            {
+              "name": "Hydrology & Surveying",
+              "image": {
+                "path": "pilestone/images/surveying-team-card.webp"
+              },
+              "companies": [
+                {
+                  "url": "/about-us/our-services",
+                  "label": "Hydrology & Water"
+                },
+                {
+                  "url": "/about-us/our-services",
+                  "label": "Surveying & Land"
+                }
+              ]
+            }
+          ],
+          "title": "OUR SERVICES",
+          "is_hidden": false
+        },
+        "type": "businesses"
+      },
+      {
+        "id": "e7fa0429-47b5-433b-abc1-53e28b001cf8",
+        "data": {
+          "image": {
+            "path": "pilestone/images/drilling-rig-connect.webp"
+          },
+          "links": [
+            {
+              "url": "/contact/contact-us",
+              "brief": "Tell us about your site and we will help you work out the right service.",
+              "title": "Contact Us"
+            },
+            {
+              "url": "/about-us/our-services",
+              "brief": "Choose a service to read what it includes.",
+              "title": "Our Services"
+            }
+          ],
+          "title": "Request a consultation",
+          "is_hidden": false
+        },
+        "type": "connect"
+      }
+    ],
+    "og_image": null
+  },
+  {
+    "slug": "our-story",
+    "path": "about-us/our-story",
+    "type": "basic",
+    "title": "Who We Are",
+    "seo_title": "About Pilestone",
+    "seo_description": "Pilestone Engineering & Construction is an independent Bangladesh firm working across engineering, geotechnical investigation, hydrology, surveying and construction.",
+    "data": {
+      "page_brief": "Engineering and construction firm in Bangladesh"
+    },
+    "blocks": [
+      {
+        "id": "07d4137d-a99b-4bce-8161-cfa34be235fc",
+        "data": {
+          "image": {
+            "alt": "Piling rig and crew on foundation site",
+            "path": "pilestone/images/about-piling-rig-banner.webp",
+            "width": 2560,
+            "height": 1440
+          },
+          "title": "About Pilestone"
+        },
+        "type": "banner"
+      },
+      {
+        "id": "a7a4bd16-cd22-4a98-b302-a33445103a9f",
+        "data": {
+          "text": "<p>The best projects begin with a clear understanding of what lies beneath.</p><p>Pilestone Engineering &amp; Construction is an independent Bangladesh firm working across architectural and structural engineering, geotechnical investigation, hydrology, surveying and construction. Our qualified engineers, architects, geotechnologists and hydrologists bring technical study and practical site experience together.</p><p>We support public, semi-government and private projects with impartial advice, specialist investigation and construction capability — carefully coordinated from the first survey to the foundation works.</p>",
+          "image": {
+            "alt": "Yellow piling rig and crane with a suspended concrete pile",
+            "path": "pilestone/images/about-piling-rig.webp",
+            "width": 1200,
+            "height": 1800
+          },
+          "title": "Engineering and construction firm in Bangladesh"
+        },
+        "type": "story"
+      },
+      {
+        "id": "9b492cc8-37bd-4fc4-95db-c941adf6d804",
+        "data": {
+          "items": [
+            {
+              "text": "Deliver reliable construction and engineering solutions with safety, precision and durability at the heart of every project.",
+              "image": {
+                "alt": "Pilestone foundation works",
+                "path": "pilestone/images/hero-foundation-card.webp",
+                "width": 1500,
+                "height": 1275
+              },
+              "title": "Our Mission"
+            },
+            {
+              "text": "Help shape a resilient built environment through innovation, sustainable practice and lasting trust.",
+              "image": {
+                "alt": "Piling equipment at a construction site",
+                "path": "pilestone/images/drilling-rig-card.webp",
+                "width": 1500,
+                "height": 1275
+              },
+              "title": "Our Vision"
+            }
+          ]
+        },
+        "type": "vision_mission"
+      },
+      {
+        "id": "1d388165-6ae7-4b6d-9aa1-886fef256a0b",
+        "data": {
+          "left": "<p>Conventional investigation, site observation and specialist testing give the design team a dependable basis for decisions. We believe in evidence that can be understood, reviewed and used on the ground.</p>",
+          "right": "<p><strong>A /</strong> Site-specific investigation</p><p><strong>B /</strong> Clear technical advice</p><p><strong>C /</strong> Practical construction delivery</p>",
+          "title": "Investigate first, then build"
+        },
+        "type": "columns"
+      }
+    ],
+    "og_image": null
+  },
+  {
+    "slug": "our-teams",
+    "path": "about-us/our-teams",
+    "type": "team_index",
+    "title": "Our Team",
+    "seo_title": "Our Team",
+    "seo_description": "Leadership and team at Pilestone.",
+    "data": null,
+    "blocks": [
+      {
+        "id": "67a25838-a33a-4ce7-a26b-4190ce233001",
+        "data": {
+          "image": {
+            "alt": "Pilestone engineering team and piling site",
+            "path": "pilestone/images/about-piling-rig-banner.webp",
+            "width": 2560,
+            "height": 1440
+          },
+          "title": "Leadership And Team"
+        },
+        "type": "banner"
+      },
+      {
+        "id": "f439b62f-48f4-4ef2-8143-607f807a240a",
+        "data": {
+          "group": "board",
+          "title": "Leadership",
+          "dimmed": false
+        },
+        "type": "team"
+      },
+      {
+        "id": "b3aac687-eb0f-4499-94f9-f39e71f5ea3c",
+        "data": {
+          "left": "<p>Design, engineering, planning, project management, production, QA/QC and site implementation — backed by the professional staff and specialist associates described in our company profile.</p>",
+          "right": "",
+          "title": "A multidisciplinary team"
+        },
+        "type": "columns"
+      }
+    ],
+    "og_image": null
+  },
+  {
+    "slug": "our-equipment",
+    "path": "about-us/our-equipment",
+    "type": "basic",
+    "title": "Our Equipment",
+    "seo_title": "Our Equipment",
+    "seo_description": "Pilestone piling equipment and site machinery register.",
+    "data": {
+      "page_brief": ""
+    },
+    "blocks": [
+      {
+        "id": "770da6bf-a78b-4aeb-9991-5c127f7aec3a",
+        "data": {
+          "image": {
+            "path": "pilestone/images/equipment-piling-banner.webp"
+          },
+          "title": "Our Equipment",
+          "is_hidden": false
+        },
+        "type": "banner"
+      },
+      {
+        "id": "1ec362c1-0889-4719-86f3-b38e981d7019",
+        "data": {
+          "text": "<p>Our dedicated piling equipment and supporting site machinery are ready to support investigation and foundation works.</p>",
+          "title": "Piling equipment and site machinery",
+          "is_hidden": false
+        },
+        "type": "intro"
+      },
+      {
+        "id": "equipment-cards",
+        "data": {
+          "items": [
+            {
+              "text": "<p>500 ton capacity — Hydraulic Static Pile Driving Machine.</p>",
+              "badge": "500 ton",
+              "image": {
+                "path": "pilestone/images/equipment/sunward-hspd.webp"
+              },
+              "title": "Sunward HSPD"
+            },
+            {
+              "text": "<p>460 ton capacity — Hydraulic Static Pile Driving Machine.</p>",
+              "badge": "460 ton",
+              "image": {
+                "path": "pilestone/images/equipment/zovi-hspd.webp"
+              },
+              "title": "Zovi HSPD"
+            },
+            {
+              "text": "<p>MS tripod, 8 in × 47 ft, with accessories.</p>",
+              "badge": "24 sets",
+              "image": {
+                "path": "pilestone/images/equipment/ms-tripod.webp"
+              },
+              "title": "MS tripod"
+            },
+            {
+              "text": "<p>Single-drum friction mechanical winch, electric / engine driven.</p>",
+              "badge": "17 sets",
+              "image": {
+                "path": "pilestone/images/equipment/friction-winch.webp"
+              },
+              "title": "Friction winch"
+            },
+            {
+              "text": "<p>Three-cylinder internal-combustion diesel engine.</p>",
+              "badge": "30 sets",
+              "image": {
+                "path": "pilestone/images/equipment/diesel-engine-3cyl.webp"
+              },
+              "title": "3-cylinder diesel engine"
+            },
+            {
+              "text": "<p>Two-cylinder internal-combustion diesel engine.</p>",
+              "badge": "16 nos",
+              "image": {
+                "path": "pilestone/images/equipment/diesel-engine-2cyl.webp"
+              },
+              "title": "2-cylinder diesel engine"
+            },
+            {
+              "text": "<p>Single-cylinder internal-combustion diesel engine.</p>",
+              "badge": "13 nos",
+              "image": {
+                "path": "pilestone/images/equipment/diesel-engine-1cyl.webp"
+              },
+              "title": "1-cylinder diesel engine"
+            },
+            {
+              "text": "<p>High-pressure mud circulation pump.</p>",
+              "badge": "45 nos",
+              "image": {
+                "path": "pilestone/images/equipment/mud-pump.webp"
+              },
+              "title": "Mud circulation pump"
+            },
+            {
+              "text": "<p>Derrick for driving pre-cast pile.</p>",
+              "badge": "8 nos",
+              "image": {
+                "path": "pilestone/images/equipment/pile-derrick.webp"
+              },
+              "title": "Pile-driving derrick"
+            },
+            {
+              "text": "<p>Drop hammer, assorted weights.</p>",
+              "badge": "8 nos",
+              "image": {
+                "path": "pilestone/images/equipment/drop-hammer.webp"
+              },
+              "title": "Drop hammer"
+            },
+            {
+              "text": "<p>High-pressure water-jetting pump for pre-cast pile.</p>",
+              "badge": "7 nos",
+              "image": {
+                "path": "pilestone/images/equipment/water-jet-pump.webp"
+              },
+              "title": "Water-jetting pump"
+            },
+            {
+              "text": "<p>Diesel-engine generator, assorted capacity.</p>",
+              "badge": "9 nos",
+              "image": {
+                "path": "pilestone/images/equipment/generator.webp"
+              },
+              "title": "Diesel generator"
+            },
+            {
+              "text": "<p>Electric welding transformer, assorted capacity.</p>",
+              "badge": "15 nos",
+              "image": {
+                "path": "pilestone/images/equipment/welding-transformer.webp"
+              },
+              "title": "Welding transformer"
+            },
+            {
+              "text": "<p>Hydraulic pile-load-test jack, up to 300 MT.</p>",
+              "badge": "9 nos",
+              "image": {
+                "path": "pilestone/images/equipment/load-test-jack.webp"
+              },
+              "title": "Load-test jack"
+            },
+            {
+              "text": "<p>Cast-in-situ pile accessories: tremie, drill rods, funnel, bucket &amp; hose.</p>",
+              "badge": "24 sets",
+              "image": {
+                "path": "pilestone/images/equipment/pile-accessories.webp"
+              },
+              "title": "Cast-in-situ accessories"
+            },
+            {
+              "text": "<p>Hydraulic machine.</p>",
+              "badge": "2 sets",
+              "image": {
+                "path": "pilestone/images/equipment/hydraulic-machine.webp"
+              },
+              "title": "Hydraulic machine"
+            },
+            {
+              "text": "<p>Dump truck.</p>",
+              "badge": "5 pieces",
+              "image": {
+                "path": "pilestone/images/equipment/dump-truck.webp"
+              },
+              "title": "Dump truck"
+            },
+            {
+              "text": "<p>Pick-up.</p>",
+              "badge": "3 pieces",
+              "image": {
+                "path": "pilestone/images/equipment/pick-up.webp"
+              },
+              "title": "Pick-up"
+            },
+            {
+              "text": "<p>Excavator (Sumitomo .5MM).</p>",
+              "badge": "2 pieces",
+              "image": {
+                "path": "pilestone/images/equipment/excavator.webp"
+              },
+              "title": "Excavator"
+            }
+          ],
+          "columns": 4,
+          "is_hidden": false
+        },
+        "type": "cards"
+      },
+      {
+        "id": "94ef240c-66b6-42ea-97f8-7cac1e1d7a57",
+        "data": {
+          "image": {
+            "path": "pilestone/images/equipment-loader-wide.webp"
+          },
+          "title": null,
+          "is_hidden": false
+        },
+        "type": "full_image"
+      }
+    ],
+    "og_image": null
+  },
+  {
+    "slug": "our-services",
+    "path": "about-us/our-services",
+    "type": "basic",
+    "title": "Our Services",
+    "seo_title": "Our Services",
+    "seo_description": "Piling, load testing, soil testing, geotechnical investigation, hydrology and surveying services across Bangladesh.",
+    "data": {
+      "page_brief": ""
+    },
+    "blocks": [
+      {
+        "id": "60014807-4cb9-4299-bd27-f7fd838890b5",
+        "data": {
+          "image": {
+            "alt": "Piling equipment at a construction site",
+            "path": "pilestone/images/drilling-rig-banner.webp",
+            "width": 2560,
+            "height": 1440
+          },
+          "title": "Our Services"
+        },
+        "type": "banner"
+      },
+      {
+        "id": "7b97c0af-22c8-49c6-b7c9-fa6c45e9859e",
+        "data": {
+          "text": "Choose a service to read what it includes.",
+          "image": {
+            "alt": "Pilestone surveying and geotechnical engineering team on site",
+            "path": "pilestone/images/services-values.webp",
+            "width": 1400,
+            "height": 933
+          },
+          "items": [
+            {
+              "text": "Pile Stone Engineering and Construction Firm is a trusted name in cast-in-situ piling, backed by extensive industry experience and a strong track record of successful projects across Bangladesh. With a fleet of 26 piling rig machines, we have substantial operational capacity to undertake large-scale foundation projects efficiently. Our experienced technical team and skilled workforce are committed to delivering reliable piling solutions while maintaining high standards of quality, safety, and precision. From commercial high-rise buildings to industrial and infrastructure developments, we provide dependable foundation solutions tailored to each project’s requirements.",
+              "title": "Cast-in-Situ Piling Work"
+            },
+            {
+              "text": "We install precast concrete piles to provide dependable foundation support for buildings, industrial facilities and infrastructure. Our team coordinates pile handling, positioning, alignment and driving with the project’s design and ground conditions, with a focus on safe working practices, quality workmanship and efficient site delivery.",
+              "title": "Driving of Precast Piling Work"
+            },
+            {
+              "text": "Pile Stone Engineering and Construction Firm provides professional PHC (Prestressed High-Strength Concrete) pile driving services using the HSPD (Hydraulic Static Pile Driving) method. Our services focus on efficient pile installation, minimal vibration and noise, and reliable foundation support for residential, commercial, and industrial projects. We are committed to precision, quality, and safety to ensure durable foundations and long-term structural stability.",
+              "title": "PHC HSPD Pile Driving"
+            },
+            {
+              "text": "Our soil testing and geotechnical investigation services help establish the ground conditions needed for informed foundation decisions. Services include boreholes, SPT and CPT, soil sampling and laboratory testing to assess soil characteristics. The investigation scope is tailored to the site and proposed structure, providing engineers with evidence to guide foundation planning.",
+              "title": "Soil Test"
+            },
+            {
+              "text": "We provide pile and foundation load testing, including static axial compression and lateral pile load tests, to help engineers assess load response and settlement. Testing supports foundation design verification and construction quality control, with the scope and test arrangements planned around the project’s requirements.",
+              "title": "Load Test"
+            },
+            {
+              "text": "The Lateral Pile Load Test evaluates a pile's capacity to resist horizontal (lateral) forces, simulating real-world conditions like wind or earthquakes. Lateral loads are applied incrementally, and the pile's displacement is measured. This test is crucial for designing foundations in areas exposed to lateral forces, ensuring stability and safety for structures such as bridges and high-rise buildings. It is time-consuming, expensive, and requires specialized equipment.",
+              "title": "Lateral Pile Load Test"
+            },
+            {
+              "text": "The Static Axial Compression Test assesses the vertical load-bearing capacity of piles or foundation elements. A controlled axial load is applied gradually, and the settlement or displacement is measured at each increment. This test helps determine if the foundation can support the design loads without excessive settlement or failure.",
+              "title": "Static Axial Compression Test"
+            },
+            {
+              "text": "Deep Water Well Design and Regeneration involves drilling wells to access deep groundwater, installing casings and pumps, and ensuring optimal performance through maintenance and regeneration. The process includes site selection, drilling, casing, screening, and well development. Over time, wells may experience decreased efficiency due to clogging or mineral buildup, requiring regeneration methods like chemical treatment, hydraulic fracturing, and mechanical cleaning. Regular maintenance ensures long-term well performance. These wells provide reliable water for agriculture, municipalities, and industries but can be costly and require ongoing care to prevent over-extraction and contamination.",
+              "title": "Installation of Deep Water Well Design & Regeneration"
+            },
+            {
+              "text": "Conventional subsurface investigation, boreholes, SPT and CPT, soil sampling, water-table measurement, geophysical surveys and laboratory soil testing. Specialist services include screw plate and plate bearing tests, dynamic cone penetration, compaction tests, and ground improvement design and application.",
+              "title": "Geotechnical Investigation"
+            },
+            {
+              "text": "Architectural, superstructure and structural design, cast-in-situ piling and pre-cast pile driving. Foundation verification includes static axial compression, lateral pile load tests, full-scale footing loading and slab load tests, supported by practical construction delivery.",
+              "title": "Engineering & Construction"
+            },
+            {
+              "text": "Hydrological surveys, deep-tube well design and regeneration, subsurface water detection, geo-physical electrical logging and water-quality testing.",
+              "title": "Hydrology & Water"
+            },
+            {
+              "text": "Land surveys, mapping and contouring, drainage systems, feasibility studies and field measurement for development and infrastructure planning.",
+              "title": "Surveying & Land"
+            }
+          ],
+          "title": "Our services"
+        },
+        "type": "values"
+      }
+    ],
+    "og_image": null
+  },
+  {
+    "slug": "our-clients",
+    "path": "about-us/our-clients",
+    "type": "basic",
+    "title": "Our Clients",
+    "seo_title": "Our Clients",
+    "seo_description": "Major clients and joint-venture partners of Pilestone.",
+    "data": {
+      "page_brief": ""
+    },
+    "blocks": [
+      {
+        "id": "01bba8a8-dcb7-428f-9bb0-7e9e9aed289a",
+        "data": {
+          "image": null,
+          "title": "Our Clients",
+          "is_hidden": false
+        },
+        "type": "banner"
+      },
+      {
+        "id": "c24a97ab-e8b9-4ff0-91d4-91b80f090aed",
+        "data": {
+          "text": "Leading developers, manufacturers and public institutions that have trusted Pilestone with their foundations.",
+          "title": "MAJOR CLIENTS",
+          "images": [
+            {
+              "alt": "Shanta",
+              "path": "pilestone/images/clients/client-84.png",
+              "width": 300,
+              "height": 168
+            },
+            {
+              "alt": "National Development Engineers Ltd.",
+              "path": "pilestone/images/clients/client-87.png",
+              "width": 225,
+              "height": 225
+            },
+            {
+              "alt": "Rangs Properties",
+              "path": "pilestone/images/clients/client-86.png",
+              "width": 225,
+              "height": 225
+            },
+            {
+              "alt": "Beximco Engineering Limited",
+              "path": "pilestone/images/clients/client-83.png",
+              "width": 350,
+              "height": 144
+            },
+            {
+              "alt": "Partex Group",
+              "path": "pilestone/images/clients/client-97.png",
+              "width": 345,
+              "height": 305
+            },
+            {
+              "alt": "Bashundhara Group",
+              "path": "pilestone/images/clients/client-bashundhara.png",
+              "width": 438,
+              "height": 86
+            },
+            {
+              "alt": "BTI",
+              "path": "pilestone/images/clients/client-bti.png",
+              "width": 144,
+              "height": 161
+            },
+            {
+              "alt": "JCX",
+              "path": "pilestone/images/clients/client-jcx.png",
+              "width": 198,
+              "height": 198
+            },
+            {
+              "alt": "Asset Developments",
+              "path": "pilestone/images/clients/client-asset-developments.png",
+              "width": 302,
+              "height": 120
+            },
+            {
+              "alt": "Concord",
+              "path": "pilestone/images/clients/client-concord.png",
+              "width": 440,
+              "height": 189
+            },
+            {
+              "alt": "Fakir Fashion",
+              "path": "pilestone/images/clients/client-fakir-fashion.png",
+              "width": 253,
+              "height": 196
+            },
+            {
+              "alt": "Urban Structure & Development Ltd.",
+              "path": "pilestone/images/clients/client-urban.png",
+              "width": 204,
+              "height": 188
+            },
+            {
+              "alt": "Union Garden City",
+              "path": "pilestone/images/clients/client-85.png",
+              "width": 225,
+              "height": 225
+            },
+            {
+              "alt": "Cocola",
+              "path": "pilestone/images/clients/client-94.png",
+              "width": 200,
+              "height": 200
+            },
+            {
+              "alt": "Eastern Housing Limited",
+              "path": "pilestone/images/clients/client-104.png",
+              "width": 286,
+              "height": 164
+            },
+            {
+              "alt": "Banasree Society",
+              "path": "pilestone/images/clients/client-105.png",
+              "width": 225,
+              "height": 225
+            },
+            {
+              "alt": "Client crest from the company profile",
+              "path": "pilestone/images/clients/client-98.png",
+              "width": 299,
+              "height": 168
+            },
+            {
+              "alt": "Shah Cement",
+              "path": "pilestone/images/clients/client-79.png",
+              "width": 220,
+              "height": 124
+            },
+            {
+              "alt": "Rongdhanu Group",
+              "path": "pilestone/images/clients/client-100.png",
+              "width": 225,
+              "height": 225
+            },
+            {
+              "alt": "CHB Building Technology",
+              "path": "pilestone/images/clients/client-80.png",
+              "width": 225,
+              "height": 225
+            },
+            {
+              "alt": "Amicus",
+              "path": "pilestone/images/clients/client-92.png",
+              "width": 225,
+              "height": 225
+            },
+            {
+              "alt": "Western Engineering Group",
+              "path": "pilestone/images/clients/client-111.png",
+              "width": 300,
+              "height": 168
+            },
+            {
+              "alt": "Blessings Homes",
+              "path": "pilestone/images/clients/client-116.png",
+              "width": 225,
+              "height": 225
+            },
+            {
+              "alt": "Eminent Properties",
+              "path": "pilestone/images/clients/client-114.png",
+              "width": 350,
+              "height": 100
+            },
+            {
+              "alt": "Liente Composite Knit Ltd.",
+              "path": "pilestone/images/clients/client-95.png",
+              "width": 544,
+              "height": 172
+            },
+            {
+              "alt": "ESL Engineering Services Limited",
+              "path": "pilestone/images/clients/client-99.png",
+              "width": 644,
+              "height": 108
+            },
+            {
+              "alt": "Grand Hotel",
+              "path": "pilestone/images/clients/client-108.png",
+              "width": 443,
+              "height": 228
+            },
+            {
+              "alt": "Theme Engineers Limited",
+              "path": "pilestone/images/clients/client-91.png",
+              "width": 240,
+              "height": 128
+            },
+            {
+              "alt": "NN Builders Ltd.",
+              "path": "pilestone/images/clients/client-109.png",
+              "width": 545,
+              "height": 92
+            },
+            {
+              "alt": "Roots Builders Ltd.",
+              "path": "pilestone/images/clients/client-101.png",
+              "width": 314,
+              "height": 169
+            },
+            {
+              "alt": "Saguftha Group",
+              "path": "pilestone/images/clients/client-81.png",
+              "width": 460,
+              "height": 109
+            },
+            {
+              "alt": "GPDL",
+              "path": "pilestone/images/clients/client-89.png",
+              "width": 200,
+              "height": 200
+            },
+            {
+              "alt": "Arma Real Estate",
+              "path": "pilestone/images/clients/client-93.png",
+              "width": 225,
+              "height": 225
+            },
+            {
+              "alt": "Marz Engineers & Builders Ltd.",
+              "path": "pilestone/images/clients/client-112.png",
+              "width": 200,
+              "height": 200
+            },
+            {
+              "alt": "DEDA",
+              "path": "pilestone/images/clients/client-115.png",
+              "width": 225,
+              "height": 224
+            },
+            {
+              "alt": "SAFE Property Development & Consultant Ltd.",
+              "path": "pilestone/images/clients/client-safe.png",
+              "width": 296,
+              "height": 208
+            },
+            {
+              "alt": "Amali Limited",
+              "path": "pilestone/images/clients/client-106.png",
+              "width": 838,
+              "height": 164
+            }
+          ],
+          "is_hidden": false
+        },
+        "type": "logos"
+      },
+      {
+        "id": "3d13c9a5-b60d-458c-820a-2a3710e8f39d",
+        "data": {
+          "text": "",
+          "title": "JOINT VENTURES",
+          "images": [
+            {
+              "alt": "Hydrochina",
+              "path": "pilestone/images/clients/client-107.png",
+              "width": 283,
+              "height": 177
+            },
+            {
+              "alt": "Hyosung",
+              "path": "pilestone/images/clients/client-90.png",
+              "width": 281,
+              "height": 97
+            },
+            {
+              "alt": "RPG",
+              "path": "pilestone/images/clients/client-88.png",
+              "width": 301,
+              "height": 167
+            },
+            {
+              "alt": "Sejong Corporation",
+              "path": "pilestone/images/clients/client-113.png",
+              "width": 215,
+              "height": 137
+            },
+            {
+              "alt": "LG International",
+              "path": "pilestone/images/clients/client-78.png",
+              "width": 350,
+              "height": 79
+            },
+            {
+              "alt": "China United Electric Import & Export Corporation",
+              "path": "pilestone/images/clients/client-102.png",
+              "width": 840,
+              "height": 130
+            },
+            {
+              "alt": "ERA Construction, Progoti Nirman Sangstha & Haque & Co. consortium",
+              "path": "pilestone/images/clients/client-96.png",
+              "width": 769,
+              "height": 156
+            },
+            {
+              "alt": "PSDC",
+              "path": "pilestone/images/clients/client-82.png",
+              "width": 200,
+              "height": 200
+            }
+          ],
+          "is_hidden": false
+        },
+        "type": "logos"
+      },
+      {
+        "id": "8e892ed4-a547-41cb-8028-969570d04c26",
+        "data": {
+          "text": "<h3>Also named in our project work</h3><ul><li>SAFE Property Development &amp; Consultant Ltd.</li><li>China United Electric Import &amp; Export Corporation</li><li>ESL Engineering Services Limited</li><li>Configure Engineers &amp; Construction Co. Ltd.</li><li>Simoji Company, Japan</li><li>Amali Limited</li></ul>"
+        },
+        "type": "richtext"
+      }
+    ],
+    "og_image": null
+  },
+  {
+    "slug": "projects",
+    "path": "projects",
+    "type": "projects_index",
+    "title": "Projects",
+    "seo_title": "Projects",
+    "seo_description": "Projects named in the Pilestone company profile across infrastructure, energy, commercial, industrial and public works.",
+    "data": {
+      "header_image": {
+        "alt": "Pilestone foundation works",
+        "path": "pilestone/images/hero-foundation-header.webp",
+        "width": 2560,
+        "height": 860
+      },
+      "header_title": "Projects We Have Completed",
+      "filter_criteria": {
+        "status": [
+          {
+            "id": 1,
+            "name": "Completed"
+          }
+        ],
+        "locality": [
+          {
+            "id": 1,
+            "name": "Bogura"
+          },
+          {
+            "id": 2,
+            "name": "Narayanganj"
+          },
+          {
+            "id": 3,
+            "name": "Chittagong"
+          },
+          {
+            "id": 4,
+            "name": "Brahmanbaria"
+          },
+          {
+            "id": 5,
+            "name": "Ghorashal"
+          },
+          {
+            "id": 6,
+            "name": "Dhaka"
+          },
+          {
+            "id": 7,
+            "name": "Rampura"
+          },
+          {
+            "id": 8,
+            "name": "Tongi"
+          },
+          {
+            "id": 9,
+            "name": "Kuril"
+          },
+          {
+            "id": 10,
+            "name": "Uttara"
+          },
+          {
+            "id": 11,
+            "name": "Shahbag"
+          },
+          {
+            "id": 12,
+            "name": "Khulna"
+          },
+          {
+            "id": 13,
+            "name": "Aftabnagar"
+          },
+          {
+            "id": 14,
+            "name": "Gulshan"
+          },
+          {
+            "id": 15,
+            "name": "Purbachal"
+          }
+        ]
+      }
+    },
+    "blocks": null,
+    "og_image": null
+  },
+  {
+    "slug": "contact",
+    "path": "contact",
+    "type": "basic",
+    "title": "Contact",
+    "seo_title": null,
+    "seo_description": null,
+    "data": {
+      "page_brief": ""
+    },
+    "blocks": [],
+    "og_image": null
+  },
+  {
+    "slug": "contact-us",
+    "path": "contact/contact-us",
+    "type": "basic",
+    "title": "Contact Us",
+    "seo_title": "Contact Us",
+    "seo_description": "Contact Pilestone Engineering & Construction, House 19, Road 1, Block C, Banasree, Dhaka 1219.",
+    "data": {
+      "page_brief": "Request a consultation"
+    },
+    "blocks": [
+      {
+        "id": "911dc826-901b-4371-8210-8c72a7cbd2d8",
+        "data": {
+          "image": {
+            "alt": "Piling equipment at a construction site",
+            "path": "pilestone/images/drilling-rig-banner.webp",
+            "width": 2560,
+            "height": 1440
+          },
+          "title": "Contact Us"
+        },
+        "type": "banner"
+      },
+      {
+        "id": "d5ad757d-3c44-450c-8fcf-6db912c89458",
+        "data": {
+          "form": "contact",
+          "title": "REQUEST A CONSULTATION",
+          "show_details": true
+        },
+        "type": "form"
+      },
+      {
+        "id": "3393ce52-1021-4e7e-b3af-479ac302a20d",
+        "data": {
+          "lat": 23.7634,
+          "lng": 90.4306,
+          "title": "FIND US"
+        },
+        "type": "map"
+      }
+    ],
+    "og_image": null
+  }
+]

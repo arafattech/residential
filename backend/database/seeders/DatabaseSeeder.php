@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
 
         $this->call(SuperAdminSeeder::class); // the first login, fixed in that file (nothing from .env)
         $this->call(SiteDefaultsSeeder::class);
+        $this->call(DefaultPagesSeeder::class); // Home, About, Contact... pages and their images (a new database has no page at all)
         FormDefaults::install();
     }
 }

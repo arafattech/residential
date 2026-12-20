@@ -24,6 +24,7 @@ class Phase10ApiTest extends TestCase
     {
         parent::setUp();
         $this->seed(DatabaseSeeder::class);
+        Page::query()->delete(); // the seeded pages: the tests below make their own
         Cache::flush();
     }
 
