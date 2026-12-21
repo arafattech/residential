@@ -4,6 +4,15 @@ import Lenis from "lenis";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
+let active: Lenis | null = null;
+
+/** Smooth scroll to the top of the page. Lenis owns the scrolling, so a plain window.scrollTo({ behavior: "smooth" }) gets
+ *  pulled back by it and stops half way (a second click was needed); use Lenis itself when it is running. */
+export function scrollToTop() {
+  if (active) active.scrollTo(0, { duration: 1.2 });
+  else window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
 /** Inertia scrolling like the reference site. Skipped for users who prefer reduced motion. */
 export function SmoothScroll() {
   const lenis = useRef<Lenis | null>(null);
@@ -14,6 +23,7 @@ export function SmoothScroll() {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const instance = new Lenis({ autoRaf: true });
     lenis.current = instance;
+    active = instance;
     // Back / forward keep the browser's own scroll position; only a clicked link starts at the top.
     const onPop = () => {
       backForward.current = true;
@@ -23,6 +33,7 @@ export function SmoothScroll() {
       window.removeEventListener("popstate", onPop);
       instance.destroy();
       lenis.current = null;
+      active = null;
     };
   }, []);
 

@@ -56,6 +56,25 @@ html {
   scrollbar-gutter: stable;
 }
 
+/* Browser autofill (a saved email, name, phone...) paints the field light blue with black text, which clashes with the beige
+   page and is a bright box in dark mode. The fields have no background of their own, so hold autofill's colours back with a
+   transition that never finishes: the field keeps the page background and the text colour it already had. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  /* !important: the form styles set their own (more specific) transition for the border colour; keep that one too */
+  transition: background-color 600000s 0s, border-color 0.2s !important;
+  /* Autofill forces black text. Text is set here instead of delaying `color` as well, because a delayed `color` would also
+     hold back the real change when the visitor switches LIGHT / DARK after the field was filled. */
+  -webkit-text-fill-color: var(--foreground);
+}
+/* the one form that sits on a coloured band with white text (residential project page) */
+.pd--residential .pd-contact input:-webkit-autofill {
+  -webkit-text-fill-color: #fff;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
