@@ -46,7 +46,7 @@ class Phase8ApiTest extends TestCase
     public function test_each_form_creates_a_lead_with_the_right_type(): void
     {
         Mail::fake();
-        $this->postJson('/api/v1/forms/contact/submit', ['name' => 'Ann', 'email' => 'ann@example.com', 'message' => 'Hello'])
+        $this->postJson('/api/v1/forms/contact/submit', ['name' => 'Ann', 'email' => 'ann@example.com', 'phone' => '01700000001', 'message' => 'Hello'])
             ->assertCreated()->assertJsonPath('ok', true);
         $this->postJson('/api/v1/forms/clients/submit', ['name' => 'Bob', 'phone' => '01711111111'])
             ->assertCreated();
@@ -54,6 +54,7 @@ class Phase8ApiTest extends TestCase
             ->assertCreated();
 
         $this->assertSame('contact', Lead::where('name', 'Ann')->value('type'));
+        $this->assertSame('01700000001', Lead::where('name', 'Ann')->value('phone'), 'the Contact Us form collects a phone number');
         $this->assertSame('client', Lead::where('name', 'Bob')->value('type'));
         $land = Lead::where('name', 'Cy')->first();
         $this->assertSame('landowner', $land->type);
@@ -86,7 +87,8 @@ class Phase8ApiTest extends TestCase
     {
         $codes = [];
         for ($i = 0; $i < 6; $i++) {
-            $codes[] = $this->postJson('/api/v1/forms/clients/submit', ['name' => 'T', 'phone' => '01700000000'])->status();
+            // a different phone each time, so it is the throttle and not the one-enquiry-per-contact rule that answers
+            $codes[] = $this->postJson('/api/v1/forms/clients/submit', ['name' => 'T', 'phone' => '0170000000'.$i])->status();
         }
         $this->assertSame([201, 201, 201, 201, 201, 429], $codes);
     }

@@ -2,6 +2,7 @@
 
 import { track } from "@/lib/track";
 import { useState, type FormEvent } from "react";
+import { TurnstileBox, useTurnstile } from "@/components/forms/useTurnstile";
 
 type State = { kind: "idle" } | { kind: "sending" } | { kind: "done" } | { kind: "error"; message: string; fields?: Record<string, string[]> };
 
@@ -9,6 +10,7 @@ const MAX = 5 * 1024 * 1024;
 
 export function ApplyForm({ job }: { job: string }) {
   const [state, setState] = useState<State>({ kind: "idle" });
+  const captcha = useTurnstile();
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -18,7 +20,10 @@ export function ApplyForm({ job }: { job: string }) {
     if (!(cv instanceof File) || cv.size === 0) return setState({ kind: "error", message: "Please attach your CV.", fields: { cv: ["Please attach your CV (PDF or Word)."] } });
     if (cv.size > MAX) return setState({ kind: "error", message: "The CV is too large.", fields: { cv: ["The CV must be 5 MB or smaller."] } });
     if (!/\.(pdf|docx?)$/i.test(cv.name)) return setState({ kind: "error", message: "Wrong file type.", fields: { cv: ["Use a PDF or Word file."] } });
+    const stop = captcha.blocker();
+    if (stop) return setState({ kind: "error", message: stop });
     data.set("job", job);
+    if (captcha.enabled) data.set("captcha", captcha.token);
     setState({ kind: "sending" });
     try {
       const res = await fetch("/api/job-application", { method: "POST", body: data });
@@ -28,8 +33,10 @@ export function ApplyForm({ job }: { job: string }) {
         return setState({ kind: "done" });
       }
       const json = (await res.json().catch(() => ({}))) as { message?: string; errors?: Record<string, string[]> };
-      setState({ kind: "error", message: res.status === 429 ? "Too many attempts. Please try again in a minute." : json.message || "Something went wrong.", fields: json.errors });
+      captcha.reset();
+      setState({ kind: "error", message: res.status === 429 ? "Too many attempts. Please try again in a minute." : json.errors?.captcha?.[0] ?? (json.message || "Something went wrong."), fields: json.errors?.captcha ? undefined : json.errors });
     } catch {
+      captcha.reset();
       setState({ kind: "error", message: "Network problem. Please try again." });
     }
   }
@@ -74,6 +81,7 @@ export function ApplyForm({ job }: { job: string }) {
         {err("cv") && <em>{err("cv")}</em>}
       </label>
       <input name="website" className="inq-hp" tabIndex={-1} autoComplete="off" aria-hidden />
+      <TurnstileBox enabled={captcha.enabled} boxRef={captcha.box} />
       {state.kind === "error" && !state.fields && <p className="inq-error" role="alert">{state.message}</p>}
       <button className="inq-submit" type="submit" disabled={state.kind === "sending"}>
         {state.kind === "sending" ? <span className="loader-img" role="status" aria-label="Sending" /> : "Apply now"}

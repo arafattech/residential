@@ -2,22 +2,26 @@
 
 import { track } from "@/lib/track";
 import { useState, type FormEvent } from "react";
+import { TurnstileBox, useTurnstile } from "@/components/forms/useTurnstile";
 
 type State = { kind: "idle" } | { kind: "sending" } | { kind: "done" } | { kind: "error"; message: string; fields?: Record<string, string[]> };
 
 export function InquiryForm({ project, pageUrl }: { project: string; pageUrl: string }) {
   const [state, setState] = useState<State>({ kind: "idle" });
+  const captcha = useTurnstile();
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
     const data = Object.fromEntries(new FormData(form).entries());
+    const stop = captcha.blocker();
+    if (stop) return setState({ kind: "error", message: stop });
     setState({ kind: "sending" });
     try {
       const res = await fetch("/api/inquiry", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...data, project, page_url: pageUrl }),
+        body: JSON.stringify({ ...data, project, page_url: pageUrl, ...(captcha.enabled && { captcha: captcha.token }) }),
       });
       if (res.ok) {
         form.reset();
@@ -26,8 +30,10 @@ export function InquiryForm({ project, pageUrl }: { project: string; pageUrl: st
         return;
       }
       const json = (await res.json().catch(() => ({}))) as { message?: string; errors?: Record<string, string[]> };
-      setState({ kind: "error", message: res.status === 429 ? "Too many attempts. Please try again in a minute." : json.message || "Something went wrong.", fields: json.errors });
+      captcha.reset();
+      setState({ kind: "error", message: res.status === 429 ? "Too many attempts. Please try again in a minute." : json.errors?.captcha?.[0] ?? (json.message || "Something went wrong."), fields: json.errors?.captcha ? undefined : json.errors });
     } catch {
+      captcha.reset();
       setState({ kind: "error", message: "Network problem. Please try again." });
     }
   }
@@ -68,6 +74,7 @@ export function InquiryForm({ project, pageUrl }: { project: string; pageUrl: st
       </div>
       {/* honeypot: real visitors never see or fill this */}
       <input name="website" tabIndex={-1} autoComplete="off" aria-hidden className="inq-hp" />
+      <TurnstileBox enabled={captcha.enabled} boxRef={captcha.box} />
       {state.kind === "error" && !state.fields && (
         <p className="inq-error" role="alert">
           {state.message}

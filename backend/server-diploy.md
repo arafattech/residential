@@ -733,10 +733,60 @@ curl -I http://127.0.0.1:3010      # 200 OK, straight from the app (your WEB_POR
 - [ ] Uploading an image in `/admin` serves cleanly at `http://test.residential.lan/storage/...`
 - [ ] Saving a project or page in `/admin` updates `http://test.residential.lan` within a few seconds (`/api/revalidate` hits Next.js)
 - [ ] Submitting the Contact form on `http://test.residential.lan/contact/contact-us` creates a lead in `/admin`
+- [ ] If the robot check is on (section "Turn on the robot check" below): the curl in its step 4 answers `captcha` and the Contact form still says "Thank you" in the browser
 - [ ] `http://test.residential.lan/admin/roles` (Super Admin) lists the 5 built-in roles, and opening Admin shows its permissions ticked
 - [ ] `http://test.residential.lan/admin/pages` has a **New page** button (Super Admin). Roles that existed before the button (Admin, Content Editor) only get it after a Super Admin ticks **Pages → Create** (and **Delete**) for them on `http://test.residential.lan/admin/roles`. In the form, **Show in menu** lists the items of `/admin/menu-items`, so make the menu item first or let the form make it
 - [ ] **Brochure button** (needs the frontend rebuild of the Update procedure, no migration): on `http://test.residential.lan/admin/site-settings`, tab **Brochure**, upload a PDF (up to 20 MB; stored in `/var/www/html/residential/backend/storage/app/public/documents`) and **Save settings**. The tab has two switches, **Show in the top bar (header)** and **Show in the slide-out menu (sidebar)**: both on by default, each can be turned off on its own. A **Brochure** button / menu link then shows on `http://test.residential.lan`, and `http://test.residential.lan/brochure` shows the PDF with **Open in new tab** and **Download PDF** (with both switches off the page still opens for anyone with the link). Without a PDF there is no button and `/brochure` is 404. A role needs **Site settings → Edit** and **Pictures and files** (uploads) to change it
 - [ ] `sudo supervisorctl status` shows `residential-worker` `RUNNING`, and `pm2 status` shows `residential-web` `online` (both commands: any folder)
+
+---
+
+## Turn on the robot check (Cloudflare Turnstile) for the website forms
+
+The robot check protects every public form: the Contact Us / Landowners / Clients forms, the "Interested?" form on a project page and the job application form. It is **off** until both keys below are set, so the site works without it. Every visitor sees the small Cloudflare box check them (then "Success!"); a doubtful visitor gets a tick box to press. To make it invisible for everyone who is not doubtful, change `appearance: "always"` to `"interaction-only"` in `/var/www/html/residential/frontend/src/components/forms/useTurnstile.tsx` and rebuild the frontend. A form sent without a passed check is refused with a message and creates no lead.
+
+**Both keys are needed.** With only the secret (backend) every form says "Please confirm you are not a robot", because the page sends no token. With only the site key (frontend) the check is drawn but the server accepts everything.
+
+1. **Get the two keys** (in your browser, no commands): Cloudflare dashboard > **Turnstile** > **Add widget**. Hostnames: the real domain (for example `pilestone.com` and `www.pilestone.com`). Widget mode: **Managed**. Cloudflare shows a **Site Key** (public) and a **Secret Key** (private: never put it in git or send it in a chat). A Cloudflare account is enough, the domain does not have to use Cloudflare DNS. To only try it, Cloudflare's published test keys work on any address: site key `1x00000000000000000000AA` and secret `1x0000000000000000000000000000000AA` (always pass), or `2x0000000000000000000000000000000AA` as the secret (always refuse).
+
+2. **Backend: the secret key.** The command asks for the key without showing it:
+
+```bash
+# Run on: SERVER      Folder: /var/www/html/residential/backend
+cd /var/www/html/residential/backend
+grep -q '^TURNSTILE_SECRET=' .env || echo 'TURNSTILE_SECRET=' >> .env     # older .env files do not have the line
+read -rsp 'Turnstile SECRET key: ' TS; echo
+sed -i "s|^TURNSTILE_SECRET=.*|TURNSTILE_SECRET=${TS}|" .env
+grep -c '^TURNSTILE_SECRET=.' .env      # must print 1
+php artisan optimize:clear && php artisan optimize
+sudo chown -R www-data:www-data storage bootstrap/cache      # artisan above ran as you: hand its files back to PHP-FPM
+```
+
+3. **Frontend: the site key.** It is written into the pages when the frontend is **built**, so rebuild after setting it:
+
+```bash
+# Run on: SERVER      Folder: /var/www/html/residential/frontend
+cd /var/www/html/residential/frontend
+grep -q '^NEXT_PUBLIC_TURNSTILE_SITE_KEY=' .env.production || echo 'NEXT_PUBLIC_TURNSTILE_SITE_KEY=' >> .env.production
+read -rp 'Turnstile SITE key: ' TK
+sed -i "s|^NEXT_PUBLIC_TURNSTILE_SITE_KEY=.*|NEXT_PUBLIC_TURNSTILE_SITE_KEY=${TK}|" .env.production
+grep -c '^NEXT_PUBLIC_TURNSTILE_SITE_KEY=.' .env.production      # must print 1
+rm -rf .next && npm run build && pm2 restart residential-web
+```
+
+4. **Check it.** A form sent without a token must now be refused (this sends nothing to the team and creates no lead):
+
+```bash
+# Run on: SERVER or YOUR PC      Folder: any
+curl -s -X POST http://test.residential.lan/api/v1/forms/contact/submit -H 'Accept: application/json' -H 'Content-Type: application/json' -d '{"name":"x","email":"a@b.co","message":"x"}'
+# must contain:  "captcha":["Please confirm you are not a robot and try again."]
+```
+
+   Then open `http://test.residential.lan/contact/contact-us` in a browser and send the form: it must still say "Thank you". Do the same once on a project page ("Interested?") and on a job page (Apply).
+
+5. **Turn it off again:** empty both lines (`TURNSTILE_SECRET=` in **`/var/www/html/residential/backend/.env`**, `NEXT_PUBLIC_TURNSTILE_SITE_KEY=` in **`/var/www/html/residential/frontend/.env.production`**), then repeat the `optimize` command of step 2 and the rebuild of step 3.
+
+If Cloudflare cannot be reached for a moment, the visitor is asked to try again; the site never shows a server error for it.
 
 ---
 
@@ -864,5 +914,8 @@ Unless a row says otherwise: `php artisan ...` runs in `/var/www/html/residentia
 | 502 Bad Gateway | On `/admin` or `/api/v1`: check `sudo systemctl status php8.3-fpm` and `/run/php/php8.3-fpm.sock`. On `/`: check `pm2 status` (`127.0.0.1:3000`, or your `WEB_PORT`, which must match `proxy_pass` in `/etc/nginx/sites-available/residential`) |
 | 500 error on `/admin` or `/api/v1`, no details on screen | Read the newest file in `/var/www/html/residential/backend/storage/logs/` (`laravel.log` or `laravel-YYYY-MM-DD.log`, see the file table at the top). A `Permission denied` there means `storage/` belongs to the wrong user: run Step 7.4 again |
 | Plain page `Server Error` (Laravel's 500) but the log has no new line for it | PHP-FPM (`www-data`) could not write the log, so the error vanished. Run on the server, any folder: `ls -l /var/www/html/residential/backend/storage/logs/`. A log file owned by `root` (made by an `artisan` command run as root) is the cause. Fix, any folder: `sudo chown -R www-data:www-data /var/www/html/residential/backend/storage /var/www/html/residential/backend/bootstrap/cache`. Repeat the page request: the real error now appears in the log. Prevent it by running that `chown` after every `artisan` run as root (it is already in the Update procedure) |
+| A visitor says a website form (contact, project inquiry, job application) shows `You have already contacted us with this email address` (or `... sent an inquiry about this project ...`, `... applied for this position ...`) | By design: one e-mail address can send one enquiry of each kind in 30 days, whatever the message says. The first one is already in **Admin > Leads** (a job application, under the job's applications). Gmail addresses are compared without dots and without a `+tag`, so `a.b+x@gmail.com` is `ab@gmail.com`. A form with no e-mail (optional on the project inquiry) is compared by phone number. Another project, another job, or another kind of form is always allowed. The window is `DAYS` in `/var/www/html/residential/backend/app/Support/DuplicateLead.php`; to let one visitor in again, delete their earlier lead in **Admin > Leads** |
+| A form says `The security check could not load. Please reload the page and try again.` | The Turnstile widget refused to start. The usual cause is the address you are on missing from the widget's **Hostnames** list (Cloudflare dashboard > Turnstile > your widget > Settings; the browser console shows `Error: 110200`): add `pilestone.com`, `www.pilestone.com` (and `localhost` for local work). Otherwise the site key is wrong, or an ad-blocker / firewall blocks `challenges.cloudflare.com`. Reload after the change |
+| Every website form says `Please confirm you are not a robot and try again.` | `TURNSTILE_SECRET` is set in **`/var/www/html/residential/backend/.env`** but the frontend was built without `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (so no token is sent), or the two keys belong to different widgets, or the secret is wrong / the visitor's domain is not in the widget's hostname list. Check both lines (`grep -c` in the section "Turn on the robot check"), rebuild the frontend, or empty `TURNSTILE_SECRET` to switch the check off |
 | `git pull` / `git clone` / `composer install` / `npm ci` fails with `Could not resolve host: github.com` (or `packagist.org`, `registry.npmjs.org`) | The server cannot turn names into addresses (DNS), or it has no internet at all. Not a git or project problem. Run on the server, any folder: `ping -c 2 8.8.8.8` (internet?) and `getent hosts github.com` (DNS?). **Ping works, `getent` prints nothing** = DNS is missing: `ip -br a` shows the network card name (for example `ens18`), then `sudo resolvectl dns ens18 8.8.8.8 1.1.1.1` and repeat `getent hosts github.com` (it must print an address; the setting is lost at reboot). Make it permanent, any folder: `sudo mkdir -p /etc/systemd/resolved.conf.d && printf '[Resolve]\nDNS=8.8.8.8 1.1.1.1\n' | sudo tee /etc/systemd/resolved.conf.d/dns.conf && sudo systemctl restart systemd-resolved`. **Ping fails too** = no way out to the internet: `ip route` must show a `default via <router-ip>` line; if not, the cable, the router or the server's network setting is the cause (ask whoever runs the office network). A router or firewall that blocks `github.com` also gives this error; then ask for it to be allowed, or copy the code from your PC with `rsync` instead of `git pull` |
 | SSH window closes during `npm ci` / `npm run build` (`client_loop: send disconnect: Broken pipe`), the build never finishes | The connection dropped (idle timeout, Wi-Fi, or the server ran out of memory and froze) and the shell killed the build. `npm ci` deletes `node_modules` first, so after a kill the folder is incomplete: the running site can error until a build finishes. Check memory, any folder: `free -h` (need about 2 GB free including Swap) and `sudo dmesg -T \| grep -i -E 'out of memory\|killed process' \| tail -5`. Little RAM and no Swap: add 2 GB, any folder: `sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile && echo '/swapfile none swap sw 0 0' \| sudo tee -a /etc/fstab`, then `free -h` must show Swap 2.0Gi. Then run the build with `nohup` as shown under the Update procedure (it survives a closed window). On your PC, keep the session alive: `ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=6 root@192.168.100.45` |

@@ -8,8 +8,10 @@ use App\Models\Lead;
 use App\Models\Location;
 use App\Models\Project;
 use App\Models\ProjectStatus;
+use App\Support\DuplicateLead;
 use App\Support\Media;
 use App\Support\ProjectSections;
+use App\Support\Turnstile;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -134,6 +136,7 @@ class ProjectController extends Controller
 
             return response()->json(['ok' => true]);
         }
+        Turnstile::check($request);
 
         $v = $request->validate([
             'name' => 'required|string|max:120',
@@ -142,6 +145,9 @@ class ProjectController extends Controller
             'message' => 'nullable|string|max:2000',
             'page_url' => 'nullable|url|max:500',
         ]);
+
+        // one e-mail address (or phone number, when there is no e-mail), one inquiry per project
+        DuplicateLead::refuse(DuplicateLead::recent('project', $project->id), $v['email'] ?? null, $v['phone'], 'sent an inquiry about this project');
 
         $lead = Lead::create([
             'type' => 'project',

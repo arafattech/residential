@@ -7,7 +7,9 @@ use App\Models\JobApplication;
 use App\Models\JobDepartment;
 use App\Models\JobListing;
 use App\Models\Lead;
+use App\Support\DuplicateLead;
 use App\Support\Html;
+use App\Support\Turnstile;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -59,6 +61,7 @@ class JobController extends Controller
 
             return response()->json(['ok' => true], 201);
         }
+        Turnstile::check($request);
         $v = $request->validate([
             'name' => 'required|string|max:120',
             'email' => 'required|email|max:160',
@@ -67,11 +70,15 @@ class JobController extends Controller
             'cv' => 'required|file|mimes:pdf,doc,docx|max:5120',
         ]);
 
+        // one application per e-mail address for this job (another job is fine); checked before the CV is saved
+        DuplicateLead::refuse(JobApplication::query()->where('job_listing_id', $job->id)->where('created_at', '>=', DuplicateLead::since()), $v['email'], $v['phone'], 'applied for this position');
+
+        $note = trim($v['message'] ?? '');
+
         $file = $request->file('cv');
         $name = Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)) ?: 'cv';
         $path = $file->storeAs('cvs/'.now()->format('Y/m'), Str::random(12).'-'.$name.'.'.$file->getClientOriginalExtension(), 'local');
 
-        $note = trim($v['message'] ?? '');
         $lead = Lead::create([
             'type' => 'career',
             'name' => $v['name'],
