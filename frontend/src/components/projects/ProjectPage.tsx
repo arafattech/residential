@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { HeroHeader } from "@/components/HeroHeader";
+import { ImageGate } from "@/components/ImageGate";
 import { Pic } from "@/components/Pic";
 import { Reveal } from "@/components/Reveal";
 import { Carousel } from "@/components/news/Carousel";
@@ -28,6 +29,7 @@ function Hero({ project, data }: { project: ProjectDetail; data: Of<"banner"> })
   if (project.layout === "residential") {
     return (
       <section className="pd-hero pd-hero--residential">
+        <ImageGate />
         <HeroHeader />
         <div className="pd-hero-text">
           <h1>{title}</h1>
@@ -64,6 +66,7 @@ function Hero({ project, data }: { project: ProjectDetail; data: Of<"banner"> })
   }
   return (
     <section className={`pd-hero pd-hero--${project.layout === "commercial" ? "commercial" : "platinum"}`}>
+      <ImageGate />
       <HeroHeader />
       {data.image && <Pic img={data.image} alt={title} cover priority sizes="100vw" />}
       <div className="pd-hero-shade" />

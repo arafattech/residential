@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { HeroHeader } from "@/components/HeroHeader";
+import { ImageGate } from "@/components/ImageGate";
 import { Reveal } from "@/components/Reveal";
 import { getCmsPage, getProjectFilters, getProjects, type Img } from "@/lib/projects";
 import { ProjectCard } from "./ProjectCard";
@@ -19,6 +20,7 @@ export async function ProjectsHero({ title }: { title?: string }) {
   const image = page?.data.header_image as Img | undefined;
   return (
     <section className="phero">
+      <ImageGate />
       <HeroHeader />
       {image && <Image src={image.url} alt="" fill priority sizes="100vw" className="phero-img" />}
       <div className="phero-inner">

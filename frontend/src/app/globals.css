@@ -118,15 +118,21 @@ a {
   display: grid;
   place-items: center;
   background: var(--background);
-  animation: loader-out 0.5s ease 0.7s forwards;
+  /* leaves when the script in layout.tsx says the banner picture is there (data-out); if that script never runs it still goes after 8.7s */
+  animation: loader-out 0.5s ease 8.7s forwards;
   pointer-events: none;
 }
+.site-loader[data-out] { animation: loader-out-now 0.5s ease forwards; }
 .site-loader img { width: 100px; height: 100px; object-fit: contain; }
 @keyframes loader-out { to { opacity: 0; visibility: hidden; } }
+@keyframes loader-out-now { to { opacity: 0; visibility: hidden; } }
 
 /* shown while the next page loads (the logo that fills with olive); sits above the header and menu */
 .route-loader { position: fixed; inset: 0; z-index: 9999999; display: flex; align-items: center; justify-content: center; background: var(--background); user-select: none; }
 .route-loader img { width: 100px; height: 100px; object-fit: contain; }
+/* kept over a page until its banner picture has loaded (components/ImageGate.tsx): the same look as .route-loader, so the one replaces the other without a jump */
+.image-gate { position: fixed; inset: 0; z-index: 9999999; background: var(--background); user-select: none; }
+.image-gate::before { content: ""; position: absolute; left: 50%; top: 50%; width: 100px; height: 100px; margin: -50px 0 0 -50px; background: var(--loader-image) center / contain no-repeat; }
 /* the same loader image inside buttons and lists (size from --ls) */
 .loader-img { display: inline-block; flex: none; width: var(--ls, 24px); height: var(--ls, 24px); vertical-align: middle; background: var(--loader-image) center / contain no-repeat; }
 .loader-img--lg { --ls: 60px; }

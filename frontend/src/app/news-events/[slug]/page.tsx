@@ -6,6 +6,7 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { NewsGallery } from "@/components/news/NewsGallery";
 import { NextNews } from "@/components/news/NextNews";
 import { ShareBar } from "@/components/news/ShareBar";
+import { ImageGate } from "@/components/ImageGate";
 import { Pic } from "@/components/Pic";
 import { dateParts, getNewsPost, getNewsSlugs, getNextNews } from "@/lib/news";
 import { breadcrumbLd, pageMeta, SITE_URL } from "@/lib/seo";
@@ -61,6 +62,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
         {d.full && <time dateTime={post.date ?? undefined} className="nd-date">{d.full}</time>}
         {post.image && (
           <div className="nd-cover">
+            <ImageGate />
             <div className="nd-cover-box"><Pic img={post.image} alt={post.title} cover priority sizes="(min-width:1024px) 70vw, 100vw" /></div>
           </div>
         )}
