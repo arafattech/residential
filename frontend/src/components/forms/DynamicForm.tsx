@@ -1,8 +1,9 @@
 "use client";
 
 import { track } from "@/lib/track";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import type { FormDef, FormField } from "@/lib/forms";
+import { TurnstileBox, useTurnstile } from "./useTurnstile";
 
 type State =
   | { kind: "idle" }
@@ -10,31 +11,10 @@ type State =
   | { kind: "done"; message: string }
   | { kind: "error"; message: string; fields?: Record<string, string[]> };
 
-const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
-
-type Turnstile = { render: (el: HTMLElement, o: { sitekey: string; callback: (t: string) => void; "expired-callback": () => void }) => string; reset: (id?: string) => void };
-
 /** The form fields come from the admin (Forms). Two looks: underline (Contact Us) and box (Landowners, Clients). */
 export function DynamicForm({ form }: { form: FormDef }) {
   const [state, setState] = useState<State>({ kind: "idle" });
-  const [token, setToken] = useState("");
-  const widget = useRef<HTMLDivElement>(null);
-  const widgetId = useRef<string | undefined>(undefined);
-
-  useEffect(() => {
-    if (!SITE_KEY || !widget.current) return;
-    const w = window as unknown as { turnstile?: Turnstile };
-    const mount = () => {
-      if (!w.turnstile || !widget.current || widgetId.current) return;
-      widgetId.current = w.turnstile.render(widget.current, { sitekey: SITE_KEY, callback: setToken, "expired-callback": () => setToken("") });
-    };
-    if (w.turnstile) return mount();
-    const s = document.createElement("script");
-    s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-    s.async = true;
-    s.onload = mount;
-    document.head.appendChild(s);
-  }, []);
+  const captcha = useTurnstile();
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -49,7 +29,9 @@ export function DynamicForm({ form }: { form: FormDef }) {
       if (f.required && !v) missing[f.key] = [`${f.label.replace(/\*$/, "")} is required.`];
     }
     if (Object.keys(missing).length) return setState({ kind: "error", message: "Please fill the required fields.", fields: missing });
-    if (SITE_KEY) payload.captcha = token;
+    const stop = captcha.blocker();
+    if (stop) return setState({ kind: "error", message: stop });
+    if (captcha.enabled) payload.captcha = captcha.token;
     const q = new URLSearchParams(window.location.search);
     const utm = Object.fromEntries(["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"].flatMap((k) => (q.get(k) ? [[k, q.get(k)]] : [])));
     if (Object.keys(utm).length) payload.utm = utm;
@@ -63,11 +45,10 @@ export function DynamicForm({ form }: { form: FormDef }) {
         track("form_submit", { form: form.key });
         return setState({ kind: "done", message: json.message || form.success_message });
       }
-      if (SITE_KEY) (window as unknown as { turnstile?: Turnstile }).turnstile?.reset(widgetId.current);
-      setToken("");
+      captcha.reset();
       setState({
         kind: "error",
-        message: res.status === 429 ? "Too many attempts. Please try again in a minute." : res.status === 422 ? "Please check the highlighted fields." : json.message || "Something went wrong. Please try again.",
+        message: res.status === 429 ? "Too many attempts. Please try again in a minute." : json.errors?.captcha?.[0] ?? (res.status === 422 ? "Please check the highlighted fields." : json.message || "Something went wrong. Please try again."),
         fields: res.status === 422 ? json.errors : undefined,
       });
     } catch {
@@ -126,7 +107,7 @@ export function DynamicForm({ form }: { form: FormDef }) {
         <div className="fm-stack">{form.fields.map(field)}</div>
       )}
       <input name="hp_check" className="fm-hp" tabIndex={-1} autoComplete="off" aria-hidden />
-      {SITE_KEY && <div ref={widget} className="fm-captcha" />}
+      <TurnstileBox enabled={captcha.enabled} boxRef={captcha.box} />
       {state.kind === "error" && (
         <p className="fm-error" role="alert">
           {state.message}

@@ -65,7 +65,7 @@
 .fm-submit:disabled { opacity: .5; cursor: wait; }
 .fm-error { margin: 0; color: #c0392b; }
 .fm--box .fm-error { text-align: center; }
-.fm-captcha { min-height: 65px; }
+.fm-captcha:not(:empty) { min-height: 0; }
 .fm--box .fm-captcha { justify-self: center; }
 .fm-thanks { margin: 0; padding: 30px 0; font-size: clamp(20px, 2vw, 32px); line-height: 1.35; max-width: 28em; }
 .fs--box .fm-thanks { margin-inline: auto; text-align: center; }

@@ -65,10 +65,9 @@ class FormsTest extends TestCase
             ->assertSee('>landowner<', false)->assertSee('>client<', false)
             ->assertSee('data-field="is_active"', false);
 
-        // the "Fields" column counts the fields of each form: 3, 6 and 4
-        $this->assertMatchesRegularExpression('#data-col="field_count"[^>]*>\s*<span[^>]*>\s*3\s*</span>#', $page->getContent());
+        // the "Fields" column counts the fields of each form: 4 (contact), 6 (landowners) and 4 (clients)
         $this->assertMatchesRegularExpression('#data-col="field_count"[^>]*>\s*<span[^>]*>\s*6\s*</span>#', $page->getContent());
-        $this->assertMatchesRegularExpression('#data-col="field_count"[^>]*>\s*<span[^>]*>\s*4\s*</span>#', $page->getContent());
+        $this->assertSame(2, preg_match_all('#data-col="field_count"[^>]*>\s*<span[^>]*>\s*4\s*</span>#', $page->getContent()));
     }
 
     public function test_the_list_is_searched_by_name_and_starts_with_the_oldest_form(): void

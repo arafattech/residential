@@ -6,12 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\ContactForm;
 use App\Models\FormSubmission;
 use App\Models\Lead;
+use App\Support\DuplicateLead;
 use App\Support\LeadNotifier;
+use App\Support\Turnstile;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 
 /** Website forms built in the admin: field list for the page, and the submit that creates a CRM lead. */
 class FormController extends Controller
@@ -44,7 +44,7 @@ class FormController extends Controller
 
             return response()->json(['ok' => true], 201);
         }
-        $this->checkCaptcha($request);
+        Turnstile::check($request);
 
         $fields = collect($form->fields);
         $rules = [];
@@ -88,6 +88,12 @@ class FormController extends Controller
         if ($extra) {
             $lead['message'] = trim(($lead['message'] ?? '')."\n\n".implode("\n", $extra));
         }
+
+        // one e-mail address, one enquiry: the error is shown next to the form's own e-mail (or phone) field
+        DuplicateLead::refuse(
+            DuplicateLead::recent($lead['type']), $lead['email'] ?? null, $lead['phone'] ?? null, 'contacted us',
+            $fields->firstWhere('maps_to', 'email')['key'] ?? 'email', $fields->firstWhere('maps_to', 'phone')['key'] ?? 'phone',
+        );
         $created = Lead::create($lead);
 
         FormSubmission::create([
@@ -97,26 +103,6 @@ class FormController extends Controller
         LeadNotifier::notify($created, $form, $lines);
 
         return response()->json(['ok' => true, 'message' => $form->success_message ?: 'Thank you. We will be in touch shortly.'], 201);
-    }
-
-    /** Cloudflare Turnstile, only when a secret is configured (TURNSTILE_SECRET). */
-    private function checkCaptcha(Request $request): void
-    {
-        $secret = config('services.turnstile.secret');
-        if (! $secret) {
-            return;
-        }
-        $token = (string) $request->input('captcha');
-        $ok = false;
-        if ($token !== '') {
-            $r = Http::asForm()->timeout(5)->post('https://challenges.cloudflare.com/turnstile/v0/siteverify', [
-                'secret' => $secret, 'response' => $token, 'remoteip' => $request->ip(),
-            ]);
-            $ok = $r->ok() && $r->json('success') === true;
-        }
-        if (! $ok) {
-            throw ValidationException::withMessages(['captcha' => 'Please confirm you are not a robot and try again.']);
-        }
     }
 
     private function utm(Request $request): ?array
