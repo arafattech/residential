@@ -170,12 +170,19 @@ li[data-active="true"] .cfs-head { opacity: 1; }
 .cw-head { text-align: center; margin-bottom: clamp(40px, 5vw, 80px); }
 .cw-head h2 { margin: 0 0 18px; font-size: clamp(24px, 2.4vw, 42px); font-weight: 400; text-transform: uppercase; }
 .cw-head p { margin: 0 auto; max-width: 760px; line-height: 1.7; }
-.cw-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: clamp(24px, 3vw, 56px) clamp(16px, 2vw, 40px); margin: 0; padding: 0; list-style: none; align-items: center; }
-.cw-grid li { display: grid; place-items: center; min-height: 70px; }
-.cw-grid img { max-width: 130px; max-height: 70px; width: auto !important; height: auto !important; filter: grayscale(1); opacity: .85; transition: filter .3s, opacity .3s; }
+/* Client logos. They are opaque pictures on a white ground, so each sits in its own same-size tile and `multiply` melts that white into the
+   tile colour (no white box inside a coloured tile). Light mode: white tiles with a hairline on the cream page. Dark mode: soft warm
+   tiles on the dark page (not a glaring white wall). Grey until hover, in colour on touch screens (no hover there). Rows are centred. */
+.cw-grid { --tw: clamp(118px, 12.5vw, 176px); --tile: #fff; display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(12px, 1.5vw, 24px); margin: 0 auto; padding: 0; max-width: 1400px; list-style: none; }
+[data-theme="dark"] .cw-grid { --tile: #e9e4db; }
+.cw-grid li { display: grid; place-items: center; width: var(--tw); height: calc(var(--tw) * 0.68); padding: 12px 14px; box-sizing: border-box; background: var(--tile); border-radius: 10px; box-shadow: 0 0 0 1px rgba(60, 60, 59, 0.1); transition: transform .25s ease, box-shadow .25s ease; }
+[data-theme="dark"] .cw-grid li { box-shadow: none; }
+.cw-grid img { width: auto !important; height: auto !important; max-width: 100%; max-height: calc(var(--tw) * 0.68 - 26px); mix-blend-mode: multiply; filter: grayscale(1); opacity: .8; transition: filter .3s, opacity .3s; }
+.cw-grid li:hover { transform: translateY(-3px); box-shadow: 0 0 0 1px rgba(60, 60, 59, 0.14), 0 10px 24px rgba(0, 0, 0, 0.12); }
+[data-theme="dark"] .cw-grid li:hover { box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45); }
 .cw-grid li:hover img { filter: none; opacity: 1; }
-[data-theme="dark"] .cw-grid { background: #f4efe8; padding: 40px; border-radius: 4px; }
-@media (max-width: 900px) { .cw-grid { grid-template-columns: repeat(3, 1fr); } }
+@media (hover: none) { .cw-grid img { filter: none; opacity: 1; } }
+@media (max-width: 900px) { .cw-grid { --tw: clamp(104px, 29vw, 160px); } }
 
 /* ------------------------------------------------------------------ EHS blocks */
 .cg { display: grid; grid-template-columns: 6fr 5fr; gap: clamp(30px, 6vw, 110px); align-items: center; padding: clamp(50px, 7vw, 110px) var(--gutter); }
