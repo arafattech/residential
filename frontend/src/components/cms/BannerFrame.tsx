@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { ImageGate } from "@/components/ImageGate";
 import { Pic } from "@/components/Pic";
 import type { Img } from "@/lib/projects";
 
@@ -52,6 +53,7 @@ export function BannerHero({ title, img }: { title: string; img: Img | null }) {
 
   return (
     <div className="cb-wrap" ref={wrap}>
+      <ImageGate />
       <h1 className="cb-title cb-title--fill">{title}</h1>
       {img && (
         <div className="cb-img">

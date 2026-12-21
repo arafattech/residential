@@ -59,6 +59,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 // Applies the visitor's saved LIGHT/DARK choice before the first paint (no flash).
+// First load (page opened or refreshed): the loader stays until the picture at the top of the page (the banner) is in, at least 0.7s
+// and at most 8s, then fades out. It cannot be a React effect: the loader must keep covering the page before React has started.
+const LOADER_OUT = `(function(){var l=document.querySelector(".site-loader");if(!l)return;var t0=Date.now(),gone=false;function out(){if(!gone){gone=true;l.setAttribute("data-out","")}}function wait(){var a=document.querySelectorAll("main img:not([loading='lazy'])");for(var i=0;i<a.length;i++){var r=a[i].getBoundingClientRect();if(r.width>200&&r.top<innerHeight&&!a[i].complete)return true}return false}(function tick(){if(gone)return;var d=Date.now()-t0;if(d>=8000||(d>=700&&document.readyState!=="loading"&&!wait()))return out();setTimeout(tick,100)})()})();`;
+
 const THEME_INIT = `try{var t=localStorage.getItem("site-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}`;
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
@@ -125,6 +129,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <FloatingButtons whatsapp={layout.contact.whatsapp} />
         <JsonLd data={orgLd} />
         <Analytics ids={layout.analytics} />
+        <script dangerouslySetInnerHTML={{ __html: LOADER_OUT }} />
+        <noscript>
+          <style>{".site-loader{display:none}"}</style>
+        </noscript>
       </body>
     </html>
   );

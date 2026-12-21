@@ -13,6 +13,15 @@ export function RouteLoader({ src }: { src: string }) {
   const [target, setTarget] = useState<string | null>(null);
   const loading = target !== null && target !== path;
 
+  // Any page change ends the loading, whichever page it lands on. Without this the clicked address stayed in `target`, so
+  // after opening a project the browser Back button (a different path, never a clicked link) looked like "still loading"
+  // and the cover stayed up for 12 seconds over a page that was ready.
+  const [shownPath, setShownPath] = useState(path);
+  if (shownPath !== path) {
+    setShownPath(path);
+    setTarget(null);
+  }
+
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
