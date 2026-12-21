@@ -10,8 +10,6 @@ import { ThemeToggle } from "./ThemeToggle";
 
 type Props = {
   siteName: string;
-  logoLight: string | null;
-  logoDark: string | null;
   menu: MenuNode[];
   social: { key: SocialKey; url: string }[];
   brochure: Layout["brochure"];
@@ -37,7 +35,11 @@ function MenuLink({ node, onNavigate }: { node: MenuNode; onNavigate: () => void
   );
 }
 
-export function SiteHeader({ siteName, logoLight, logoDark, menu, social, brochure }: Props) {
+// The navbar logo is a fixed file of the website (frontend/public/img), not the Admin > Site settings logo: replace the two files to change it.
+const LOGO_LIGHT = "/img/logo-light.png";
+const LOGO_DARK = "/img/logo-dark.png";
+
+export function SiteHeader({ siteName, menu, social, brochure }: Props) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<number | null>(null); // id of the open sub-menu, null = top level
@@ -101,16 +103,10 @@ export function SiteHeader({ siteName, logoLight, logoDark, menu, social, brochu
     <>
       <header className="site-header" data-scrolled={scrolled} data-hidden={hidden && !open} data-brochure={brochure?.in_header ? "true" : undefined}>
         <Link href="/" className="brand" aria-label={`${siteName} home`}>
-          {logoLight ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img className="logo-light" src={logoLight} alt={siteName} width={190} height={46} />
-          ) : (
-            <span className="text-xl font-medium">{siteName}</span>
-          )}
-          {logoDark && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img className="logo-dark" src={logoDark} alt="" aria-hidden width={190} height={46} />
-          )}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="logo-light" src={LOGO_LIGHT} alt={siteName} width={190} height={60} />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="logo-dark" src={LOGO_DARK} alt="" aria-hidden width={190} height={60} />
         </Link>
 
         <div className="header-actions">

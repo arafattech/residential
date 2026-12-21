@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { track } from "@/lib/track";
 import { ArrowUpIcon, PhoneChatIcon } from "./Icons";
+import { scrollToTop } from "./SmoothScroll";
 
 /** WhatsApp chat button (bottom right on every page) and a scroll-to-top button that appears after scrolling. */
 export function FloatingButtons({ whatsapp }: { whatsapp: string }) {
@@ -23,7 +24,7 @@ export function FloatingButtons({ whatsapp }: { whatsapp: string }) {
           <PhoneChatIcon />
         </a>
       )}
-      <button type="button" className="fab fab-top" data-show={showTop} onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="Scroll to top" tabIndex={showTop ? 0 : -1}>
+      <button type="button" className="fab fab-top" data-show={showTop} onClick={scrollToTop} aria-label="Scroll to top" tabIndex={showTop ? 0 : -1}>
         <ArrowUpIcon />
       </button>
     </>
