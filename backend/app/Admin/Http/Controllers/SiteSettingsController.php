@@ -98,7 +98,7 @@ class SiteSettingsController extends Controller
                 Field::tab('Brochure', [
                     Field::section('Brochure button', [
                         Field::document('brochure_file', 'Brochure (PDF)')
-                            ->help('Upload a PDF (up to 20 MB). Visitors read it on the Brochure page of the website and can download it. Choose below where the Brochure button shows. Click Remove and save to take the Brochure down.')
+                            ->help('Upload a PDF (up to 25 MB). Visitors read it on the Brochure page of the website and can download it. Choose below where the Brochure button shows. Click Remove and save to take the Brochure down.')
                             ->rule(fn (string $attribute, mixed $value, \Closure $fail) => ! str_starts_with((string) $value, 'documents/') || ! str_ends_with(strtolower((string) $value), '.pdf')
                                 ? $fail('Upload the Brochure as a PDF file.')
                                 : null),

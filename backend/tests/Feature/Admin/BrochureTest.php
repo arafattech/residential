@@ -46,14 +46,14 @@ class BrochureTest extends TestCase
         Storage::disk('public')->assertExists($path);
     }
 
-    public function test_a_document_upload_refuses_pictures_other_files_and_files_over_20_mb(): void
+    public function test_a_document_upload_refuses_pictures_other_files_and_files_over_25_mb(): void
     {
         $this->signInAs('Admin');
 
         $this->postJson('/admin/uploads', ['file' => UploadedFile::fake()->image('a.jpg'), 'directory' => 'documents', 'kind' => 'document'])->assertStatus(422);
         $this->postJson('/admin/uploads', ['file' => UploadedFile::fake()->create('a.docx', 10, 'application/msword'), 'directory' => 'documents', 'kind' => 'document'])->assertStatus(422);
-        $this->postJson('/admin/uploads', ['file' => UploadedFile::fake()->create('big.pdf', 20481, 'application/pdf'), 'directory' => 'documents', 'kind' => 'document'])->assertStatus(422);
-        $this->postJson('/admin/uploads', ['file' => UploadedFile::fake()->create('ok.pdf', 20480, 'application/pdf'), 'directory' => 'documents', 'kind' => 'document'])->assertOk();
+        $this->postJson('/admin/uploads', ['file' => UploadedFile::fake()->create('big.pdf', 25601, 'application/pdf'), 'directory' => 'documents', 'kind' => 'document'])->assertStatus(422);
+        $this->postJson('/admin/uploads', ['file' => UploadedFile::fake()->create('ok.pdf', 25600, 'application/pdf'), 'directory' => 'documents', 'kind' => 'document'])->assertOk();
     }
 
     public function test_a_pdf_is_not_accepted_where_only_pictures_are_allowed(): void
@@ -70,7 +70,7 @@ class BrochureTest extends TestCase
 
         $html = $this->get('/admin/site-settings')->assertOk()->assertSee('Brochure (PDF)')->assertSee('Button name')->getContent();
 
-        $this->assertMatchesRegularExpression('/data-kind="document"[^>]*data-directory="documents"[^>]*data-max-kb="20480"[^>]*data-accept="application\/pdf"/', $html);
+        $this->assertMatchesRegularExpression('/data-kind="document"[^>]*data-directory="documents"[^>]*data-max-kb="25600"[^>]*data-accept="application\/pdf"/', $html);
         // the logo pickers keep their own kind
         $this->assertStringContainsString('data-kind="file" data-directory="branding"', $html);
     }

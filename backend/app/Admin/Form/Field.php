@@ -170,7 +170,7 @@ class Field
     /** A PDF (brochure, price list) stored as a plain path string in the documents folder. */
     public static function document(string $name, ?string $label = null, string $directory = 'documents'): static
     {
-        return (new static('file', $name))->label($label)->set('kind', 'document')->set('directory', $directory)->set('accept', ['application/pdf'])->set('maxKb', 20480);
+        return (new static('file', $name))->label($label)->set('kind', 'document')->set('directory', $directory)->set('accept', ['application/pdf'])->set('maxKb', 25600);
     }
 
     /** Reads a text file in the browser and puts its text into another field. Nothing is uploaded or stored. */
