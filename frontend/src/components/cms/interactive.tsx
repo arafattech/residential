@@ -294,44 +294,61 @@ function MemberDialog({ member, onClose }: { member: Member | null; onClose: () 
   );
 }
 
+const ENTITIES: Record<string, string> = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'", "&apos;": "'", "&nbsp;": " " };
 const firstWords = (html: string, max = 300) => {
-  const text = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  // the bio is HTML but this is shown as plain text, so the entities (&amp; ...) have to be turned back into characters
+  const text = html.replace(/<[^>]+>/g, " ").replace(/&(?:amp|lt|gt|quot|apos|nbsp|#39);/g, (e) => ENTITIES[e]).replace(/\s+/g, " ").trim();
   return text.length > max ? `${text.slice(0, max).replace(/\s+\S*$/, "")}…` : text;
 };
+
+/** One leader's profile row: picture on one side, name, title, a few lines of the biography and the button on the other. */
+function Profile({ m, right, onMore }: { m: Member; right: boolean; onMore: () => void }) {
+  return (
+    <div className={`tm-featured ${right ? "tm-featured--right" : ""}`}>
+      <div className={`tm-featured-photo ${m.image?.width && m.image.height ? "" : "tm-featured-photo--fallback"}`}>
+        {m.image && <Pic img={m.image} alt={m.name} sizes="(min-width:1024px) 30vw, 90vw" />}
+      </div>
+      <div className="tm-featured-text">
+        <h3>{m.name}</h3>
+        <p className="tm-role">{m.title}</p>
+        <p className="tm-excerpt">{firstWords(m.bio)}</p>
+        <button type="button" className="link-btn" onClick={onMore}>
+          SHOW MORE +
+        </button>
+      </div>
+    </div>
+  );
+}
 
 export function Team({ data }: { data: Of<"team"> }) {
   const [active, setActive] = useState<Member | null>(null);
   const f = data.featured;
+  // The board is a few people: each gets a profile row like the Managing Director's, the picture switching sides row by row
+  // (left, right, left, ...). A big group (the senior team) stays a grid of small cards under its featured person.
+  const rows = data.group === "board" ? data.members : [];
+  const cards = data.group === "board" ? [] : data.members;
+  const firstRight = Boolean(data.dimmed);
   return (
     <section className={`tm ${data.dimmed ? "tm--sand" : ""}`}>
       <h2 className="tm-title">{data.title}</h2>
-      {f && (
-        <div className={`tm-featured ${data.dimmed ? "tm-featured--right" : ""}`}>
-          <div className={`tm-featured-photo ${f.image?.width && f.image.height ? "" : "tm-featured-photo--fallback"}`}>
-            {f.image && <Pic img={f.image} alt={f.name} sizes="(min-width:1024px) 30vw, 90vw" />}
-          </div>
-          <div className="tm-featured-text">
-            <h3>{f.name}</h3>
-            <p className="tm-role">{f.title}</p>
-            <p className="tm-excerpt">{firstWords(f.bio)}</p>
-            <button type="button" className="link-btn" onClick={() => setActive(f)}>
-              SHOW MORE +
-            </button>
-          </div>
-        </div>
+      {f && <Profile m={f} right={firstRight} onMore={() => setActive(f)} />}
+      {rows.map((m, i) => (
+        <Profile key={m.id} m={m} right={firstRight === (i % 2 === 1)} onMore={() => setActive(m)} />
+      ))}
+      {cards.length > 0 && (
+        <ul className="tm-grid">
+          {cards.map((m) => (
+            <li key={m.id}>
+              <div className="tm-photo">{m.image && <Pic img={m.image} alt={m.name} cover sizes="(min-width:1024px) 30vw, 90vw" />}</div>
+              <h3>{m.name}</h3>
+              <p className="tm-role">{m.title}</p>
+              <button type="button" className="link-btn" onClick={() => setActive(m)}>
+                SHOW BIO +
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
-      <ul className="tm-grid">
-        {data.members.map((m) => (
-          <li key={m.id}>
-            <div className="tm-photo">{m.image && <Pic img={m.image} alt={m.name} cover sizes="(min-width:1024px) 30vw, 90vw" />}</div>
-            <h3>{m.name}</h3>
-            <p className="tm-role">{m.title}</p>
-            <button type="button" className="link-btn" onClick={() => setActive(m)}>
-              SHOW BIO +
-            </button>
-          </li>
-        ))}
-      </ul>
       <MemberDialog member={active} onClose={() => setActive(null)} />
     </section>
   );
